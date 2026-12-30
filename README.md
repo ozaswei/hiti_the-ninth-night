@@ -22,11 +22,19 @@ Start in Maru square. Walk left to the copper shop and interact under the sign t
 
 On a touchscreen use landscape orientation and the on-screen buttons. Press pause for help, sound, screen shake and restart options. Progress lasts for the current session.
 
+### A day in Maru
+
+In the square, open the pause menu to set **Time of day** and **Weather** independently. Automatic mode covers a full day in two minutes. Weather changes every 15 seconds on a separate schedule. Try daylight with rain, then a clear night. The workshop has its own weather and pauses the street clock.
+
+- Approach the pigeons, run past a cat or stop near a shopper. Villagers visit stalls, greet each other, dance, pray and seek cover. Look for umbrellas in showers, shawls in cooler weather, and bats and rats after dark.
+- Hold toward the edge of a balcony while falling to pull up. Hold into either outside wall to slide, then jump to kick off. Both foreground buildings have walkable roof slopes. Distant buildings are scenery.
+- Turn on the lamp and let its light spread. Blue platforms support Nayan as their outlines brighten. Nearest details emerge first and fade after the lamp goes out.
+
 ### The Hollow Hands
 
 Listen for two taps. Move out of the red mark or time a sword strike just before the hand lands. Raise the lamp and slash the glowing knot twice while the hand rests. After three threads break, jump over the shockwaves. Hold the rope when the last thread snaps to catch the bowl. A miss rewinds one thread. Win or lose, the workshop can be replayed.
 
-This slice includes the square, an optional rooftop route and the first workshop battle. The larger city and the other encounters remain in the design book. The playable square has a dusk and night lighting loop, gusts and showers. The full lighting study is in the Phase 1 preview.
+This slice includes the square, an optional rooftop route and the first workshop battle. The larger city and the other encounters remain in the design book. The square cycles through dawn, day, dusk and night with clear skies, clouds, wind, rain, storms and mist.
 
 ![Maru at dusk, with the copper workshop on the left and Nayan approaching the square](assets/maru-dusk.png)
 
@@ -65,6 +73,7 @@ Use Node.js 18 or newer to check the preview and make a portable copy. There are
 
 ```sh
 node tests/maru.mjs
+node tests/life.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs

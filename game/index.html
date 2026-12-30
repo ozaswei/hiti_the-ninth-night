@@ -36,12 +36,19 @@
   <p id="hint">Preparing the square and the copper workshop.</p>
   <div id="options" hidden>
    <div id="keys"></div>
+   <div id="cycle">
+    <label>Time of day<select id="hour"><option>Automatic</option><option>Dawn</option><option>Day</option><option>Dusk</option><option>Night</option></select></label>
+    <label>Weather<select id="sky"><option>Automatic</option><option>Clear</option><option>Cloud</option><option>Wind</option><option>Rain</option><option>Storm</option><option>Mist</option></select></label>
+   </div>
    <div class="row"><button id="primary">Resume</button><button id="exit">Return to Maru</button></div>
    <div class="row"><button id="mute">Sound on</button><button id="full">Fullscreen</button><button id="motion">Shake on</button></div>
   </div>
  </section>
 </div>
 <script src="world.js"></script>
+<script src="life.js"></script>
+<script src="rig.js"></script>
+<script src="square.js"></script>
 <script src="paint.js"></script>
 <script src="play.js"></script>
 </body>

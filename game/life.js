@@ -1,0 +1,226 @@
+// Street clock, market routines and weather. The workshop has a separate sky.
+(() => {
+'use strict';
+const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=(x)=>clamp(x)**2*(3-2*clamp(x));
+const tau=Math.PI*2;
+const sky=['Clear','Cloud','Wind','Rain','Storm','Mist'];
+const fronts=[[0,0,.26,0],[.58,0,.36,0],[.38,0,1,0],[.79,.73,.65,.08],[1,1,1.35,.14],[.23,0,.16,.88]];
+const times=['Dawn','Day','Dusk','Night'];
+const routes=[
+ // X, depth, role, destination, alternate destination, costume
+ [476,811,'shop',303,1290,0],[618,803,'talk',635,1084,1],[674,808,'talk',682,1130,2],
+ [1084,786,'pray',999,737,3],[1240,819,'shop',1510,360,4],
+ [828,820,'dance',833,926,5],[889,821,'dance',901,991,6],
+ [1440,847,'run',398,1490,7],[377,838,'walk',1215,313,8],
+ [1027,842,'walk',303,1497,9],[757,787,'pray',785,1101,10],
+ [1135,826,'shop',1528,301,11],[201,850,'smith',201,201,12],[1651,851,'seller',1651,1651,13],
+ [1276,806,'run',423,1288,14],[564,786,'walk',1177,525,15]
+];
+class Street {
+ constructor(){
+  this.timeChoice=-1;this.skyChoice=-1;this.hour=15;this.light=1;this.dawn=0;this.sunset=0;
+  this.cloud=.08;this.wet=0;this.fog=0;this.wind=42;this.drift=0;this.damp=.06;
+  this.weather=0;this.day=1;this.gust=0;this.clock=0;this.storm=0;this.flash=0;
+  this.people=routes.map(([x,y,role,a,b,id])=>({x,y,role,a,b,id,target:a,face:a<x?-1:1,
+   scale:y>835?.78:y>800?.62:.50,wait:role==='talk'?7:role==='dance'?8:role==='pray'?6:role==='shop'?4:id%3*.4,alpha:1,action:role,stride:id,v:0,raincoat:0,cover:0}));
+  this.animals=['dog','cat','rat','dog','cat','rat'].map((kind,i)=>({kind,x:[697,1126,260,1316,347,1522][i],
+   y:[863,874,878,840,859,871][i],v:0,target:380+174*i,face:i%2?1:-1,alpha:kind==='rat'?0:1,phase:0,wait:1+i*.55,panic:0}));
+  this.birds=Array.from({length:28},(_,i)=>({i,kind:i<7?'pigeon':i<14?'swallow':i<18?'kite':'bat',
+    x:i<7?443+i*122:(i*401)%1840,y:i<7?844+i%3*8:152+(i*67)%301,
+    perch:i<7?443+i*122:0,flight:0,alpha:i<18?1:0,phase:i,v:(i%3?1:-1)*(70+i%7*12)}));
+  this.drops=[];this.spray=[];this.leaves=[];this.pending=0;
+  this.ripple=[];this.seed=6677;this.porch=0;
+  this.walls=[];this.splashCount={};
+ }
+ random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
+ get period(){return this.hour<5||this.hour>=20?3:this.hour<8?0:this.hour<17?1:2}
+ get title(){return times[this.period]+'  ·  '+sky[this.weather]}
+ get night(){return 1-this.light}
+ updateSky(t,dt){
+  this.clock=t;
+  const h=this.hour=this.timeChoice<0?(15+t/5)%24:[6.4,12,18.6,0][this.timeChoice];
+  const seq=[0,2,1,3,4,5,0,1,2,3,5];
+  const j=this.weather=this.skyChoice<0?seq[Math.floor(t/15)%seq.length]:this.skyChoice;
+  let [cloud,wet,wind,fog]=fronts[j];
+  const k=1-Math.exp(-dt*1.35);
+  this.light=lerp(this.light,ease((h-4.8)/3.25)*ease((20.4-h)/3.6),k);
+  this.sunset=lerp(this.sunset,ease(1-Math.abs(h-18.3)/2.4),k);
+  this.dawn=lerp(this.dawn,ease(1-Math.abs(h-6.5)/2.3),k);
+  this.cloud=lerp(this.cloud,cloud,k);this.wet=lerp(this.wet,wet,k);
+  this.storm=lerp(this.storm,+(j===4),k);this.fog=lerp(this.fog,fog,k);
+  this.damp=lerp(this.damp,wet,dt*(wet>this.damp?.79:.071));
+  this.gust=wind*(1+.31*Math.sin(t*1.65)+.15*Math.sin(t*3.82));
+  this.wind=lerp(this.wind,this.gust*230*Math.tanh(3*Math.sin(.123*t+1.1)),dt*4);
+  this.drift+=this.wind*dt;
+  this.flash=this.storm*ease(1-Math.abs(t%7.8-1.1)/.48);
+ }
+ updatePeople(p,dt){
+  const t=this.clock;
+  for(const a of this.people){
+   const local=a.role==='seller'||a.role==='smith',pair=a.role==='talk',dancer=a.role==='dance';
+   const after=this.night>.7&&![2,1,8,10].includes(a.id);
+   const retreat=this.wet>.48&&(dancer||a.role==='run'||a.role==='pray'||this.storm>.67&&a.id%3!==0);
+   const home=local?a.a:a.id%2?1470+a.id*13:351-a.id*13;
+   a.raincoat=lerp(a.raincoat,+(this.wet>.23||this.night>.63),dt*3);
+   const umbrella=this.wet>.18&&!local&&!retreat&&a.x>325&&a.x<1537;
+   a.cover=lerp(a.cover,+umbrella,dt*5);
+   const target=after||retreat?home:a.target;
+   const dx=target-a.x,near=Math.abs(a.x-p.x)<78&&Math.abs(a.y-p.y)<88;
+   const moving=Math.abs(dx)>2.5,run=a.role==='run'||retreat||this.wet>.4&&a.cover<.3;
+   let action=moving?(run?'run':'walk'):a.role;
+   let v=moving?Math.sign(dx)*Math.min(Math.abs(dx)*4,(run?174:53+a.id%4*8)*a.scale*1.54):0;
+   if(!moving){
+    if(after||retreat)action='shelter';
+    else if(!local){
+     a.wait-=dt;
+     if(a.wait<=0){
+      a.target=a.target===a.a?a.b:a.a;
+      a.wait=a.role==='run'?.45:pair?8:dancer?10:a.role==='pray'?5:a.role==='shop'?4:1.2;
+     }
+    }
+    if(!moving&&pair)a.face=a.id===1?1:-1;
+    if(a.role==='pray')a.face=a.x<945?1:-1;
+    if(a.role==='shop')a.face=a.x<900?-1:1;
+   }
+   if(near&&a.y>=822&&!after&&!retreat){
+    if(p.attack&&!local){v=Math.sign(a.x-p.x||1)*112;action='run'}
+    else if(!run){v=0;action='greet';a.face=p.x<a.x?-1:1}
+   }
+   if(local){v=0;if(!near)a.face=a.role==='seller'?-1:1}
+   a.action=action;a.v=lerp(a.v,v,dt*9);
+   a.x=clamp(a.x+a.v*dt,180,1690);
+   if(Math.abs(a.v)>8)a.face=Math.sign(a.v);
+   a.stride+=Math.abs(a.v)*dt/(a.scale*(run?89:68))*tau;
+   a.alpha=lerp(a.alpha,(after||retreat&&!local&&a.id%3!==0)&&Math.abs(home-a.x)<15?0:1,dt*1.6)
+  }
+ }
+ updateAnimals(p,dt){
+  const t=this.clock;
+  for(const [i,a] of this.animals.entries()){
+   const rat=a.kind==='rat',cat=a.kind==='cat',shelter=this.wet>.42||!rat&&this.night>.86;
+   const near=Math.abs(a.x-p.x)<(cat?99:128)&&Math.abs(p.y-a.y)<110;
+   a.alpha=lerp(a.alpha,rat?ease((this.night-.43)*3)*(1-this.wet):1,dt*2.8);
+   a.wait-=dt;a.panic=Math.max(0,a.panic-dt);
+   if(near&&(cat||rat||Math.abs(p.dx)>150||p.attack)){
+    a.panic=.75;a.target=clamp(a.x+Math.sign(a.x-p.x||1)*224,145,1735);a.wait=2
+   }else if(!a.panic&&shelter){a.target=i%2?1555+i*25:242-i*16}
+   else if(!a.panic&&near&&!cat&&!rat){a.target=p.x+Math.sign(a.x-p.x||1)*56;a.face=Math.sign(p.x-a.x)||1}
+   else if(a.wait<=0){
+    a.target=242+this.random()*1391;a.wait=rat?1+this.random()*2:4+this.random()*6;
+   }
+   const speed=a.panic?325:rat?194:shelter?144:cat?65:94;
+   a.v=lerp(a.v,clamp((a.target-a.x)*4,-speed,speed),dt*8);
+   a.x+=a.v*dt;if(Math.abs(a.v)>7)a.face=Math.sign(a.v);
+   a.phase+=Math.abs(a.v)*dt/(rat?24:cat?40:54)*tau;
+   a.rest=shelter&&Math.abs(a.v)<5;
+  }
+  for(const a of this.birds){
+   const bat=a.kind==='bat',pigeon=a.kind==='pigeon';
+   const active=(bat?ease((this.night-.6)*4):ease((this.light-.15)*2.4))*(1-ease((this.wet-.24)*1.5));
+   a.alpha=lerp(a.alpha,active,dt*1.1);
+   if(pigeon){
+    if((Math.abs(a.x-p.x)<124&&Math.abs(a.y-p.y)<122)||active<.2)a.flight=3.2;
+    else a.flight=Math.max(0,a.flight-dt);
+    const home=a.perch+37*Math.sin(t*.83+a.i*8);
+    if(a.flight>2.85)a.v=132*Math.sign(a.x-p.x||1);
+    const dest=a.flight?a.x+a.v:home;
+    a.x=clamp(a.x+clamp((dest-a.x)*1.35,-198,198)*dt,100,1750);
+    if(!a.flight&&Math.abs(dest-a.x)>8)a.v=Math.sign(dest-a.x)*132;
+    a.y=lerp(a.y,a.flight?412+Math.sin(t*2+a.i)*35:844+a.i%3*8,dt*(a.flight?1.35:1.75));
+    a.flying=a.flight||a.y<834;
+   }else{
+    a.x=(2220+a.x+(a.v+this.wind*.24)*dt)%2120-100;
+    a.y=183+(a.i*79)%241+Math.sin(t*(bat?3.6:.91)+a.i)*33+17*Math.cos(t*1.6+a.i);
+    a.flying=true;
+   }
+   a.phase+=dt*(a.kind==='kite'?2.6:bat?20:13)
+  }
+ }
+ splash(x,y,n,kind='floor'){
+  this.splashCount[kind]=(this.splashCount[kind]||0)+1;
+  for(let i=0;i<n&&this.spray.length<215;i++){
+   const life=.12+this.random()*.18;
+   this.spray.push({x,y,dx:(this.random()-.5)*144+this.wind*.09,dy:-45-this.random()*88,life});
+  }
+  if((kind==='floor'||kind==='foot')&&this.ripple.length<90)this.ripple.push({x,y,age:0})
+ }
+ updateRain(g,dt){
+  const p=g.p,t=this.clock;
+  const solids=this.walls;solids.length=0;
+  // Project each collider onto the screen at the depth occupied by the drop.
+  const cover=(l,r,y,kind)=>solids.push({l,r,y,kind});
+  for(const [l,r,y,ghost,rise] of window.Maru.balconies)if(!ghost){
+   const count=rise?Math.ceil(Math.abs(rise)/9):1;
+   for(let i=0;i<count;i++)cover(l+(r-l)*i/count,l+(r-l)*(i+1)/count,y+(rise||0)*(i+.5)/count,'roof')
+  }
+  cover(p.x-14,p.x+14,p.y-97,'hero');cover(p.x-20,p.x+20,p.y-67,'hero');
+  for(const a of this.people)if(a.alpha>.4){
+   const w=(a.cover>.48?42:13)*a.scale;
+   const cx=a.cover>.48?a.x+(a.face*8-this.wind*.044)*a.scale:a.x;
+   cover(cx-w,cx+w,a.y-(a.cover>.48?116:91)*a.scale,a.cover>.48?'umbrella':'npc')
+  }
+  for(const a of this.animals)if(a.alpha>.4)cover(a.x-18,a.x+18,a.y-(a.kind==='rat'?10:25),'animal');
+  solids.sort((a,b)=>a.y-b.y);
+  if(this.wet>.015){
+   this.pending+=dt*545*this.wet;
+   while(this.pending>=1){
+    this.pending--;
+    const lane=this.random();
+    this.drops.push({x:this.random()*2300-220,y:-220,dy:640+this.random()*490,lane,ground:lane<.23?790+lane*295:884})
+   }
+  }
+  let n=0;
+  for(const d of this.drops){
+   const prev=d.y;d.y+=d.dy*dt;d.x+=this.wind*dt;
+   let kind=d.y>=d.ground?'floor':'',y=d.ground;
+   if(d.lane>.22&&d.lane<.90)for(const s of solids){
+    if(s.y<prev)continue;
+    if(s.y>d.y)break;
+    if(d.x>s.l&&d.x<s.r){kind=s.kind;y=s.y;break}
+   }
+   if(kind){
+    if(kind!=='floor'||this.random()<.34)this.splash(d.x,y,kind==='floor'?1:3,kind);
+    continue
+   }
+   this.drops[n++]=d
+  }
+  this.drops.length=n;
+  for(const a of this.spray){a.dy+=780*dt;a.x+=a.dx*dt;a.y+=a.dy*dt;a.life-=dt}
+  this.spray=this.spray.filter(a=>a.life>0);
+  for(const a of this.ripple)a.age+=dt;
+  this.ripple=this.ripple.filter(a=>a.age<.5);
+  if(this.wet>.25&&Math.floor(t*15)!==Math.floor((t-dt)*15)){
+   const [l,r,y,ghost,rise]=window.Maru.balconies[Math.floor(this.random()*window.Maru.balconies.length)];
+   if(!ghost&&y<755)this.drops.push({x:rise<0?l-2:r+2,y:y+Math.max(0,rise||0)+13,dy:368,lane:.65,ground:884})
+  }
+ }
+ tick(g,dt){
+  const p=g.p,t=g.streetTime;
+  this.updateSky(t,dt);
+  this.updatePeople(p,dt);this.updateAnimals(p,dt);
+  if(this.wet>.005||this.drops.length||this.spray.length||this.ripple.length)this.updateRain(g,dt);
+  this.porch*=Math.exp(-dt*6);
+  if(Math.abs(p.x-205)<132&&Math.abs(p.y-692)<50||Math.abs(p.x-1670)<128&&Math.abs(p.y-735)<50){
+   if(p.land>.08||p.attack>.16)this.porch=1
+  }
+  if(this.leaves.length<56&&this.random()<dt*(9+Math.abs(this.wind)*.065)){
+   const ground=this.random()<.38;
+   this.leaves.push({x:this.random()*1860,y:ground?877:this.random()*670,dx:0,dy:0,age:0,spin:this.random()*tau,life:3+5*this.random(),ground})
+  }
+  for(const a of this.leaves){
+   const dx=a.x-p.x,dy=a.y-p.y+37;
+   if(Math.abs(dx)<(p.attack?138:48)&&Math.abs(dy)<84&&(p.attack||Math.abs(p.dx)>50||p.land>.06)){
+    a.dx=p.attack?p.face*417:p.dx*.78;a.dy=-102-this.random()*114;a.ground=false
+   }
+   a.dx=lerp(a.dx,this.wind*(a.ground?.14:.8),dt*2);
+   a.dy+=dt*(a.ground?0:177);a.x+=dt*a.dx;a.age+=dt;
+   a.y+=dt*Math.min(a.dy,47+27*Math.cos(t*4+a.spin));
+   if(a.y>=879){a.ground=true;a.y=879;a.dy=0}
+  }
+  this.leaves=this.leaves.filter(a=>a.age<a.life&&a.x>-60&&a.x<1920);
+ }
+}
+window.Street=Street;Street.times=times;Street.sky=sky
+})();

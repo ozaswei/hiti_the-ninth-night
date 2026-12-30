@@ -18,7 +18,7 @@ let document={body:new Node(),querySelector:()=>new Node(),getElementById:id=>id
 const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(this.src.startsWith('data:image/png;base64,'));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-assert.equal(scripts.length,3);const context=vm.createContext(world);
+assert.equal(scripts.length,6);const context=vm.createContext(world);
 for(const [i,m] of scripts.entries()){
  vm.runInContext(m[1],context);
  if(i===0)world.Maru=class extends world.Maru{constructor(...args){super(...args);velocity=this}};
@@ -31,6 +31,11 @@ setImmediate(()=>{
  hold('KeyK',2);assert(g.p.lit);hold('KeyJ',2);assert(g.p.attack);
  hold('Escape',20);assert.equal(ids.title.textContent,'Paused');const at=g.time;frame(20);assert.equal(at,g.time);
  ids.exit.onclick();frame(3);assert(!g.shop);
+hold('Escape',1);
+ids.hour.selectedIndex=4;ids.hour.onchange();
+ids.sky.selectedIndex=5;ids.sky.onchange();
+ids.primary.onclick();frame(180);
+assert.equal(g.street.period,3);assert.equal(g.street.weather,4);assert(g.street.drops.length>0);
  handlers.pointerdown({pointerType:'touch'});const pt={pointerId:31,preventDefault(){}};
  btn.right.onpointerdown(pt);btn.jump.onpointerdown({...pt,pointerId:32});frame(22);
  assert(g.p.y<744&&g.p.x>450);btn.right.onpointerup(pt);btn.jump.onpointerup({...pt,pointerId:32});frame(50);

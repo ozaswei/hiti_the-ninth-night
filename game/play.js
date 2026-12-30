@@ -49,12 +49,15 @@ function menu(){
  if(el('veil').hidden){el('primary').blur();return}
  el('options').hidden=false;
  el('title').textContent=won?'The bowl is safe':lost?'The wick went out':'Paused';
- el('hint').textContent=won?'The last copper bowl settles into Nayan’s loop. The workshop falls quiet. The Hollow Hands are free.':lost?'Step clear of the red ring. When the hand lands, light the lamp and slash the knot twice. Jump over the ripples.':boss?'Dodge the slam or strike just before it lands to parry. Light the lamp and attack close to the grounded hand. Cut six threads, then hold the rope to save the bowl.':'Head left to the copper workshop and enter at the sign. Or raise the lamp to reveal blue footholds. Hold the rope below a gold ring, steer and release to leap. All three wicks grant one extra heart.';
+ el('hint').textContent=won?'The last copper bowl settles into Nayan’s loop. The workshop falls quiet. The Hollow Hands are free.':lost?'Step clear of the red ring. When the hand lands, light the lamp and slash the knot twice. Jump over the ripples.':boss?'Dodge the slam or strike just before it lands to parry. Light the lamp and attack close to the grounded hand. Cut six threads, then hold the rope to save the bowl.':'Head left to the copper workshop and enter at the sign. Let the lamp shine to reveal footholds. Hold toward an edge to climb up, or jump off the side walls. Collect all three wicks for an extra heart.';
  el('primary').textContent=won?'Return to Maru':lost?'Retry fight':'Resume';
  el('exit').textContent=won?'Rematch':boss?'Leave workshop':'Reset position';
  const keys=current()==='pad'?['Stick','A','X','Y','RB','B','↓ + A','Start']:current()==='touch'?['◀ ▶','Jump','Sword','Lamp','Rope','Enter / Talk','↓ + Jump','Ⅱ']:['A D / ← →','Space / W','J','K','L','E','↓ + Space','Esc / P'];
  el('keys').innerHTML=['Move','Jump','Sword / parry','Toggle lamp','Hold rope','Interact','Drop through','Pause'].map((v,i)=>'<div>'+v+'<kbd>'+keys[i]+'</kbd></div>').join('');
  el('keys').hidden=won;
+ el('cycle').hidden=boss;
+ el('hour').selectedIndex=game.street.timeChoice+1;
+ el('sky').selectedIndex=game.street.skyChoice+1;
  el('mute').textContent=quiet?'Sound off':'Sound on';el('motion').textContent=shake?'Shake on':'Shake off';
  el('full').hidden=!document.fullscreenEnabled;
 }
@@ -71,6 +74,8 @@ function exit(){
 async function fullscreen(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
 }
+el('hour').onchange=()=>game.street.timeChoice=el('hour').selectedIndex-1;
+el('sky').onchange=()=>game.street.skyChoice=el('sky').selectedIndex-1;
 el('pause').onclick=pause;el('primary').onclick=primary;el('exit').onclick=exit;
 el('full').onclick=fullscreen;
 el('mute').onclick=()=>{quiet=!quiet;unlock();sound('lit');menu()};
@@ -79,6 +84,7 @@ document.addEventListener('fullscreenchange',()=>el('full').textContent=document
 window.addEventListener('keydown',e=>{
  if(!game||e.ctrlKey||e.altKey||e.metaKey)return;
  const k=e.code,action=mapping[k];
+ if(e.target.tagName==='SELECT'&&paused&&k!=='Escape')return;
  if(!action&&!['Escape','KeyP','KeyR','Enter','KeyF','KeyM'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&(k==='Space'||k==='Enter')&&!el('veil').hidden)return;
  e.preventDefault();if(e.repeat)return;change('kb');unlock();
