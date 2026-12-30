@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#060d19">
+<title>HITI · The Ninth Night — Maru</title>
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<main id="stage">
+ <div id="surface">
+  <canvas width="1440" height="810" aria-label="HITI, the Ninth Night. Move left to enter the workshop, or climb the balconies to collect spirit wicks."></canvas>
+  <button class="pause" id="pause" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg viewBox="0 0 24 24" width="56%" stroke="currentColor" stroke-width="4"><path d="M8 4v16M16 4v16"/></svg></button>
+  <div id="place"><small>H I T I   ·   T H E   N I N T H   N I G H T</small><h1>Maru</h1><span>✦</span></div>
+ </div>
+ <div id="touch">
+  <div class="pad">
+   <button data-key="left" aria-label="Walk left">◀</button>
+   <button data-key="right" aria-label="Walk right">▶</button>
+   <button data-key="down" aria-label="Down">↓</button>
+  </div>
+  <div class="actions">
+   <button data-key="use">Talk</button>
+   <button data-key="lamp">Lamp</button>
+   <button data-key="rope">Rope</button>
+   <button data-key="sword">Sword</button>
+   <button data-key="jump">Jump</button>
+  </div>
+ </div>
+</main>
+<div id="veil">
+ <section role="dialog" aria-labelledby="title" aria-modal="true">
+  <small>H I T I   •   T H E   N I N T H   N I G H T</small>
+  <h2 id="title">Lighting Maru…</h2>
+  <p id="hint">Preparing the square and the copper workshop.</p>
+  <div id="options" hidden>
+   <div id="keys"></div>
+   <div class="row"><button id="primary">Resume</button><button id="exit">Return to Maru</button></div>
+   <div class="row"><button id="mute">Sound on</button><button id="full">Fullscreen</button><button id="motion">Shake on</button></div>
+  </div>
+ </section>
+</div>
+<script src="world.js"></script>
+<script src="paint.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

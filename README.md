@@ -2,7 +2,31 @@
 
 Nayan Tamrakar carries a copper lamp through Maru in Kathmandu. When he lights the ninth wick, the city stays dark. A sunrise becomes a clue.
 
-This repository contains the Phase 1 interactive design book and weather preview for an original Newar adventure. It includes the story, maps, encounters and lighting studies. Movement and combat are still in design.
+## Play Maru · Phase 2
+
+Download the repository with **Code → Download ZIP**, extract it, and open [game/index.html](game/index.html) in a browser. Keep the game folder intact. No install or local server is required. The root [index.html](index.html) still opens the Phase 1 design book.
+
+Start in Maru square. Walk left to the copper shop and interact under the sign to face the Hollow Hands. Alternatively, light the lamp to reveal hidden footholds, then collect all three blue wicks on the upper route for an extra heart. Hold jump to reach a balcony. Rope onto a gold ring and steer, then release to leap.
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Move | A / D or arrows, hold Shift to walk | Left stick or D-pad |
+| Jump | Space, W or ↑ | A |
+| Drop through ledge | ↓ + jump | Down + A |
+| Lamplight Sword or parry | J | X |
+| Toggle copper lamp | K | Y |
+| Rope | Hold L | Hold RB |
+| Enter shop or talk | E | B |
+| Pause and controls | Esc or P | Start |
+| Fullscreen / mute | F / M | Pause menu |
+
+On a touchscreen use landscape orientation and the on-screen buttons. Press pause for help, sound, screen shake and restart options. Progress lasts for the current session.
+
+### The Hollow Hands
+
+Listen for two taps. Move out of the red mark or time a sword strike just before the hand lands. Raise the lamp and slash the glowing knot twice while the hand rests. After three threads break, jump over the shockwaves. Hold the rope when the last thread snaps to catch the bowl. A miss rewinds one thread. Win or lose, the workshop can be replayed.
+
+This slice includes the square, an optional rooftop route and the first workshop battle. The larger city and the other encounters remain in the design book. The playable square has a dusk and night lighting loop, gusts and showers. The full lighting study is in the Phase 1 preview.
 
 ![Maru at dusk, with the copper workshop on the left and Nayan approaching the square](assets/maru-dusk.png)
 
@@ -14,7 +38,7 @@ This repository contains the Phase 1 interactive design book and weather preview
 
 The PDFs use compressed illustrations. The original PNGs are in [assets](assets/) and [concepts](concepts/). Early studies document the design process. The interactive preview shows the current camera and equipment.
 
-## Open the preview
+## Open the Phase 1 preview
 
 1. From **Code**, choose **Download ZIP** and extract the folder.
 2. Open `index.html` in a browser. Keep the `assets` and `src` folders beside it. It works offline.
@@ -28,6 +52,7 @@ Use **Design book** or **Boss roster** to jump from the preview to the story, ma
 
 | Path | Contents |
 | --- | --- |
+| `game/` | Playable Maru, simulation, rendering, controls and sprites |
 | `index.html` | Interactive book, story, map artwork and preview controls |
 | `assets/` | Four Maru lighting studies, cover and Nayan artwork |
 | `src/atlas.js` | Map navigation, story entries and search |
@@ -39,10 +64,15 @@ Use **Design book** or **Boss roster** to jump from the preview to the story, ma
 Use Node.js 18 or newer to check the preview and make a portable copy. There are no packages to install.
 
 ```sh
+node tests/maru.mjs
+node tools/game.mjs
+node tests/standalone.cjs
 node tests/preview.mjs
 node tools/pack.mjs
 ```
 
-The checks exercise the weather controls with a simulated clock and verify internal links and assets. For a visual check, open `index.html` and try **Dusk** with **Storm**. Watch the rain pass across both upper corners and confirm that the health bar and map remain readable.
+Run these commands from the repository root. The game packer creates `dist/HITI-Maru.html` with all game assets embedded. The gameplay tests run a fixed-step simulation and check both the parry and dodge routes, losses, retries and the three wicks. The standalone smoke test runs the packaged scripts with simulated inputs and a stubbed canvas.
+
+The Phase 1 checks exercise the weather controls with a simulated clock and verify internal links and assets. For a visual check, open `index.html` and try **Dusk** with **Storm**. Watch the rain pass across both upper corners and confirm that the health bar and map remain readable.
 
 The packer writes `dist/HITI-The-Ninth-Night.html` with all six images, scripts and styles embedded. Edit the source files and rebuild when you need a single file to share.
