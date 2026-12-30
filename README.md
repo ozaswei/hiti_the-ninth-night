@@ -32,17 +32,25 @@ For a street interaction, press the sword button at the start while facing the f
 
 ### A day in Maru
 
-In the square, open the pause menu to set **Time of day** and **Weather** independently. Automatic mode covers a full day in two minutes. Weather changes every 15 seconds on a separate schedule. Try daylight with rain, then a clear night. The workshop has its own weather and pauses the street clock.
+In the square, open the pause menu to set **Time of day** and **Weather** independently. A day takes 48 minutes by default. Automatic weather changes gradually on a separate schedule. Choose a two-minute day for the accelerated showcase. Try daylight with rain, then a clear night. The workshop has its own weather. Residents continue their routines during fights and trials.
+
+Stay still for a moment to watch a neighbourhood incident. Look for spilled water, scattered goods and the neighbours who stop to help. During a night walk, a fallen lantern may stay lit, go out, get soaked or break. Stand near the owner and use E, the B button or the contextual touch button to help. If you caused the mess, apologise first and interact again. Light the lamp to offer a flame. Nayan can repair a dented copper pot. In his absence, its owner visits the smith. Residents remember encounters during the current session.
 
 - Approach the pigeons, run past a cat or stop near a shopper. Villagers visit stalls, greet each other, dance, pray and seek cover. Look for umbrellas in showers, shawls in cooler weather, and bats and rats after dark.
 - Hold toward the edge of a balcony while falling to pull up. Hold into either outside wall to slide, then jump to kick off. Both foreground buildings have walkable roof slopes. Distant buildings are scenery.
 - Turn on the lamp and let its light spread. Blue platforms support Nayan as their outlines brighten. Nearest details emerge first and fade after the lamp goes out.
 
+### Stories and trials
+
+Look for two gold diamonds. Speak to Aju near the start and Tara at the flower cart in daylight. Press E, B or the touch prompt to read each page. The pause menu keeps the clues. At the right location, interact to wait for the required time, raise the lamp and let the sign appear. Interact again to enter the vision. A failed trial can be retried, and the pause menu lets you leave. Both encounters use recognition and leave everyone unharmed.
+
+See [Maru stories and the two festival trials](docs/Maru-stories.md) for the complete routes, rewards, creative choices and cultural sources.
+
 ### The Hollow Hands
 
 Listen for two taps. Move out of the red mark or time a sword strike just before the hand lands. Raise the lamp and slash the glowing knot twice while the hand rests. After three threads break, jump over the shockwaves. Hold the rope when the last thread snaps to catch the bowl. A miss rewinds one thread. Win or lose, the workshop can be replayed.
 
-This slice includes the square, an optional rooftop route and the first workshop battle. The larger city and the other encounters remain in the design book. The square cycles through dawn, day, dusk and night with clear skies, clouds, wind, rain, storms and mist.
+This slice includes the square, an optional rooftop route and the first workshop battle and two festival visions. The larger city and the other encounters remain in the design book. The square cycles through dawn, day, dusk and night with clear skies, clouds, wind, rain, storms and mist.
 
 ![Maru at dusk, with the copper workshop on the left and Nayan approaching the square](assets/maru-dusk.png)
 
@@ -83,6 +91,7 @@ Use Node.js 18 or newer to check the preview and make a portable copy. There are
 node tests/maru.mjs
 node tests/life.mjs
 node tests/sword.mjs
+node tests/community.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs

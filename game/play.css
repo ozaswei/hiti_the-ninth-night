@@ -52,3 +52,5 @@ kbd{color:#ffd587;font:600 13px system-ui}
 #cycle label{flex:1;color:#c3dfed;font-size:13px}
 #cycle select{display:block;margin-top:5px;width:100%;font-size:16px;background:#0c2033;color:#ffe4af;border:1px solid #a17b4b;border-radius:5px;padding:7px;touch-action:manipulation}
 @media(max-height:530px){#cycle{margin:7px 0}#cycle select{padding:4px;font-size:14px}}
+
+#journal{border-block:1px solid #ad895d66;color:#ffda9a;font:16px/1.45 Georgia,serif;padding:10px 0}#veil section{touch-action:pan-y}

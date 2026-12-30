@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=file=>readFileSync(new URL('../game/'+file,import.meta.url),'utf8');
 const env={window:{}};runInNewContext(read('life.js'),env);
-runInNewContext(read('world.js'),env);
+runInNewContext(read('world.js'),env);for(const f of ['community','tales'])runInNewContext(read(f+'.js'),env);
 const Maru=env.window.Maru, step=1/120;
 function run(game,frames,keys={},press=keys){
  for(let i=0;i<frames;i++)game.step(step,keys,i?{}:press)
@@ -25,13 +25,13 @@ function until(g,phase,limit=1000){
 const square=new Maru();
 assert(!square.shop);
 run(square,100,{right:true});assert(square.p.x>800&&square.camX>0);
-walk(square,1620);assert(square.atMarket);run(square,1,{use:true});assert(square.note.includes('copper'));
+walk(square,1620);assert(square.atMarket);run(square,1,{use:true});assert.equal(square.story.i,1);for(let i=0;i<4;i++)run(square,1,{use:true});assert(square.lore[1]);
 run(square,130,{jump:true});assert.equal(square.p.ground,Maru.balconies[4]);assert.equal(square.p.y,Maru.heightAt(square.p.ground,square.p.x));
 run(square,130,{jump:true,down:true});assert.equal(square.p.y,884);
 walk(square,230);run(square,120,{jump:true});assert.equal(square.p.ground,Maru.balconies[0]);assert.equal(square.p.y,Maru.heightAt(square.p.ground,square.p.x));
 walk(square,317);run(square,120,{jump:true});assert.equal(square.p.y,535);
 run(square,120,{jump:true});assert.equal(square.p.y,351);
-run(square,1,{lamp:true});assert.equal(square.count,0);run(square,96);assert.equal(square.count,1);
+run(square,1,{lamp:true});assert.equal(square.count,0);run(square,175);assert.equal(square.count,1);
 run(square,1,{lamp:true});assert(!square.p.lit);
 run(square,130,{down:true,jump:true});assert(square.p.y>351);
 const swing=new Maru();
@@ -61,7 +61,7 @@ assert.equal(g.boss.phase,'bowl');
 run(g,420);assert.equal(g.boss.left,1);
 until(g,'fall');run(g,17);run(g,60,{sword:true});assert.equal(g.boss.phase,'bowl');
 run(g,130,{rope:true});assert.equal(g.mode,'won');assert(g.won);
-g.enter(false);assert(!g.shop);assert.equal(g.streetTime,time);
+g.enter(false);assert(!g.shop);assert(g.streetTime>time);
 console.log('Maru movement, both balcony routes, rope, oil, shop, damage, retry, dodge, lamp, parry, bowl rewind, win and return passed');
 
 // Traverse the lamp-only ledges with real directional inputs, without teleporting.
@@ -69,7 +69,7 @@ const route=new Maru();
 run(route,67,{left:true});
 run(route,30);
 for(let i=0;i<3;i++)run(route,120,{jump:true});
-run(route,96,{lamp:true});
+run(route,336,{lamp:true});
 for(const frames of [86,101,94,67]){
  run(route,frames,{jump:true,right:true});
  run(route,60);

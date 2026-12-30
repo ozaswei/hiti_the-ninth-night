@@ -119,19 +119,19 @@ class Maru {
  }
 
  constructor(sound=()=>{}){
-  this.street=new window.Street();this.sound=sound; this.time=0; this.streetTime=0; this.found=[false,false,false];
+  this.initTales();this.street=new window.Street();this.sound=sound; this.time=0; this.streetTime=0; this.found=[false,false,false];
   this.won=false; this.intro=true;this.freeze=0;
   this.enter(false);
  }
  get count(){return this.found.filter(Boolean).length}
  get maxHP(){return 5+(this.count===3?1:0)}
- get surfaces(){return this.shop?benches:balconies}
- get rings(){return this.shop?shopRings:streetRings}
+ get surfaces(){return this.trial?[]:this.shop?benches:balconies}
+ get rings(){return this.trial?[]:this.shop?shopRings:streetRings}
  get floor(){return this.shop?SHOP:STREET}
  get atDoor(){return !this.shop&&this.p.x<336&&this.p.y>812}
  get atMarket(){return !this.shop&&this.p.x>1560&&this.p.y>810&&this.street.people[13].alpha>.5&&!this.street.people[13].reaction}
  enter(shop){
-  this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];
+  this.story=this.trial=null;this.seals=[0,0];this.spectral=this.ghost=0;this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];
   this.p={x:shop?320:this.intro?533:362,y:this.floor,dx:0,dy:0,face:shop?1:-1,on:true,
    grace:.11,buffer:0,skip:0,swing:null,attack:0,cool:0,combo:0,chain:0,charge:0,riposte:0,ribbon:[],lastSpark:-1,inv:0,hurt:0,walk:0,
    hp:this.maxHP,oil:1,lit:false,raise:0,echo:0,lock:0};
@@ -177,10 +177,11 @@ class Maru {
   const p=this.p;
   p.reveal=approach(p.reveal,p.lit?1:0,dt*(p.lit?1.15:1.85));
   if(this.shop)return;
-  const radius=735*p.reveal;
+  this.spectral=approach(this.spectral,p.lit?1:0,dt*(p.lit?.40:.84));
+  const radius=735*this.spectral;
   const expose=(x,y,old)=>{
    const strength=clamp((radius-Math.hypot(x-p.x,y-p.y+53))/175,0,1);
-   return approach(old,strength,dt*(strength>old?2:1.3))
+   return approach(old,strength,dt*(strength>old?1.2:1.05))
   };
   balconies.forEach(([x,r,y,ghost],i)=>{
    if(ghost)this.lights[i]=expose((x+r)*.5,y,this.lights[i])
@@ -216,11 +217,16 @@ class Maru {
    else this.say('Let the copper lamp refill.',1)
   }
   if(p.lit){
+   if(this.trial)p.oil=1;
    p.oil=Math.max(0,p.oil-dt/16);
    if(!p.oil){p.lit=false;this.sound('off');this.say('Lamp empty  ·  Oil returns on its own.',1.45)}
   }else p.oil=Math.min(1,p.oil+dt*.27);
   this.updateLight(dt);
-  if(down.jump)p.buffer=.135;
+  if(p.on)p.dashed=false;
+  if(down.jump&&this.blessed[1]&&!p.on&&!p.wall&&!p.grace&&!p.swing&&!p.mantle&&!p.dashed&&!p.hurt){
+   p.dashed=true;p.dx=(axis||p.face)*660;p.dy=-225;p.lock=.22;
+   this.sound('hook');this.burst(p.x,p.y-38,'#88fafb',18)
+  }else if(down.jump)p.buffer=.135;
   this.attackInput(dt,keys,down,axis);
   if(p.mantle){
    const m=p.mantle;m.t+=dt;
@@ -331,7 +337,8 @@ class Maru {
    h.x=b.ax+(b.mark-b.ax)*u;h.y=b.ay+(SHOP-65-b.ay)*u*u;
    if(u===1){
     b.parry=Math.abs(p.x-h.x)<152&&p.y>SHOP-142&&p.guarding;
-    if(b.parry){p.inv=.65;p.riposte=.85;this.sound('parry');p.echo=2.25;this.say('Parry  ·  The knot is exposed!',.9)}
+    if(b.parry){p.inv=this.blessed[0]?1.35:.65;
+     if(this.blessed[0]){this.burst(p.x,p.y-50,'#ffc361',30);p.echo=3}p.riposte=.85;this.sound('parry');p.echo=2.25;this.say('Parry  ·  The knot is exposed!',.9)}
     else {
      if(Math.abs(p.x-h.x)<112&&p.y>SHOP-136)this.damage(h.x);
      if(urgent)for(const v of [-350,350])this.waves.push({x:h.x,v,delay:.13})
@@ -377,18 +384,26 @@ class Maru {
  }
  step(dt,keys={},down={}){
   if(this.mode!=='play')return;
+  if(this.story||this.trial?.result){if(down.use)this.useAction();return}
   if(this.freeze>0){this.freeze-=dt;if(!Object.values(down).some(Boolean))return}
   if(Object.values(down).some(Boolean)||keys.left||keys.right)this.intro=false;
   this.time+=dt;this.shake=Math.max(0,this.shake-26*dt);this.noteTime-=dt;
   this.flare=Math.max(0,this.flare-dt);this.fade=Math.max(0,this.fade-dt);
-  if(down.use&&this.atDoor){this.enter(true);return}
-  if(down.use&&this.atMarket)this.say('“Two taps, then a crash. Check the copper shop.”',3);
+  if(down.use&&this.useAction())return;
   this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);
+  this.streetTime+=dt;
+  if(this.shop||this.trial){
+   // Residents keep their appointments even while Nayan is inside.
+   this.street.tick({streetTime:this.streetTime,away:true,sound:()=>{},p:{x:-900,y:880,dx:0,dy:0}},dt)
+  }else this.street.tick(this,dt);
   if(this.shop)this.encounter(dt,keys,down);
   else{
-   this.streetTime+=dt;this.street.tick(this,dt);
-   this.camX+= (clamp(this.p.x-720,0,420)-this.camX)*(1-Math.exp(-dt*6));
-   this.camY+= (clamp(this.p.y-430,-197,192)-this.camY)*(1-Math.exp(-dt*5));
+   if(this.trial){
+    this.p.x=clamp(this.p.x,301,1559);
+    this.trialStep(dt)
+   }else this.spiritLight(dt);
+   this.camX+= ((this.trial?210:clamp(this.p.x-720,0,420))-this.camX)*(1-Math.exp(-dt*6));
+   this.camY+= ((this.trial?192:clamp(this.p.y-430,-197,192))-this.camY)*(1-Math.exp(-dt*5))
   }
   for(const q of this.effects){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=580*dt;q.life-=dt}
   this.effects=this.effects.filter(q=>q.life>0)

@@ -1,8 +1,8 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const text=fs.readFileSync('dist/HITI-Maru.html','utf8');
-const files=['square','workshop','rig','hands'];
+const files=['square','workshop','rig','hands','guardians'];
 const assets=[...text.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
-assert.equal(assets.length,4);
+assert.equal(assets.length,5);
 assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]+'.png'))));
 const grad=()=>({addColorStop(){}});
 const ctx=new Proxy({createLinearGradient:grad,createRadialGradient:grad,measureText:t=>({width:t.length*10})},{get:(o,k)=>o[k]||(()=>{})});
@@ -18,7 +18,7 @@ let document={body:new Node(),querySelector:()=>new Node(),getElementById:id=>id
 const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(this.src.startsWith('data:image/png;base64,'));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-assert.equal(scripts.length,6);const context=vm.createContext(world);
+assert.equal(scripts.length,9);const context=vm.createContext(world);
 for(const [i,m] of scripts.entries()){
  vm.runInContext(m[1],context);
  if(i===0)world.Maru=class extends world.Maru{constructor(...args){super(...args);velocity=this}};

@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 
 const env={window:{}};
-for(const file of ['world','life']){
+for(const file of ['world','life','community','tales']){
  const src=readFileSync(new URL('../game/'+file+'.js',import.meta.url),'utf8');
  runInNewContext(src,env)
 }
@@ -49,11 +49,11 @@ advance(wall,2,{left:true,jump:true});assert(wall.p.dx>0&&wall.p.dy<0);
 const lamp=new Maru();
 advance(lamp,1,{lamp:true});
 assert.equal(lamp.lights[8],0);assert.equal(lamp.wickLight[0],0);
-advance(lamp,72);assert(lamp.lights[8]>0&&lamp.lights[8]<1);
+advance(lamp,185);assert(lamp.lights[8]>0&&lamp.lights[8]<1);
 assert(lamp.lights[8]>lamp.lights[9]&&lamp.lights[10]===0);
-advance(lamp,105);assert(lamp.lights[8]>.9);
+advance(lamp,180);assert(lamp.lights[8]>.9);
 advance(lamp,18,{lamp:true});assert(lamp.lights[8]>.2);
-advance(lamp,160);assert.equal(lamp.lights[8],0);
+advance(lamp,285);assert.equal(lamp.lights[8],0);
 
 const walk=new Maru();
 advance(walk,6,{right:true});assert(walk.p.turn>-1&&walk.p.turn<1);
@@ -64,6 +64,7 @@ advance(walk,1,{sword:true});advance(walk,11);
 assert.equal(walk.p.combo,1);assert(walk.p.attack>.21);
 
 const city=new Maru(),street=city.street,activities=new Set(),times=new Set(),skies=new Set();
+street.fast=true;
 let fewest=99,most=0,maxRain=0;
 for(let i=0;i<330;i++){
  advance(city,60);
@@ -87,5 +88,5 @@ assert(street.animals.every(a=>a.kind!=='rat'||a.alpha<.15));
 street.skyChoice=3;advance(city,520);assert(street.people.some(a=>a.cover>.8));
 advance(city,72,{right:true});assert(street.splashCount.foot>0);
 const t=street.clock;
-city.enter(true);advance(city,200);assert.equal(t,street.clock);
+city.enter(true);advance(city,200);assert(street.clock>t);
 console.log(tested,'landings, both roof routes, mantle, wall kick, lamp propagation, motion, daily routines, wildlife and rain collisions passed');

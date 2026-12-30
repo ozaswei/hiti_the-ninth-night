@@ -16,7 +16,9 @@ const routes=[
  [1440,847,'run',398,1490,7],[377,838,'walk',1215,313,8],
  [427,856,'walk',1392,339,9],[757,787,'pray',785,1101,10],
  [1135,826,'shop',1528,301,11],[201,850,'smith',201,201,12],[1651,851,'seller',1651,1651,13],
- [1276,837,'run',423,1288,14],[564,786,'walk',1177,525,15]
+ [1276,837,'run',423,1288,14],[564,786,'walk',1177,525,15],
+ [975,854,'water',539,1350,16],[1180,849,'water',552,1557,17],
+ [651,840,'elder',651,651,18]
 ];
 class Street {
  constructor(){
@@ -33,7 +35,7 @@ class Street {
     perch:i<7?443+i*122:0,flight:0,alpha:i<18?1:0,phase:i,v:(i%3?1:-1)*(70+i%7*12)}));
   this.drops=[];this.spray=[];this.leaves=[];this.pending=0;
   this.ripple=[];this.seed=6677;this.porch=0;
-  this.walls=[];this.splashCount={};
+  this.walls=[];this.splashCount={};this.initializeCommunity();
  }
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  get period(){return this.hour<5||this.hour>=20?3:this.hour<8?0:this.hour<17?1:2}
@@ -41,14 +43,16 @@ class Street {
  get night(){return 1-this.light}
  updateSky(t,dt){
   this.clock=t;
-  const h=this.hour=this.timeChoice<0?(15+t/5)%24:[6.4,12,18.6,0][this.timeChoice];
+  const h=this.hour=this.timeChoice<0?(15+this.offset+t/(this.fast?5:120))%24:[6.4,12,18.6,0][this.timeChoice];
+  this.day=1+Math.floor((15+this.offset+t/(this.fast?5:120))/24);
   const seq=[0,2,1,3,4,5,0,1,2,3,5];
-  const j=this.weather=this.skyChoice<0?seq[Math.floor(t/15)%seq.length]:this.skyChoice;
+  const j=this.weather=this.skyChoice<0?seq[Math.floor(t/(this.fast?15:165))%seq.length]:this.skyChoice;
   let [cloud,wet,wind,fog]=fronts[j];
-  const k=1-Math.exp(-dt*1.35);
-  this.light=lerp(this.light,ease((h-4.8)/3.25)*ease((20.4-h)/3.6),k);
-  this.sunset=lerp(this.sunset,ease(1-Math.abs(h-18.3)/2.4),k);
-  this.dawn=lerp(this.dawn,ease(1-Math.abs(h-6.5)/2.3),k);
+  const k=1-Math.exp(-dt*(this.fast||this.skyChoice>=0?1.35:.098));
+  const sun=1-Math.exp(-dt*1.35);
+  this.light=lerp(this.light,ease((h-4.8)/3.25)*ease((20.4-h)/3.6),sun);
+  this.sunset=lerp(this.sunset,ease(1-Math.abs(h-18.3)/2.4),sun);
+  this.dawn=lerp(this.dawn,ease(1-Math.abs(h-6.5)/2.3),sun);
   this.cloud=lerp(this.cloud,cloud,k);this.wet=lerp(this.wet,wet,k);
   this.storm=lerp(this.storm,+(j===4),k);this.fog=lerp(this.fog,fog,k);
   this.damp=lerp(this.damp,wet,dt*(wet>this.damp?.79:.071));
@@ -69,19 +73,32 @@ class Street {
   const weight=a=>a.role==='seller'?3:a.id===9?2:0;
   let spilled=false;
   for(const a of [...this.people].sort((a,b)=>weight(b)-weight(a))){
-   if(a.alpha<.65||a.reaction||a.calm>0)continue;
+   if(a.alpha<.65||a.reaction||a.calm>0||a.job&&a.job.type!=='chore'||a.homeTime)continue;
    const cart=a.role==='seller',basket=a.id===9||a.role==='shop'&&a.cover<.1;
    const x=cart?1584:a.x+(basket?18*a.face:0);
    const dx=x-p.x,dy=a.y-p.y+34;
    if(Math.abs(dy)>102||Math.hypot(dx,dy*.7)>reach+(a.child?60:cart?46:17))continue;
    const dir=Math.sign(a.x-p.x)||p.motion.dir;
    const spill=p.motion.kind!=='dive'&&!spilled&&(cart||basket)&&dx*p.motion.dir>=-27&&Math.abs(dy)<71&&Math.abs(dx)<reach+(cart?42:0);
+   if(a.role==='elder')continue;
+   if(a.job?.type==='chore'){a.resumeJob=a.job;a.job=null}
+   a.memory.scared++;a.emotion='surprised';a.moodUntil=this.clock+2;
+   if(!spilled&&!a.child&&(a.carry||a.vessel)&&Math.abs(dx)<reach&&dx*p.motion.dir>=-38){
+    this.drop(g,a,a.carry?'lantern':a.vessel,true);spilled=true;continue
+   }
    const fixed=a.role==='smith'||cart;
    const dest=clamp(a.x+dir*(a.child?173:fixed?0:48),183,1683);
    const r=a.reaction={time:0,origin:a.x,dir,dest,cart,spill,goods:[],collected:0,
     state:'flinch',duck:0,scare:0,stage:0};
    if(spill){
-    spilled=true;
+    this.spill(g,a,r,x,true);spilled=true;
+   }else if((!this.speech||this.speech.until<this.clock)&&!a.child){
+    this.speech={a,until:this.clock+1.33,text:a.role==='smith'?'Careful with that blade!':'Watch where you swing!'}
+   }
+  }
+ }
+ spill(g,a,r,x,player){
+    const {cart,dir}=r;
     const count=cart?5:4;
     const ground=a.y+(cart?25:12);
     for(let i=0;i<count;i++){
@@ -89,16 +106,12 @@ class Street {
      r.goods.push({x,y:a.y-40,ground,vx:dx,vy:-98-this.random()*89,landed:0,index:i})
     }
     g.sound('spill');
-    this.speech={a,until:this.clock+2.15,text:cart?'Nayan! My marigolds!':
-     a.id===9?'Why did you do that, Nayan?':'Hey! My fruit!'};
-   }else if((!this.speech||this.speech.until<this.clock)&&!a.child){
-    this.speech={a,until:this.clock+1.33,text:a.role==='smith'?'Careful with that blade!':'Watch where you swing!'}
-   }
-  }
+    this.incident(g,a,r,cart?'flowers':'fruit',player)
  }
  react(a,dt,g){
   const r=a.reaction;
   r.time+=dt;r.stage+=dt;
+  if(r.kind&&r.kind!=='fruit'&&r.kind!=='flowers'){this.cleanup(g,a,r,dt);return}
   const move=(dest,speed)=>{
    const delta=dest-a.x;
    a.v=clamp(delta*9,-speed,speed);
@@ -127,12 +140,13 @@ class Street {
    a.face=-r.dir;
    if(r.stage>(a.child?.82:.62))next('resume')
   }else if(r.state==='approach'){
+   if(!r.goods.length){next(r.cart?'return':'resume');return}
    const item=r.goods[0],side=Math.sign(item.x-a.x)||a.face;
    if(move(clamp(item.x-side*13,180,1690),103)){a.face=side;next('gather')}
   }else if(r.state==='gather'){
    a.action='gather';
    r.duck=Math.sin(Math.min(1,r.stage/.52)*Math.PI)**2;
-   if(r.stage>=.26&&r.stage-dt<.26){
+   if(r.goods.length&&r.stage>=.26&&r.stage-dt<.26){
     r.goods.shift();r.collected++;g.sound('pickup')
    }
    if(r.stage>=.52){r.duck=0;next(r.goods.length?'approach':r.cart?'return':'resume')}
@@ -140,21 +154,23 @@ class Street {
    if(move(r.origin,96))next('resume')
   }else{
    if(r.cart){a.x=r.origin;a.face=-1}
-   a.reaction=null;a.calm=4;a.action='walk'
+   if(r.kind)this.finishIncident(a,r);
+   a.reaction=null;a.calm=4;a.action='walk';a.job=a.resumeJob;a.resumeJob=null
   }
  }
  updatePeople(p,dt,g){
   for(const a of this.people){
-   const local=a.role==='seller'||a.role==='smith',pair=a.role==='talk',dancer=a.role==='dance';
-   const after=this.night>.7&&![2,1,8,10].includes(a.id);
+   const local=a.role==='seller'||a.role==='smith'||a.role==='elder',pair=a.role==='talk',dancer=a.role==='dance';
+   const after=this.closed(a);
    const retreat=this.wet>.48&&(dancer||a.role==='run'||a.role==='pray'||this.storm>.67&&a.id%3!==0);
-   const home=local?a.a:a.id%2?1470+a.id*13:351-a.id*13;
+   const home=a.home;
    a.raincoat=lerp(a.raincoat,+(this.wet>.23||this.night>.63),dt*3);
-   const umbrella=this.wet>.18&&!local&&!retreat&&a.x>325&&a.x<1537;
+   const umbrella=this.wet>.18&&!a.carry&&!a.vessel&&!local&&!retreat&&a.x>325&&a.x<1537;
    a.cover=lerp(a.cover,+umbrella,dt*5);
    a.calm=Math.max(0,a.calm-dt);
    if(a.reaction){this.react(a,dt,g);continue}
-   const target=after||retreat?home:a.target;
+   if(this.onDuty(g,a,dt))continue;
+   const target=after||retreat?home:this.destination(a);
    const dx=target-a.x,near=Math.abs(a.x-p.x)<78&&Math.abs(a.y-p.y)<88;
    const moving=Math.abs(dx)>2.5,run=a.role==='run'||retreat||this.wet>.4&&a.cover<.3;
    let action=moving?(run?'run':'walk'):a.role;
@@ -172,15 +188,17 @@ class Street {
     if(a.role==='pray')a.face=a.x<945?1:-1;
     if(a.role==='shop')a.face=a.x<900?-1:1;
    }
-   if(near&&a.y>=822&&!after&&!retreat){
-    if(!run&&a.id!==9&&!a.calm){v=0;action='greet';a.face=p.x<a.x?-1:1}
+   if(near&&a.y>=822&&!after&&!retreat&&!(a.greetWait>this.clock)&&!a.vessel&&!a.carry){
+    if(!run&&a.id!==9&&!a.calm){v=0;action='greet';a.greeted=.85;a.greetWait=this.clock+8;a.face=p.x<a.x?-1:1}
    }
    if(a.id===9&&g.intro&&this.clock<5){v=0;action='walk'}
-   if(local){v=0;if(!near)a.face=a.role==='seller'?-1:1}
+   if(a.greeted>0&&a.greeted<1&&!a.carry&&!after&&!retreat){v=0;action='greet'}
+   if(local&&!after&&Math.abs(a.x-a.a)<4){v=0;if(!near)a.face=a.role==='seller'?-1:1}
    a.action=action;a.v=lerp(a.v,v,dt*9);
    a.x=clamp(a.x+a.v*dt,180,1690);
    if(Math.abs(a.v)>8)a.face=Math.sign(a.v);
    a.stride+=Math.abs(a.v)*dt/(a.scale*(run?89:68))*tau;
+   this.dailyAction(a,after,retreat,dt);
    a.alpha=lerp(a.alpha,(after||retreat&&!local&&a.id%3!==0)&&Math.abs(home-a.x)<15?0:1,dt*1.6)
   }
  }
@@ -289,7 +307,7 @@ class Street {
  tick(g,dt){
   const p=g.p,t=g.streetTime;
   this.updateSky(t,dt);
-  this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt);
+  this.community(g,dt);this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt);this.wildlife(g,dt);
   if(this.wet>.005||this.drops.length||this.spray.length||this.ripple.length)this.updateRain(g,dt);
   this.porch*=Math.exp(-dt*6);
   if(Math.abs(p.x-205)<132&&Math.abs(p.y-692)<50||Math.abs(p.x-1670)<128&&Math.abs(p.y-735)<50){

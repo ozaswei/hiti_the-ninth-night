@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const env={window:{}};
-for(const name of ['life','world']){
+for(const name of ['life','world','community','tales']){
  runInNewContext(readFileSync(new URL('../game/'+name+'.js',import.meta.url),'utf8'),env)
 }
 const {Maru}=env.window,hit={sword:true},low={down:true,sword:true};

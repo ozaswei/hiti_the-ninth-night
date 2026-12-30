@@ -59,6 +59,7 @@ function painter(cv,art){
  }
  const kit={c,art,oval,line,path,glow,lantern,box,grad};
  const body=window.makeRig(kit),town=window.makeSquare(kit,body);
+ const festival=window.makeFestival(kit,town,body,{label,mark,panel,meter,tag});
  function ring(x,y,t,active){
   const col=active?teal:gold;
   glow(x,y,35,active?'#42ffef':'#ffbd47',.55+.17*Math.sin(t*4));
@@ -69,6 +70,7 @@ function painter(cv,art){
  function street(g,ui){
   const p=g.p,t=g.time;
   town.sky(g);
+  if(g.trial){festival.signs(g,ui);return}
   Maru.balconies.forEach((ledge,i)=>{
    const [x,x2,y,secret]=ledge;
    const end=Maru.heightAt(ledge,x2);
@@ -108,6 +110,7 @@ function painter(cv,art){
    mark(212,635+4*Math.sin(t*3),12,ink,gold);
    tag(door?ui.use+'  ·  '+(g.won?'Rematch':'Enter workshop'):'Copper workshop',212,589,door?teal:gold)
   }
+  festival.signs(g,ui);
   if(g.street.people[13].reaction)return;
   if(g.atMarket)tag(ui.use+'  ·  Talk',1667,656,white);
   else if(p.x>1560&&p.y>810)tag('Market closed',1667,656,gold)
@@ -210,7 +213,9 @@ function painter(cv,art){
     c.save();if(h)c.globalAlpha=g.lights[i];
     line([[x+l*scale,88-(884-y)*.058],[x+r*scale,88-(884-y)*.058]],h?teal:gold,2);c.restore()
    });
-   label(g.street.title,1238,123,17,white);
+   const hour=g.street.hour;
+   const clock=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0');
+   label(clock+'   ·   '+g.street.title,1238,123,17,white);
    mark(x+15,82,5,teal,teal)
   }else{
    b.hands.forEach(h=>mark(x+h.x*scale,88-(622-h.y)*.083,5,'#fd6d46',gold,1))
@@ -232,8 +237,11 @@ function painter(cv,art){
   const hint=guide(g,ui);
   const left=mobile?0:277,right=mobile?1440:1415,mid=(left+right)/2;
   if(!g.shop){
-
-   label(hint,mid,750,mobile?24:22,g.noteTime>0?teal:white);
+   const pos=mobile?720:mid;
+   c.save();c.font='600 24px system-ui,sans-serif';
+   const size=mobile?Math.min(26,24*682/Math.max(1,c.measureText(hint).width)):22;
+   if(mobile)panel(351,716,738,57,'#070e21dd','#c69451');
+   label(hint,pos,mobile?745:750,size,g.noteTime>0?teal:white);c.restore();
    if(!mobile)label(ui.help,mid,783,16,'#efcd99');
   }else{
    label(hint,mid,684,22,g.noteTime>0?teal:white);
@@ -245,12 +253,20 @@ function painter(cv,art){
  }
  function guide(g,ui){
   const p=g.p,b=g.boss;
+  if(g.trial)return g.trialHint(ui);
+  if(g.story)return 'Maru stories    ·    '+(ui.touch?'Next':ui.use)+' to continue';
   if(b?.phase==='bowl')return 'Hold '+ui.rope+' now  ·  Catch the falling bowl!';
   if(b?.phase==='catch')return 'Hold tight…';
   if(g.noteTime>0)return g.note;
   if(p.charge)return p.charge>=.42?'Release for a charged cut':'Keep holding for a charged cut';
   if(!g.shop&&g.street.people[13].reaction&&g.p.x>1500)return 'Give the seller a moment.';
   if(!b){
+   const u=g.interaction,button=ui.touch?'Tap':ui.use;
+   if(u?.kind==='help')return button+'  ·  '+u.label+'   /   '+u.actor.owner.name;
+   if(u?.kind==='tale')return button+'  ·  Hear '+u.actor.name+'’s story';
+   if(u?.kind==='begin'||u?.kind==='wait')return button+'  ·  '+u.label;
+   if(u?.kind==='reveal')return p.lit?'Let the light settle around the sign…':ui.lamp+'  ·  Light your lamp here';
+   if(u?.kind==='chat')return button+'  ·  Talk to '+u.actor.name;
    if(g.atDoor)return ui.use+'  ·  '+(g.won?'Fight the Hollow Hands again':'Enter the copper workshop');
    if(g.atMarket)return ui.use+'  ·  Speak to the flower seller';
    if(p.wall)return 'Jump to kick off the wall.';
@@ -259,6 +275,8 @@ function painter(cv,art){
    if(p.lit&&p.reveal<.8)return 'Hold the light steady…';
    if(p.lit)return 'Collect the blue wicks  ·  Hold '+ui.rope+' below a gold ring to swing.';
    if(g.won)return 'The bowl is safe.  ·  Use '+ui.lamp+' to find spirit wicks.';
+   if(!g.lore[0]&&p.x<975)return 'Find Aju beneath the gold diamond to hear a story.    ·    Workshop  ←';
+   if(!g.lore[1])return 'Find Tara at the flower cart before nightfall.    →';
    return '←  Enter the copper shop to fight, or raise your lamp with '+ui.lamp+' to explore.'
   }
   if(b.phase==='intro')return 'Two knocks. Listen for the crash.';
@@ -283,7 +301,7 @@ function painter(cv,art){
   body.hero(g);
   if(!g.shop){
    const s=g.street,b=s.speech;
-   if(b&&b.until>s.clock){
+   if(!g.trial&&!g.story&&b&&b.until>s.clock&&Math.abs(b.a.x-g.camX-720)<789){
     const x=b.a.x,y=b.a.y-167;
     c.save();c.globalAlpha=cap((b.until-s.clock)*5);
     c.font='600 21px system-ui,sans-serif';
@@ -297,6 +315,7 @@ function painter(cv,art){
   for(const e of g.effects){c.globalAlpha=cap(e.life*4);line([[e.x,e.y],[e.x-e.vx*.027,e.y-e.vy*.027]],e.color,2.7)}
   c.restore();hud(g,ui);
   if(!g.shop){c.save();c.translate(-g.camX,-g.camY);town.rain(g);c.restore()}
+  festival.overlay(g,ui);
   if(g.flare)box(0,0,1440,810,'rgba(211,35,12,'+g.flare+')');
   if(g.fade)box(0,0,1440,810,'rgba(4,11,23,'+g.fade*1.9+')')
  }

@@ -92,10 +92,10 @@ function rig(kit){
   const m=p.motion,w=m?.weight||0,dir=m?.dir||side;
   const [,,,shift,pitch,sink]=m?.pose||[0,0,0,0,0,0];
   const slash=p.cutting,hang=p.swing,climb=p.mantle,up=clamp(-p.dy/810),fall=clamp(p.dy/810);
-  const land=sin(PI*p.land/.17),pull=climb?sin(PI*climb.t/.205):0;
+  const help=sin(PI*g.helpTime/.56),land=sin(PI*p.land/.17)+help*1.4,pull=climb?sin(PI*climb.t/.205):0;
   const breath=sin(t*3.26),lift=cos(a*2)*run*2.7;
   const hip=[dir*shift*w-p.lean*3,-52+lift+land*10+pull*6+.52*breath+w*sink];
-  const lean=dir*pitch*w+(f*(run*9+air*(up*5+fall*2)+pull*10)+p.lean*6)*(1-.71*w)-(p.hurt?12*f:0);
+  const lean=help*f*12+dir*pitch*w+(f*(run*9+air*(up*5+fall*2)+pull*10)+p.lean*6)*(1-.71*w)-(p.hurt?12*f:0);
   const top=[hip[0]+lean,hip[1]-27+3*run+3*land+breath*.67];
   const [x,y]=hip,[sx,sy]=top;
   const angle=Math.atan2(lean,y-sy),lag=wind*.0016-p.dx*.0015;
@@ -155,7 +155,7 @@ function rig(kit){
   glow(0,14,24+104*p.reveal,'#ff9d21',.33+.27*p.reveal);
   part(12,0,11,14.8,26,0,1);glow(0,13,10,'#ffb727',.4);c.restore();
   let hand=[near[0]+f*(5+pend*25),near[1]+27-run*(12+9*sin(a))];
-  if(climb)hand=raised;
+  if(help>.05)hand=[22*f,sy+25+help*8];else if(climb)hand=raised;
   else if(p.wall)hand=[p.wall*20,sy+4];
   else if(hang)hand=[-6*f,-90];
   else if(air>0)hand=[blend(hand[0],near[0]-f*19,air),blend(hand[1],near[1]+17,air)];
