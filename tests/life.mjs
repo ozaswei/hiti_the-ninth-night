@@ -61,7 +61,7 @@ advance(walk,22,{right:true});assert.equal(walk.p.turn,1);
 assert(walk.p.gait>0);
 advance(walk,3,{sword:true});advance(walk,40);
 advance(walk,1,{sword:true});advance(walk,11);
-assert.equal(walk.p.combo,0);assert(walk.p.attack>.21);
+assert.equal(walk.p.combo,1);assert(walk.p.attack>.21);
 
 const city=new Maru(),street=city.street,activities=new Set(),times=new Set(),skies=new Set();
 let fewest=99,most=0,maxRain=0;

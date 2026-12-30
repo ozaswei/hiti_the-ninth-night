@@ -3,7 +3,7 @@
 const el=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 let audio,quiet=false,shake=!matchMedia('(prefers-reduced-motion: reduce)').matches,paused=false,game,draw,usingPad=false;
 const sounds={step:[118,58,.065,.038],jump:[220,580,.125,.05],land:[180,48,.11,.062],gate:[175,87,.64,.088],
- blade:[1170,91,.148,.05],lit:[456,904,.34,.042],off:[501,266,.2,.03],hook:[173,485,.15,.06],hurt:[179,48,.38,.09],
+ backcut:[780,112,.18,.05],heavy:[650,43,.24,.08],spill:[275,70,.23,.073],pickup:[380,450,.072,.03],blade:[1170,91,.148,.05],lit:[456,904,.34,.042],off:[501,266,.2,.03],hook:[173,485,.15,.06],hurt:[179,48,.38,.09],
  warn:[810,630,.23,.08],slam:[113,29,.65,.15],wick:[740,1210,.49,.045],cut:[1380,775,.26,.066],parry:[880,1730,.33,.054],
  lost:[260,64,1.13,.08],win:[350,700,1.1,.057]};
 function unlock(){
@@ -54,6 +54,11 @@ function menu(){
  el('exit').textContent=won?'Rematch':boss?'Leave workshop':'Reset position';
  const keys=current()==='pad'?['Stick','A','X','Y','RB','B','↓ + A','Start']:current()==='touch'?['◀ ▶','Jump','Sword','Lamp','Rope','Enter / Talk','↓ + Jump','Ⅱ']:['A D / ← →','Space / W','J','K','L','E','↓ + Space','Esc / P'];
  el('keys').innerHTML=['Move','Jump','Sword / parry','Toggle lamp','Hold rope','Interact','Drop through','Pause'].map((v,i)=>'<div>'+v+'<kbd>'+keys[i]+'</kbd></div>').join('');
+ if(!won&&!lost){
+  const [hit,low]=current()==='touch'?['Sword','↓']:current()==='pad'?['X','↓']:['J','S'];
+  el('keys').innerHTML+='<div>Three cuts<kbd>Hold '+hit+'</kbd></div><div>Rise / dive<kbd>'+low+' + '+hit+'</kbd></div>';
+  el('hint').textContent+=' Hold '+low+' + '+hit+' on the ground until the sparks brighten, then release for a charged cut.';
+ }
  el('keys').hidden=won;
  el('cycle').hidden=boss;
  el('hour').selectedIndex=game.street.timeChoice+1;
@@ -148,7 +153,7 @@ function update(now){
 }
 async function boot(){
  const art={};
- await Promise.all(['square','workshop','nayan','hands'].map(async name=>{
+ await Promise.all(['square','workshop','rig','hands'].map(async name=>{
   const image=new Image();image.src='art/'+name+'.png';await image.decode();art[name]=image
  }));
  game=new Maru(sound);draw=makePainter(canvas,art);

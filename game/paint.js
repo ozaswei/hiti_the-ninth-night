@@ -108,6 +108,7 @@ function painter(cv,art){
    mark(212,635+4*Math.sin(t*3),12,ink,gold);
    tag(door?ui.use+'  ·  '+(g.won?'Rematch':'Enter workshop'):'Copper workshop',212,589,door?teal:gold)
   }
+  if(g.street.people[13].reaction)return;
   if(g.atMarket)tag(ui.use+'  ·  Talk',1667,656,white);
   else if(p.x>1560&&p.y>810)tag('Market closed',1667,656,gold)
  }
@@ -191,7 +192,7 @@ function painter(cv,art){
   box(0,0,1440,157,grad(0,157,'#030914a6','#020c1a00'));
   oval(70,68,51,51,ink,'#986139',4);oval(70,68,47,47,'#192634',gold,2);
   c.save();c.beginPath();c.arc(70,68,44,0,tau);c.clip();
-  c.drawImage(art.nayan,1440,445,153,153,23,23,94,94);c.restore();
+  c.drawImage(art.rig,328,4,288,307,19,16,100,108);c.restore();
   mark(70,16,8,ink,gold);mark(70,120,7,ink,gold);
   meter(143,39,229,17,p.hp/g.maxHP,['#ff9a7a','#eb4333','#891526'],g.maxHP);
   meter(144,75,189,11,p.oil,['#fff4ac','#ffb929','#cd6224'],4);
@@ -247,6 +248,8 @@ function painter(cv,art){
   if(b?.phase==='bowl')return 'Hold '+ui.rope+' now  ·  Catch the falling bowl!';
   if(b?.phase==='catch')return 'Hold tight…';
   if(g.noteTime>0)return g.note;
+  if(p.charge)return p.charge>=.42?'Release for a charged cut':'Keep holding for a charged cut';
+  if(!g.shop&&g.street.people[13].reaction&&g.p.x>1500)return 'Give the seller a moment.';
   if(!b){
    if(g.atDoor)return ui.use+'  ·  '+(g.won?'Fight the Hollow Hands again':'Enter the copper workshop');
    if(g.atMarket)return ui.use+'  ·  Speak to the flower seller';
@@ -278,6 +281,19 @@ function painter(cv,art){
   c.save();c.translate(-Math.round(g.camX)+Math.sin(g.time*91)*g.shake,-Math.round(g.camY)+Math.cos(g.time*77)*g.shake);
   if(g.shop)fight(g);else street(g,ui);
   body.hero(g);
+  if(!g.shop){
+   const s=g.street,b=s.speech;
+   if(b&&b.until>s.clock){
+    const x=b.a.x,y=b.a.y-167;
+    c.save();c.globalAlpha=cap((b.until-s.clock)*5);
+    c.font='600 21px system-ui,sans-serif';
+    const width=c.measureText(b.text).width+36,mid=Math.max(g.camX+width/2+8,Math.min(x,g.camX+1432-width/2));
+    panel(mid-width/2,y-23,width,46,'#201420f5',gold);
+    const tip=Math.max(mid-width/2+18,Math.min(mid+width/2-18,x));
+    path([[tip-10,y+22],[tip,y+37],[tip+10,y+22]],'#201420',gold,1.5);
+    label(b.text,mid,y,21);c.restore()
+   }
+  }
   for(const e of g.effects){c.globalAlpha=cap(e.life*4);line([[e.x,e.y],[e.x-e.vx*.027,e.y-e.vy*.027]],e.color,2.7)}
   c.restore();hud(g,ui);
   if(!g.shop){c.save();c.translate(-g.camX,-g.camY);town.rain(g);c.restore()}

@@ -37,13 +37,65 @@ function square(kit,body){
   cc.putImageData(data,0,0)
  }
 
+ function goods(x,y,i,flower=false,size=1){
+  c.save();c.translate(x,y);c.scale(size,size);
+  oval(0,0,7.5,7.5,'#5a2617');
+  if(flower){
+   const hue=i%2?'#ffc51e':'#ff7811';
+   for(let j=0;j<8;j++)oval(cos(j*.785)*4,sin(j*.785)*4,3,3,hue);
+   oval(0,0,4,4,'#c6540e');oval(-1,-1,2.5,2.5,gold)
+  }else{
+   oval(0,0,6.6,6.6,['#e3431c','#ffae1d','#99b338','#ff6824'][i%4]);
+   oval(-2,-2,2.4,1.8,'#ffe997');
+   line([[0,-5],[2,-9]],dark,1.4);oval(3,-7,3,1.6,'#69802d')
+  }
+  c.restore()
+ }
+ function stall(s){
+  const seller=s.people[13],r=seller.reaction;
+  c.save();c.globalAlpha=seller.alpha;c.translate(1584,855);
+  c.rotate(r?.spill?.078*sin(r.time*25)*Math.exp(-r.time*3):0);
+  oval(0,5,62,6,'#110a1b66');
+  for(const x of [-37,37]){
+   oval(x,-11,17,17,'#3d2027','#241520',3);
+   for(let j=0;j<8;j++)line([[x,-11],[x+15*cos(j*.785),-11+15*sin(j*.785)]],'#cd8646',1.8);
+   oval(x,-11,4,4,gold);oval(x,-11,15,15,null,'#a85e26',2)
+  }
+  box(-56,-39,112,18,'#5e2e24');
+  for(const y of [-39,-31,-23])line([[-56,y],[56,y]],'#be7343',3);
+  line([[-57,-41],[58,-41],[76,-35]],dark,6);
+  for(let j=0;j<13;j++){
+   goods(j*8-48,-46+2*sin(j),j,true,.92);
+   oval(j*8-48,-42,5,2,'#486429')
+  }
+  const count=r?.spill&&r.state!=='resume'?0:5;
+  for(let j=0;j<count;j++)goods(-32+j*15,-54,j,true,1.2);
+  for(const x of [-52,0,52]){
+   for(let j=0;j<5;j++)goods(x+sin(j+s.clock)*2,-39+j*5,j,true,.55)
+  }
+  c.restore()
+ }
+ function scattered(s){
+  for(const a of s.people){
+   const r=a.reaction;if(!r?.spill)continue;
+   for(const b of r.goods){
+    oval(b.x,b.ground+6,8,2.6,'#1b0c1699');goods(b.x,b.y,b.index,r.cart)
+   }
+   if(r.collected&&r.state==='gather'&&r.stage>=.26){
+    const v=clamp((r.stage-.26)/.25);
+    goods(a.x+a.face*14,a.y+10-48*v,r.collected-1,r.cart)
+   }
+   if(r.cart&&r.collected&&r.state!=='resume')for(let j=0;j<r.collected;j++)goods(a.x-a.face*(8+j*3),a.y-32-j*2,j,true,.85)
+  }
+ }
  function villager(a,s){
   if(a.alpha<.025)return;
   const t=s.clock,id=a.id,q=a.stride,k=a.action,speed=clamp(abs(a.v)/55),f=a.face;
   const dancing=k==='dance',talk=k==='talk'||k==='shop'||k==='seller',bow=k==='pray',run=k==='run';
   const skirt=[0,2,4,5,6,8,10,13,15].includes(id),angle=t*(dancing?4.5:2.35)+id;
+  const r=a.reaction,duck=r?.duck||0,fear=r?.scare||0,porter=id===9;
   const lean=run?8:bow?6+6*sin(angle):k==='smith'?9:talk?3+sin(angle):2;
-  const y=-40+2*cos(2*q)*speed+sin(angle)*(dancing?4:1),x=lean;
+  const y=-40+duck*19-fear*3+2*cos(2*q)*speed+sin(angle)*(dancing?4:1),x=lean+duck*15-fear*10;
   const color=dye[id],trim=id%2?'#ffba5c':'#eddab5';
   const pants=skirt?'#412534':id%2?'#d7b588':'#e7d7bc';
   const coat=color;
@@ -53,6 +105,11 @@ function square(kit,body){
   if(s.damp>.12){
    c.save();c.globalAlpha*=s.damp*.25;
    for(let j=0;j<7;j++)oval(5*sin(j+t*3),3+j*4,12-j,1.5,color);c.restore()
+  }
+  if(fear>.05){
+   c.save();c.globalAlpha*=fear;
+   for(const j of [-1,0,1])line([[j*10,-101+abs(j)*3],[j*17,-120+abs(j)*8]],gold,4);
+   c.restore()
   }
   const step=dancing?sin(angle):sin(q)*speed;
   for(const j of [-1,1]){
@@ -66,8 +123,8 @@ function square(kit,body){
    for(const z of [4,8])line([[-w+3,hem-z-2],[3,hem-z+1],[w-3,hem-z-2]],z===4?'#eb5030':trim,1.7);
    line([[-7,y],[-11,hem-12]],'#edb970',2)
   }
-  const headY=y-29+(bow?5+sin(angle)*3:0);
-  const handY=dancing?-86+sin(angle)*11:bow?-72:talk?-54+cos(angle)*9:-45+8*step;
+  const headY=y-29+duck*14+(bow?5+sin(angle)*3:0);
+  const handY=duck?(-40+duck*37):fear?-85:dancing?-86+sin(angle)*11:bow?-72:talk?-54+cos(angle)*9:-45+8*step;
   arm([x+5,y-22],[x+(bow?15:21),handY],-1,false,coat,skin);
   path([[-12,y+5],[x-11,y-22],[x+2,headY-2],[x+10,y-23],[13,y+5]],coat,dark,1.7);
   line([[x+8,y-23],[-6,y-4]],ivory,3);
@@ -78,6 +135,7 @@ function square(kit,body){
    line([[x+12,y-22],[-11,y]],trim,2);c.restore()
   }
   if(dancing||id%4===0)sash(0,y,1,0,t,clamp(.24+s.wind*.0014*f-speed*.25)*2-1,'#c32f22',trim,26);
+  if(a.child){c.save();c.translate(x,headY);c.scale(1.22,1.22);c.translate(-x,-headY)}
   oval(x,headY-6,9.8,12,skin,dark,1.6);
   oval(x-3,headY-12,10,8,'#271923');
   if(skirt){
@@ -87,14 +145,17 @@ function square(kit,body){
    line([[x-8,headY-14],[x+8,headY-16]],'#8e664a',1.3)
   }
   oval(x+6,headY-7,1.2,1.7,dark);
-  if(talk&&sin(angle*4)>.1)oval(x+6,headY-1,1.5,1.2,'#612529');
+  if(fear||talk&&sin(angle*4)>.1)oval(x+6,headY-1,1.5,1.2,'#612529');
+  if(a.child)c.restore();
   let hand=[x-6-18*step,-40-speed*7];
   if(dancing)hand=[x-22+sin(angle)*7,-77-cos(angle)*14];
   else if(bow)hand=[x+14,-71];
   else if(k==='greet')hand=[x+11+cos(8*t)*6,-87];
   else if(talk)hand=[x+11+sin(angle)*6,-57+sin(angle*2)*7];
   else if(k==='smith')hand=[x+12,-54+sin(6*t)*14];
-  const umbrella=a.cover>.04;
+  if(fear)hand=[x+8,-72-12*fear];
+  if(duck)hand=[16,-39+duck*44];
+  const umbrella=a.cover>.04&&!r&&!porter;
   if(umbrella){
    hand=[x+10,-64];
    const tx=x+8-s.wind*.044*f,ty=-112;
@@ -107,12 +168,17 @@ function square(kit,body){
    c.fillStyle=hue;c.fill();c.strokeStyle=dark;c.lineWidth=2;c.stroke();
    for(let j=-1;j<=1;j++)line([[0,-13],[j*16,-4],[j*21.5,9]],'#ffe2a8aa',1.4);
    oval(0,-14,2,3,gold);c.restore()
-  }else if(k==='shop'||id===0||id===4||id===11){
-   const [bx,by]=hand;
-   oval(bx,by+9,9,11,null,'#663117',2);
-   path([[bx-13,by+8],[bx+13,by+8],[bx+9,by+23],[bx-9,by+23]],'#d49b49',dark,1.6);
-   for(let z=0;z<3;z++)line([[bx-10,by+11+4*z],[bx+10,by+11+4*z]],'#905227',1);
-   for(let z=0;z<3;z++)oval(bx-6+6*z,by+6,4,4,z===1?'#c93620':'#efa422',dark,1)
+  }else if(porter||a.role==='shop'){
+   if(!r)hand=[18,-47+step*2];
+   const bx=r?-12:hand[0],by=r?y-6:hand[1];
+   const count=r?.spill?r.collected:4;
+   c.save();c.translate(bx,by);c.rotate(fear*-.77);
+   oval(0,-2,14,16,null,'#663117',3);
+   for(let z=0;z<count;z++)goods(-11+z*7,-4+sin(z*4)*3,z,false,.94);
+   path([[-20,-2],[20,-2],[14,16],[-14,16]],'#be8037',dark,1.6);
+   for(let z=0;z<7;z++)line([[-16+5*z,0],[-12+4*z,15]],'#ffcd72',1.5);
+   for(let z=0;z<4;z++)line([[-19+z,4*z],[19-z,4*z]],'#79401e',1.5);
+   c.restore()
   }else if(k==='smith'){
    line([hand,[hand[0]+7,hand[1]-14]],dark,3);
    line([[hand[0]+1,hand[1]-16],[hand[0]+14,hand[1]-12]],'#ac7540',6)
@@ -257,8 +323,14 @@ function square(kit,body){
    c.restore()
   }
   for(const a of s.birds)bird(a,s);
-  for(const a of [...s.people].sort((a,b)=>a.y-b.y))villager(a,s);
+  const gathering=s.people[13].reaction?.spill;
+  for(const a of [...s.people].sort((a,b)=>a.y-b.y)){
+   if(!gathering||a.id!==13)villager(a,s)
+  }
+  stall(s);
+  if(gathering)villager(s.people[13],s);
   for(const a of s.animals)animal(a,s);
+  scattered(s);
   // A loose fringe at the stalls moves under gusts and when Nayan lands.
   for(const [x,y,w,dy] of [[88,696,262,7],[1575,747,183,-41]]){
    for(let i=0;i<17;i++){

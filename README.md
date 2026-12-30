@@ -13,7 +13,9 @@ Start in Maru square. Walk left to the copper shop and interact under the sign t
 | Move | A / D or arrows, hold Shift to walk | Left stick or D-pad |
 | Jump | Space, W or ↑ | A |
 | Drop through ledge | ↓ + jump | Down + A |
-| Lamplight Sword or parry | J | X |
+| Cut or parry, hold for three-hit chains | J | X |
+| Rising cut on the ground, dive in the air | ↓ + tap J | Down + tap X |
+| Charged cut on the ground | Hold ↓ + J and release | Hold Down + X and release |
 | Toggle copper lamp | K | Y |
 | Rope | Hold L | Hold RB |
 | Enter shop or talk | E | B |
@@ -21,6 +23,12 @@ Start in Maru square. Walk left to the copper shop and interact under the sign t
 | Fullscreen / mute | F / M | Pause menu |
 
 On a touchscreen use landscape orientation and the on-screen buttons. Press pause for help, sound, screen shake and restart options. Progress lasts for the current session.
+
+### The Lamplight Sword
+
+Nayan shifts his weight into each cut. Tap again during recovery to queue the return swing, or hold the sword button to chain a downward cut, a return and a finisher. Running and airborne attacks have different arcs. Hold down and the sword button on the ground until the sparks brighten, then release for a longer reach. On a touchscreen, use ↓ with Sword. After a successful parry, attack again within a short window for a fast counter.
+
+For a street interaction, press the sword button at the start while facing the fruit carrier on the left. Visit the marigold cart near the right edge during the day. A close swing can scatter goods, and the owner will protest, collect them and resume their route or return to the stall. Children run clear. Villagers cannot be struck, targeted or harmed. The sword can damage the Hollow Hands in the workshop.
 
 ### A day in Maru
 
@@ -74,13 +82,14 @@ Use Node.js 18 or newer to check the preview and make a portable copy. There are
 ```sh
 node tests/maru.mjs
 node tests/life.mjs
+node tests/sword.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs
 node tools/pack.mjs
 ```
 
-Run these commands from the repository root. The game packer creates `dist/HITI-Maru.html` with all game assets embedded. The gameplay tests run a fixed-step simulation and check both the parry and dodge routes, losses, retries and the three wicks. The standalone smoke test runs the packaged scripts with simulated inputs and a stubbed canvas.
+Run these commands from the repository root. The game packer creates `dist/HITI-Maru.html` with all game assets embedded. The gameplay tests run a fixed-step simulation and check both the parry and dodge routes, losses, retries and the three wicks. The combat tests cover blade paths, chaining, charge and release, the two vendors, safe reactions and recovery. The standalone smoke test runs the packaged scripts with simulated inputs and a stubbed canvas.
 
 The Phase 1 checks exercise the weather controls with a simulated clock and verify internal links and assets. For a visual check, open `index.html` and try **Dusk** with **Storm**. Watch the rain pass across both upper corners and confirm that the health bar and map remain readable.
 

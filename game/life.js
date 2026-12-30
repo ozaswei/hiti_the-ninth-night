@@ -14,9 +14,9 @@ const routes=[
  [1084,786,'pray',999,737,3],[1240,819,'shop',1510,360,4],
  [828,820,'dance',833,926,5],[889,821,'dance',901,991,6],
  [1440,847,'run',398,1490,7],[377,838,'walk',1215,313,8],
- [1027,842,'walk',303,1497,9],[757,787,'pray',785,1101,10],
+ [427,856,'walk',1392,339,9],[757,787,'pray',785,1101,10],
  [1135,826,'shop',1528,301,11],[201,850,'smith',201,201,12],[1651,851,'seller',1651,1651,13],
- [1276,806,'run',423,1288,14],[564,786,'walk',1177,525,15]
+ [1276,837,'run',423,1288,14],[564,786,'walk',1177,525,15]
 ];
 class Street {
  constructor(){
@@ -24,7 +24,8 @@ class Street {
   this.cloud=.08;this.wet=0;this.fog=0;this.wind=42;this.drift=0;this.damp=.06;
   this.weather=0;this.day=1;this.gust=0;this.clock=0;this.storm=0;this.flash=0;
   this.people=routes.map(([x,y,role,a,b,id])=>({x,y,role,a,b,id,target:a,face:a<x?-1:1,
-   scale:y>835?.78:y>800?.62:.50,wait:role==='talk'?7:role==='dance'?8:role==='pray'?6:role==='shop'?4:id%3*.4,alpha:1,action:role,stride:id,v:0,raincoat:0,cover:0}));
+   child:role==='run',calm:0,reaction:null,
+   scale:role==='run'?.56:id===9?.94:y>835?.78:y>800?.62:.50,wait:role==='talk'?7:role==='dance'?8:role==='pray'?6:role==='shop'?4:id%3*.4,alpha:1,action:role,stride:id,v:0,raincoat:0,cover:0}));
   this.animals=['dog','cat','rat','dog','cat','rat'].map((kind,i)=>({kind,x:[697,1126,260,1316,347,1522][i],
    y:[863,874,878,840,859,871][i],v:0,target:380+174*i,face:i%2?1:-1,alpha:kind==='rat'?0:1,phase:0,wait:1+i*.55,panic:0}));
   this.birds=Array.from({length:28},(_,i)=>({i,kind:i<7?'pigeon':i<14?'swallow':i<18?'kite':'bat',
@@ -56,8 +57,93 @@ class Street {
   this.drift+=this.wind*dt;
   this.flash=this.storm*ease(1-Math.abs(t%7.8-1.1)/.48);
  }
- updatePeople(p,dt){
-  const t=this.clock;
+ // Civilians have no damage, targeting or reward path. A swing is a noise
+ // event. Only goods in front of the arc can be dislodged.
+ startle(g){
+  const p=g.p;
+  if(!p.cutting||p.stroke.heard||p.motion.elapsed<.105)return;
+  p.stroke.heard=true;
+  const reach=146*p.motion.strength;
+  // Foreground goods take precedence over distant shoppers. One mishap
+  // per swing keeps individual reactions legible even in a crowded market.
+  const weight=a=>a.role==='seller'?3:a.id===9?2:0;
+  let spilled=false;
+  for(const a of [...this.people].sort((a,b)=>weight(b)-weight(a))){
+   if(a.alpha<.65||a.reaction||a.calm>0)continue;
+   const cart=a.role==='seller',basket=a.id===9||a.role==='shop'&&a.cover<.1;
+   const x=cart?1584:a.x+(basket?18*a.face:0);
+   const dx=x-p.x,dy=a.y-p.y+34;
+   if(Math.abs(dy)>102||Math.hypot(dx,dy*.7)>reach+(a.child?60:cart?46:17))continue;
+   const dir=Math.sign(a.x-p.x)||p.motion.dir;
+   const spill=p.motion.kind!=='dive'&&!spilled&&(cart||basket)&&dx*p.motion.dir>=-27&&Math.abs(dy)<71&&Math.abs(dx)<reach+(cart?42:0);
+   const fixed=a.role==='smith'||cart;
+   const dest=clamp(a.x+dir*(a.child?173:fixed?0:48),183,1683);
+   const r=a.reaction={time:0,origin:a.x,dir,dest,cart,spill,goods:[],collected:0,
+    state:'flinch',duck:0,scare:0,stage:0};
+   if(spill){
+    spilled=true;
+    const count=cart?5:4;
+    const ground=a.y+(cart?25:12);
+    for(let i=0;i<count;i++){
+     const dx=cart?-40-i*54:(i-1.35)*69+dir*24;
+     r.goods.push({x,y:a.y-40,ground,vx:dx,vy:-98-this.random()*89,landed:0,index:i})
+    }
+    g.sound('spill');
+    this.speech={a,until:this.clock+2.15,text:cart?'Nayan! My marigolds!':
+     a.id===9?'Why did you do that, Nayan?':'Hey! My fruit!'};
+   }else if((!this.speech||this.speech.until<this.clock)&&!a.child){
+    this.speech={a,until:this.clock+1.33,text:a.role==='smith'?'Careful with that blade!':'Watch where you swing!'}
+   }
+  }
+ }
+ react(a,dt,g){
+  const r=a.reaction;
+  r.time+=dt;r.stage+=dt;
+  const move=(dest,speed)=>{
+   const delta=dest-a.x;
+   a.v=clamp(delta*9,-speed,speed);
+   a.x+=a.v*dt;if(Math.abs(a.v)>6)a.face=Math.sign(a.v);
+   a.stride+=Math.abs(a.v)*dt/(a.scale*(speed>120?89:68))*tau;
+   a.action=speed>120?'run':'walk';
+   return Math.abs(delta)<3
+  };
+  const next=state=>{r.state=state;r.stage=0};
+  a.v=0;a.action='startled';
+  r.scare=ease(r.time/.08)*ease(((r.spill?1.32:.54)-r.time)/.28);
+  for(const item of r.goods){
+   if(item.landed>=3)continue;
+   item.vy+=604*dt;item.x=clamp(item.x+item.vx*dt,164,1706);item.y+=item.vy*dt;
+   if(item.y>=item.ground){
+    item.landed++;item.y=item.ground;item.vy*=-.39;item.vx*=.64
+   }
+  }
+  if(r.state==='flinch'){
+   a.face=-r.dir;
+   if(!r.cart&&a.role!=='smith')a.x=clamp(a.x+r.dir*dt*104*ease(1-r.time/.22),180,1690);
+   if(r.time>(r.spill?1.15:a.child?.19:.36))next(r.spill?'approach':'retreat')
+  }else if(r.state==='retreat'){
+   if(move(r.dest,a.child?250:94))next('watch')
+  }else if(r.state==='watch'){
+   a.face=-r.dir;
+   if(r.stage>(a.child?.82:.62))next('resume')
+  }else if(r.state==='approach'){
+   const item=r.goods[0],side=Math.sign(item.x-a.x)||a.face;
+   if(move(clamp(item.x-side*13,180,1690),103)){a.face=side;next('gather')}
+  }else if(r.state==='gather'){
+   a.action='gather';
+   r.duck=Math.sin(Math.min(1,r.stage/.52)*Math.PI)**2;
+   if(r.stage>=.26&&r.stage-dt<.26){
+    r.goods.shift();r.collected++;g.sound('pickup')
+   }
+   if(r.stage>=.52){r.duck=0;next(r.goods.length?'approach':r.cart?'return':'resume')}
+  }else if(r.state==='return'){
+   if(move(r.origin,96))next('resume')
+  }else{
+   if(r.cart){a.x=r.origin;a.face=-1}
+   a.reaction=null;a.calm=4;a.action='walk'
+  }
+ }
+ updatePeople(p,dt,g){
   for(const a of this.people){
    const local=a.role==='seller'||a.role==='smith',pair=a.role==='talk',dancer=a.role==='dance';
    const after=this.night>.7&&![2,1,8,10].includes(a.id);
@@ -66,6 +152,8 @@ class Street {
    a.raincoat=lerp(a.raincoat,+(this.wet>.23||this.night>.63),dt*3);
    const umbrella=this.wet>.18&&!local&&!retreat&&a.x>325&&a.x<1537;
    a.cover=lerp(a.cover,+umbrella,dt*5);
+   a.calm=Math.max(0,a.calm-dt);
+   if(a.reaction){this.react(a,dt,g);continue}
    const target=after||retreat?home:a.target;
    const dx=target-a.x,near=Math.abs(a.x-p.x)<78&&Math.abs(a.y-p.y)<88;
    const moving=Math.abs(dx)>2.5,run=a.role==='run'||retreat||this.wet>.4&&a.cover<.3;
@@ -85,9 +173,9 @@ class Street {
     if(a.role==='shop')a.face=a.x<900?-1:1;
    }
    if(near&&a.y>=822&&!after&&!retreat){
-    if(p.attack&&!local){v=Math.sign(a.x-p.x||1)*112;action='run'}
-    else if(!run){v=0;action='greet';a.face=p.x<a.x?-1:1}
+    if(!run&&a.id!==9&&!a.calm){v=0;action='greet';a.face=p.x<a.x?-1:1}
    }
+   if(a.id===9&&g.intro&&this.clock<5){v=0;action='walk'}
    if(local){v=0;if(!near)a.face=a.role==='seller'?-1:1}
    a.action=action;a.v=lerp(a.v,v,dt*9);
    a.x=clamp(a.x+a.v*dt,180,1690);
@@ -103,7 +191,7 @@ class Street {
    const near=Math.abs(a.x-p.x)<(cat?99:128)&&Math.abs(p.y-a.y)<110;
    a.alpha=lerp(a.alpha,rat?ease((this.night-.43)*3)*(1-this.wet):1,dt*2.8);
    a.wait-=dt;a.panic=Math.max(0,a.panic-dt);
-   if(near&&(cat||rat||Math.abs(p.dx)>150||p.attack)){
+   if(near&&(cat||rat||Math.abs(p.dx)>150||p.cutting)){
     a.panic=.75;a.target=clamp(a.x+Math.sign(a.x-p.x||1)*224,145,1735);a.wait=2
    }else if(!a.panic&&shelter){a.target=i%2?1555+i*25:242-i*16}
    else if(!a.panic&&near&&!cat&&!rat){a.target=p.x+Math.sign(a.x-p.x||1)*56;a.face=Math.sign(p.x-a.x)||1}
@@ -155,12 +243,14 @@ class Street {
    const count=rise?Math.ceil(Math.abs(rise)/9):1;
    for(let i=0;i<count;i++)cover(l+(r-l)*i/count,l+(r-l)*(i+1)/count,y+(rise||0)*(i+.5)/count,'roof')
   }
-  cover(p.x-14,p.x+14,p.y-97,'hero');cover(p.x-20,p.x+20,p.y-67,'hero');
+  cover(p.x-14,p.x+14,p.y-109,'hero');cover(p.x-20,p.x+20,p.y-67,'hero');
   for(const a of this.people)if(a.alpha>.4){
-   const w=(a.cover>.48?42:13)*a.scale;
-   const cx=a.cover>.48?a.x+(a.face*8-this.wind*.044)*a.scale:a.x;
-   cover(cx-w,cx+w,a.y-(a.cover>.48?116:91)*a.scale,a.cover>.48?'umbrella':'npc')
+   const covered=a.cover>.48&&!a.reaction&&a.id!==9;
+   const w=(covered?42:13)*a.scale;
+   const cx=covered?a.x+(a.face*8-this.wind*.044)*a.scale:a.x;
+   cover(cx-w,cx+w,a.y-(covered?116:91)*a.scale,covered?'umbrella':'npc')
   }
+  if(this.people[13].alpha>.4)cover(1529,1644,812,'cart');
   for(const a of this.animals)if(a.alpha>.4)cover(a.x-18,a.x+18,a.y-(a.kind==='rat'?10:25),'animal');
   solids.sort((a,b)=>a.y-b.y);
   if(this.wet>.015){
@@ -199,11 +289,11 @@ class Street {
  tick(g,dt){
   const p=g.p,t=g.streetTime;
   this.updateSky(t,dt);
-  this.updatePeople(p,dt);this.updateAnimals(p,dt);
+  this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt);
   if(this.wet>.005||this.drops.length||this.spray.length||this.ripple.length)this.updateRain(g,dt);
   this.porch*=Math.exp(-dt*6);
   if(Math.abs(p.x-205)<132&&Math.abs(p.y-692)<50||Math.abs(p.x-1670)<128&&Math.abs(p.y-735)<50){
-   if(p.land>.08||p.attack>.16)this.porch=1
+   if(p.land>.08||p.cutting)this.porch=1
   }
   if(this.leaves.length<56&&this.random()<dt*(9+Math.abs(this.wind)*.065)){
    const ground=this.random()<.38;
@@ -211,8 +301,8 @@ class Street {
   }
   for(const a of this.leaves){
    const dx=a.x-p.x,dy=a.y-p.y+37;
-   if(Math.abs(dx)<(p.attack?138:48)&&Math.abs(dy)<84&&(p.attack||Math.abs(p.dx)>50||p.land>.06)){
-    a.dx=p.attack?p.face*417:p.dx*.78;a.dy=-102-this.random()*114;a.ground=false
+   if(Math.abs(dx)<(p.cutting?138:48)&&Math.abs(dy)<84&&(p.cutting||Math.abs(p.dx)>50||p.land>.06)){
+    a.dx=p.cutting?p.face*417:p.dx*.78;a.dy=-102-this.random()*114;a.ground=false
    }
    a.dx=lerp(a.dx,this.wind*(a.ground?.14:.8),dt*2);
    a.dy+=dt*(a.ground?0:177);a.x+=dt*a.dx;a.age+=dt;

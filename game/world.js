@@ -17,7 +17,107 @@ const heightAt=([l,r,y,,rise=0],x)=>y+rise*clamp((x-l)/(r-l),0,1);
 const wicks=[[370,300],[945,348],[1490,328]];
 const streetRings=[[505,268],[943,237],[1358,269]];
 const shopRings=[[348,195],[1092,195]];
+// Poses specify time, hand (relative to shoulder), blade angle, hip travel,
+// torso pitch and knee compression. Each cut has its own accent and recovery.
+const strokes={
+ cut:[[0,6,27,-1.4,0,0,0],[.067,-9,-20,-2.43,-4,-5,4],[.124,26,-13,-.84,3,4,2],[.187,32,6,.36,8,11,6],[.25,19,20,.72,9,12,8],[.34,11,23,.54,5,7,5],[.46,6,27,.23,0,0,0]],
+ sweep:[[0,8,22,.6,0,0,0],[.062,6,28,1.06,-3,-4,7],[.14,32,3,-.12,6,9,6],[.214,12,-25,-1.95,7,5,1],[.29,-6,-16,-2.36,4,-2,-1],[.355,3,6,-1.58,1,-2,1],[.46,6,27,-.9,0,0,0]],
+ finish:[[0,4,22,-1.3,0,0,0],[.09,-18,-18,-2.78,-6,-8,6],[.166,25,-16,-.93,3,6,1],[.225,32,6,.24,12,14,8],[.28,26,14,.5,12,15,11],[.4,15,20,.31,6,9,7],[.56,6,27,.03,0,0,0]],
+ run:[[0,4,19,-2.4,0,0,0],[.052,-20,-9,-2.65,-3,-3,4],[.118,25,-15,-.63,1,5,3],[.18,32,5,.21,6,9,5],[.238,26,15,.48,6,7,6],[.335,16,20,.31,1,4,3],[.455,4,19,0,0,0,0]],
+ air:[[0,1,20,-1.5,0,0,0],[.06,-12,-23,-2.49,-4,-7,0],[.14,30,-8,-.46,4,7,0],[.213,22,18,.95,7,13,0],[.32,1,25,1.32,3,8,0],[.45,0,20,.7,0,0,0]],
+ dive:[[0,10,14,-.93,0,0,0],[.06,24,-8,-.49,0,-4,0],[.155,20,21,1.28,1,9,1],[.255,5,28,1.67,0,12,3],[.38,15,22,1.11,0,6,4],[.5,4,21,.71,0,0,0]],
+ rise:[[0,6,21,.3,0,0,0],[.065,9,26,.94,-3,-5,9],[.135,32,1,-.24,4,7,5],[.21,4,-27,-1.7,5,3,-2],[.29,-11,-20,-2.24,4,-4,-2],[.39,8,6,-1.34,1,-1,2],[.5,6,27,-.83,0,0,0]],
+ flare:[[0,-14,-16,-2.55,-4,-7,7],[.085,-19,-15,-2.82,-7,-10,8],[.15,26,-13,-.73,4,7,4],[.216,32,7,.3,12,15,8],[.29,22,15,.55,14,15,12],[.42,15,20,.34,7,9,7],[.59,6,27,.12,0,0,0]],
+ counter:[[0,8,17,-1.6,0,0,0],[.045,-3,-23,-1.97,-4,-5,4],[.105,29,-7,-.28,4,7,3],[.16,33,3,.11,11,11,6],[.24,26,8,.29,9,11,6],[.34,17,18,.1,4,6,4],[.45,6,27,-.12,0,0,0]]
+};
+const smooth=x=>clamp(x,0,1)**2*(3-2*clamp(x,0,1));
+function sample(keys,t){
+ let i=0;while(i<keys.length-2&&keys[i+1][0]<t)i++;
+ const a=keys[i],b=keys[i+1],l=keys[i-1]||a,r=keys[i+2]||b;
+ const u=clamp((t-a[0])/(b[0]-a[0]),0,1),v=1-u;
+ return a.slice(1).map((value,j)=>{
+  const k=j+1,m0=l===a?0:(b[k]-l[k])/(b[0]-l[0]),m1=r===b?0:(r[k]-a[k])/(r[0]-a[0]);
+  return value+(b[k]-value)*smooth(u)+v*u*(b[0]-a[0])*(v*m0-u*m1)
+ })
+}
+// Use the segment from guard to tip. The palm is broad enough for
+// close-range parries and the point can also catch the outer fingers.
+function touches(blade,x,y){
+ if(!blade)return false;
+ const dx=blade.tx-blade.x,dy=blade.ty-blade.y;
+ const t=clamp(((x-blade.x)*dx+(y-blade.y)*dy)/(dx*dx+dy*dy),0,1);
+ return Math.hypot(blade.x+dx*t-x,blade.y+dy*t-y)<57
+}
 class Maru {
+ attackInput(dt,keys,down,axis){
+  const p=this.p;
+  p.chain=Math.max(0,p.chain-dt);p.riposte=Math.max(0,p.riposte-dt);
+  if(p.hurt||p.mantle){p.charge=p.queue=0;return}
+  if(down.sword)p.queue=.19;
+  let special='';
+  if(p.charge){
+   if(keys.sword&&keys.down&&p.on){
+    const old=p.charge;p.charge=Math.min(.7,old+dt);
+    if(old<.42&&p.charge>=.42){this.sound('parry');this.burst(p.x-24*p.face,p.y-95,'#ffcd54',9,83)}
+    return
+   }
+   special=p.charge>=.42?'flare':'rise'
+  }
+  if(p.cool||!(p.queue||keys.sword||special))return;
+  p.queue=0;
+  if(!special&&!p.riposte&&keys.down&&p.on&&keys.sword){
+   p.charge=dt;p.attack=p.chain=0;p.stroke=null;return
+  }
+  const b=this.boss;
+  const target=b&&b.phase==='open'&&Math.abs(p.x-b.hands[b.i].x)<157?Math.sign(b.hands[b.i].x-p.x):0;
+  p.face=target||axis||p.face;
+  p.combo=p.chain?(p.combo+1)%3:0;
+  const kind=special||(p.riposte?'counter':keys.down?(p.on?'rise':'dive'):
+   !p.on?'air':p.combo===2?'finish':p.combo===1?'sweep':Math.abs(p.dx)>220?'run':'cut');
+  const length=strokes[kind].at(-1)[0];
+  p.stroke={kind,length,side:p.face,prev:p.motion,voiced:false};
+  p.attack=length;p.struck=false;p.chain=.71;p.riposte=0;p.raise=0;p.charge=0;
+  p.cool=(kind==='finish'||kind==='flare') ? .46 : kind==='counter' ? .31 : .346;
+  if(kind==='dive')p.dy=Math.max(p.dy,675)
+ }
+ animate(dt){
+  const p=this.p,m=p.stroke,active=p.attack>0,charging=p.charge>0;
+  const elapsed=active?m.length-p.attack:0,k=active?m.kind:'';
+  const dir=active?m.side:p.face;
+  const strength=k==='flare'?1.34:k==='finish'||k==='counter'?1.13:1;
+  const phase=active?smooth(elapsed/.057)*smooth(p.attack/.14):smooth(p.charge/.11);
+  let pose=active?sample(strokes[k],elapsed):charging?sample(strokes.flare,0):[0,0,0,0,0,0];
+  let weight=phase;
+  if(active&&m.prev?.weight&&m.prev.dir===dir&&elapsed<.07){
+   const mix=smooth(elapsed/.07);
+   pose=pose.map((v,i)=>m.prev.pose[i]+(v-m.prev.pose[i])*mix);
+   weight=m.prev.weight+(phase-m.prev.weight)*mix
+  }
+  if(active&&elapsed>=.058&&!m.voiced){
+   m.voiced=true;this.sound(k==='flare'||k==='finish'?'heavy':k==='sweep'||k==='rise'?'backcut':'blade')
+  }
+  p.motion={pose,weight,dir,kind:k,elapsed,strength};
+  // Store actual tip travel at simulation rate, including jumps and camera motion.
+  const start=k==='counter' ? .046 : (k==='finish'||k==='flare') ? .098 : .068;
+  const end=k==='counter' ? .2 : k==='dive' ? .31 : .246;
+  p.cutting=active&&elapsed>=start&&elapsed<=end;
+  p.guarding=active&&elapsed<.201;
+  p.blade=null;
+  if(weight>.001){
+   const [hx,hy,angle,shift,pitch,sink]=pose;
+   const x=p.x+dir*(shift+pitch+hx-3),y=p.y-78+hy+sink;
+   const span=92*strength,dx=dir*Math.cos(angle),dy=Math.sin(angle);
+   p.blade={x,y,tx:x+dx*span,ty:y+dy*span,angle,dir,span};
+   if(p.cutting){
+    p.ribbon.push({...p.blade,born:this.time,id:m});
+    if(p.ribbon.length>1&&this.time-p.lastSpark>.028){
+     p.lastSpark=this.time;this.burst(x+dx*span*.96,y+dy*span*.96,k==='counter'?'#9ffff4':'#ffd56f',2,65)
+    }
+   }
+  }
+  while(p.ribbon.length&&this.time-p.ribbon[0].born>.118)p.ribbon.shift()
+ }
+
  constructor(sound=()=>{}){
   this.street=new window.Street();this.sound=sound; this.time=0; this.streetTime=0; this.found=[false,false,false];
   this.won=false; this.intro=true;this.freeze=0;
@@ -29,11 +129,11 @@ class Maru {
  get rings(){return this.shop?shopRings:streetRings}
  get floor(){return this.shop?SHOP:STREET}
  get atDoor(){return !this.shop&&this.p.x<336&&this.p.y>812}
- get atMarket(){return !this.shop&&this.p.x>1560&&this.p.y>810&&this.street.people[13].alpha>.5}
+ get atMarket(){return !this.shop&&this.p.x>1560&&this.p.y>810&&this.street.people[13].alpha>.5&&!this.street.people[13].reaction}
  enter(shop){
   this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];
   this.p={x:shop?320:this.intro?533:362,y:this.floor,dx:0,dy:0,face:shop?1:-1,on:true,
-   grace:.11,buffer:0,skip:0,swing:null,attack:0,cool:0,combo:0,inv:0,hurt:0,walk:0,
+   grace:.11,buffer:0,skip:0,swing:null,attack:0,cool:0,combo:0,chain:0,charge:0,riposte:0,ribbon:[],lastSpark:-1,inv:0,hurt:0,walk:0,
    hp:this.maxHP,oil:1,lit:false,raise:0,echo:0,lock:0};
   Object.assign(this.p,{turn:this.p.face,gait:0,pace:0,lean:0,air:0,land:0,
    reveal:0,wall:0,kick:0,mantle:null,ground:null,queue:0,grip:0});
@@ -55,7 +155,7 @@ class Maru {
  }
  damage(source){
   const p=this.p;if(p.inv>0||this.mode!=='play')return;
-  p.hp--;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
+  p.hp--;p.attack=p.chain=p.charge=p.riposte=p.queue=0;p.cutting=p.guarding=false;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
   this.sound('hurt');this.shake=8;this.flare=.22;this.burst(p.x,p.y-43,'#ff6743');
   if(!p.hp){this.mode='lost';this.sound('lost')}
  }
@@ -92,7 +192,7 @@ class Maru {
  pose(dt){
   const p=this.p;
   const speed=Math.abs(p.dx),blend=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));
-  p.turn=approach(p.turn,p.face,dt*(p.attack?19:12.5));
+  p.turn=approach(p.turn,p.attack&&p.stroke.length-p.attack<.24?p.stroke.side:p.face,dt*(p.attack?24:13));
   p.pace=blend(p.pace,Math.min(1,speed/350),17);
   p.air=blend(p.air,p.on?0:1,22);
   p.lean=blend(p.lean,clamp((p.dx-p.prevV)*.038,-1,1),13);
@@ -121,7 +221,7 @@ class Maru {
   }else p.oil=Math.min(1,p.oil+dt*.27);
   this.updateLight(dt);
   if(down.jump)p.buffer=.135;
-  if(down.sword)p.queue=.14;
+  this.attackInput(dt,keys,down,axis);
   if(p.mantle){
    const m=p.mantle;m.t+=dt;
    const u=Math.min(1,m.t/.205);
@@ -129,11 +229,6 @@ class Maru {
    p.y=m.y+(m.ty-m.y)*(1-(1-u)**2)-Math.sin(u*Math.PI)*11;
    if(u>=1){p.on=true;p.mantle=null;p.dy=0;p.grace=.11;p.ground=m.surface}
    return
-  }
-  if((p.queue||keys.sword)&&!p.cool&&!p.hurt){
-   p.queue=0;
-   p.attack=.29;p.struck=false;p.cool=.425;p.combo=1-p.combo;p.raise=0;
-   this.sound('blade');
   }
   if(down.rope&&!p.swing&&this.boss?.phase!=='bowl'&&!p.hurt)this.hook(axis);
   if(p.swing&&(!keys.rope||down.jump)){
@@ -186,7 +281,7 @@ class Maru {
      }
     })
    }
-   if(lip&&!hit&&p.y<this.floor-10){p.mantle=lip;p.dx=p.dy=0;return}
+   if(lip&&!hit&&p.y<this.floor-10){p.mantle=lip;p.attack=p.charge=0;p.dx=p.dy=0;return}
    p.on=!!hit||p.y>=this.floor;p.ground=hit;
    if(p.on){
     if(p.dy>420){
@@ -235,8 +330,8 @@ class Maru {
   }else if(b.phase==='fall'){
    h.x=b.ax+(b.mark-b.ax)*u;h.y=b.ay+(SHOP-65-b.ay)*u*u;
    if(u===1){
-    b.parry=Math.abs(p.x-h.x)<152&&p.y>SHOP-142&&p.attack>.095;
-    if(b.parry){p.inv=.65;this.sound('parry');p.echo=2.25;this.say('Parry  ·  The knot is exposed!',.9)}
+    b.parry=Math.abs(p.x-h.x)<152&&p.y>SHOP-142&&p.guarding;
+    if(b.parry){p.inv=.65;p.riposte=.85;this.sound('parry');p.echo=2.25;this.say('Parry  ·  The knot is exposed!',.9)}
     else {
      if(Math.abs(p.x-h.x)<112&&p.y>SHOP-136)this.damage(h.x);
      if(urgent)for(const v of [-350,350])this.waves.push({x:h.x,v,delay:.13})
@@ -246,7 +341,7 @@ class Maru {
    }
   }else if(b.phase==='open'){
    const dist=Math.abs(p.x-h.x);
-   if(!p.struck&&p.attack>.045&&p.attack<.244&&dist<150&&Math.abs(p.y-47-h.y)<113&&!p.hurt&&b.hit<2&&!b.glint){
+   if(!p.struck&&p.cutting&&dist<150*p.motion.strength&&touches(p.blade,h.x,h.y)&&Math.abs(p.y-47-h.y)<113&&!p.hurt&&b.hit<2&&!b.glint){
     if(p.reveal>.38||p.echo){
      p.face=Math.sign(h.x-p.x)||p.face;p.struck=true;this.freeze=.054;
      b.hit++;b.left--;b.glint=.28;this.shake=3;
@@ -288,7 +383,7 @@ class Maru {
   this.flare=Math.max(0,this.flare-dt);this.fade=Math.max(0,this.fade-dt);
   if(down.use&&this.atDoor){this.enter(true);return}
   if(down.use&&this.atMarket)this.say('“Two taps, then a crash. Check the copper shop.”',3);
-  this.advancePlayer(dt,keys,down);this.pose(dt);
+  this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);
   if(this.shop)this.encounter(dt,keys,down);
   else{
    this.streetTime+=dt;this.street.tick(this,dt);

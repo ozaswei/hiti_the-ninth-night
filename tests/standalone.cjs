@@ -1,6 +1,6 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const text=fs.readFileSync('dist/HITI-Maru.html','utf8');
-const files=['square','workshop','nayan','hands'];
+const files=['square','workshop','rig','hands'];
 const assets=[...text.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
 assert.equal(assets.length,4);
 assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]+'.png'))));
@@ -40,6 +40,11 @@ assert.equal(g.street.period,3);assert.equal(g.street.weather,4);assert(g.street
  btn.right.onpointerdown(pt);btn.jump.onpointerdown({...pt,pointerId:32});frame(22);
  assert(g.p.y<744&&g.p.x>450);btn.right.onpointerup(pt);btn.jump.onpointerup({...pt,pointerId:32});frame(50);
  pad={axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))};pad.buttons[5].pressed=true;frame(20);assert(g.p.swing);pad.buttons[5].pressed=false;frame(2);assert(!g.p.swing);
+ frame(120);
+ btn.down.onpointerdown(pt);btn.sword.onpointerdown({...pt,pointerId:32});frame(32);
+ assert(g.p.charge>.42);btn.sword.onpointerup({...pt,pointerId:32});btn.down.onpointerup(pt);frame(9);
+ assert.equal(g.p.motion.kind,'flare');frame(40);
+ pad.buttons[2].pressed=true;frame(26);assert.equal(g.p.motion.kind,'sweep');pad.buttons[2].pressed=false;frame(40);
  handlers.blur();assert(!ids.veil.hidden);ids.primary.onclick();frame(4);
  console.log('Standalone data and script load, keyboard, pause, touch, gamepad, lost focus and restart checks passed');
 });
