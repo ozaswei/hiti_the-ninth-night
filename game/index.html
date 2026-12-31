@@ -41,16 +41,21 @@
   <h2 id="title">Lighting Maru…</h2>
   <p id="hint">Preparing the square and the copper workshop.</p>
   <div id="options" hidden>
-   <div class="row" id="tabs"><button id="memories">Encounters</button><button id="market">Shops</button><button id="bindings">Controls</button></div>
+   <div class="row" id="tabs"><button id="memories">Encounters</button><button id="market">Shops</button><button id="bindings">Controls</button><button id="practice">Practice</button></div>
+   <div class="row" id="training" hidden>
+    <button id="speed">Speed 1×</button><button id="freeze">Freeze</button>
+    <button id="step">One frame</button><button id="reset">Reset</button>
+   </div>
    <div id="list" hidden></div>
    <p id="journal"></p>
    <div id="keys"></div>
    <div id="cycle">
+    <label>Outfit<select id="outfit"><option>Workshop</option><option>Festival</option><option>Indigo</option></select></label>
     <label>Time of day<select id="hour"><option>48 min day</option><option>Dawn</option><option>Day</option><option>Dusk</option><option>Night</option><option>2 min day</option></select></label>
     <label>Weather<select id="sky"><option>Automatic</option><option>Clear</option><option>Cloud</option><option>Wind</option><option>Rain</option><option>Storm</option><option>Mist</option></select></label>
    </div>
    <div class="row"><button id="primary">Resume</button><button id="exit">Return to Maru</button></div>
-   <div class="row"><button id="mute">Sound on</button><button id="full">Fullscreen</button><button id="motion">Shake on</button></div>
+   <div class="row"><button id="mute">Sound on</button><button id="full">Fullscreen</button><button id="motion">Shake on</button><button id="camera">Camera follow</button></div>
   </div>
  </section>
 </div>
@@ -62,6 +67,7 @@
 <script src="rig.js"></script>
 <script src="square.js"></script>
 <script src="festival.js"></script>
+<script src="depth.js"></script>
 <script src="paint.js"></script>
 <script src="play.js"></script>
 </body>

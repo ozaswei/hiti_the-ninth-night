@@ -19,7 +19,7 @@ let document={body:new Node(),querySelector:()=>surface,getElementById:id=>ids[i
 const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(this.src.startsWith('data:image/png;base64,'));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-assert.equal(scripts.length,10);const context=vm.createContext(world);
+assert.equal(scripts.length,11);const context=vm.createContext(world);
 for(const [i,m] of scripts.entries()){
  vm.runInContext(m[1],context);
  if(i===0)world.Maru=class extends world.Maru{constructor(...args){super(...args);velocity=this}};
@@ -80,4 +80,19 @@ setImmediate(()=>{
  assert.equal(surface.width,3840);assert.equal(surface.height,2160);
  frame(3);
  console.log('Physical display resolution, logical coordinates and 4K cap passed')
+});
+setImmediate(()=>{
+ const original=velocity;
+ original.enter(false);original.p.x=647;
+ const before=original.time;
+ hold('Escape',1);ids.practice.onclick();const yard=velocity;
+ assert(yard!==original&&yard.practice);frame(8);
+ const tick=yard.time;hold('BracketLeft',12);assert.equal(yard.speed,.5);assert(Math.abs(yard.time-tick-.1)<.01);
+ hold('BracketRight',1);const stop=yard.time;frame(25);assert.equal(yard.time,stop);
+ key('Space');hold('Period',1);key('Space',true);assert(yard.p.dy<0);assert(Math.abs(yard.time-stop-1/120)<1e-7);
+ hold('Escape',1);ids.outfit.selectedIndex=2;ids.outfit.onchange();ids.camera.onclick();
+ assert.equal(yard.outfit,2);assert.equal(yard.camera,false);ids.freeze.onclick();frame(8);assert(yard.time>stop+.02);
+ hold('Escape',1);ids.exit.onclick();assert.equal(original.p.x,647);assert.equal(original.time,before);
+ frame(6);assert(original.time>before&&original.outfit===2&&!original.practice);
+ console.log('Courtyard menu, speed, freeze, frame advance, outfits, camera and return to saved position passed')
 });

@@ -78,7 +78,7 @@ const roof=new Maru();roof.p.y=535;roof.p.x=375;
 run(roof,26,hit);assert(roof.street.people.every(a=>!a.reaction));
 const back=new Maru();back.p.face=back.p.turn=1;run(back,23,hit);
 assert(!back.street.people[9].reaction?.spill);
-const combat=new Maru();combat.enter(true);
+const combat=new Maru();combat.recordWin(5);combat.enter(true);
 while(combat.boss.phase!=='fall')run(combat,1);
 run(combat,17);run(combat,14,hit);
 assert(combat.boss.parry);run(combat,45,hit);

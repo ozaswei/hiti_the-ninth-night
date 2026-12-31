@@ -51,10 +51,10 @@ const bystander=new Maru();bystander.street.timeChoice=3;step(bystander,400);
 const lit=bystander.street.people[8];lit.x=912;bystander.p.x=870;bystander.p.face=1;
 step(bystander,23,{sword:true});assert(bystander.street.events.some(e=>e.kind==='lantern'&&e.player));
 console.log('Independent events, families, children, workshop time, lamp outcomes and relighting passed');
-for(const i of [0,1]){
+for(const i of [0]){
  const g=new Maru();
  assert(!g.lore[i]&&!g.trial);
- walk(g,i?1652:651);use(g);assert.equal(g.story.i,i);
+ walk(g,651);use(g);assert.equal(g.story.i,i);
  for(let page=0;page<4;page++)use(g);
  assert(g.lore[i]);
  walk(g,Maru.festival.gates[i]);
@@ -70,30 +70,23 @@ for(const i of [0,1]){
  }
  assert(g.trial.phase!=='trail');
  const t=g.trial;
- let didEntry=false,feet=false,action='',last=-1;
+ let action='',last=-1;
  for(let n=0;n<5000&&!t.result;n++){
   let key={};
-  if(t.phase==='entry')didEntry=true;
   if(t.phase==='test'){
-   if(i){
-    if(Math.abs(t.elephant.phase-t.elephant.backPhase)>.5)feet=true;
-    if(t.beacon&&Math.abs(t.beacon-g.p.x)>25)key=g.p.x<t.beacon?{right:true}:{left:true}
-   }else{
     if(last!==t.round){action='';last=t.round}
     if(t.action==='jump'&&t.time>t.hit-.35)key={jump:true};
     if(t.action==='parry'&&t.time>t.hit-.11)key={sword:true};
     if(t.action==='guard'&&Math.abs(g.p.x-t.beacon)>24)key=g.p.x<t.beacon?{right:true}:{left:true}
-   }
   }
   step(g,1,key,key.jump&&!g.p.on?{}:key)
  }
  assert.equal(t.result,'won',JSON.stringify(t));
- assert(g.blessed[i]);if(i)assert(didEntry&&feet);
+ assert(g.blessed[i]);
  assert.equal(g.p.hp,5);use(g);assert(!g.trial);
- if(i){step(g,31,{jump:true});step(g,1);step(g,2,{jump:true});assert.equal(g.p.airJumps,0);assert.equal(g.p.dashes,2)}
  console.log(t.name,t.score,'successes from fresh game, trial, blessing and return');
 }
-const retry=new Maru();retry.beginTrial(0);step(retry,2670);
+const retry=new Maru();assert.equal(retry.beginTrial(1),false);assert.equal(retry.beginTrial(0),false);
+retry.lore[0]=true;retry.beginTrial(0);step(retry,2670);
 assert.equal(retry.trial.result,'retry');use(retry);assert.equal(retry.trial.phase,'trail');
-retry.beginTrial(1,true);step(retry,3100);assert.equal(retry.trial.result,'retry');assert.equal(retry.p.hp,5);
 console.log('Missed chase and trial retry passed');

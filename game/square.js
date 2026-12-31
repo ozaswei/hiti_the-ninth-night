@@ -10,9 +10,18 @@ function square(kit,body){
  const {legs,arm,sash}=body;
  // A small repeating noise tile gives the high cloud bank a continuous edge.
  // Build this once rather than synthesizing hundreds of puffs each frame.
- let clouds;
+ let clouds,valley;
  if(typeof document!=='undefined'&&document.createElement){
   clouds=document.createElement('canvas');
+  valley=document.createElement('canvas');valley.width=1164;valley.height=204;
+  const layer=valley.getContext('2d');
+  layer.drawImage(art.square,-335,-345,1860,1047);
+  layer.globalCompositeOperation='destination-in';
+  for(const [x,y] of [[1164,0],[0,204]]){
+   const fade=layer.createLinearGradient(0,0,x,y);
+   for(const u of [0,.15,.78,1])fade.addColorStop(u,u>0&&u<1?'#fff':'#fff0');
+   layer.fillStyle=fade;layer.fillRect(0,0,1164,204)
+  }
   const w=clouds.width=512,h=clouds.height=144,cc=clouds.getContext('2d');
   const data=cc.createImageData(w,h),field=new Float32Array(w*h);
   let seed=283;
@@ -190,6 +199,10 @@ function square(kit,body){
   const y=-40+duck*19-fear*3+2*cos(2*q)*speed+sin(angle)*(dancing?4:1),x=lean+duck*15-fear*10;
   const color=dye[id],trim=id%2?'#ffba5c':'#eddab5';
   const pants=skirt?'#412534':id%2?'#d7b588':'#e7d7bc';
+  const step=dancing?sin(angle):sin(q)*speed;
+  const soak=a.fabric?.wet||0,cloud=s.night*.26+soak*.36;
+  const sweep=a.fabric?sin(a.fabric.links.at(-1).angle)*f:sin(t*3+id)*.29;
+  const billow=sweep*(8-3*soak)+step*2+(dancing?5*cos(angle):0);
   const coat=color;
   c.save();c.globalAlpha=a.alpha;c.translate(a.x,a.y);c.scale(a.scale*f,a.scale);
   c.lineJoin='round';c.lineCap='round';
@@ -203,16 +216,19 @@ function square(kit,body){
    for(const j of [-1,0,1])line([[j*10,-101+abs(j)*3],[j*17,-120+abs(j)*8]],gold,4);
    c.restore()
   }
-  const step=dancing?sin(angle):sin(q)*speed;
+
   for(const j of [-1,1]){
    const len=(run?22:14)*step;
    legs([j*2,y],[j*(6+len),-4-(dancing?max(0,cos(angle)*j)*13:max(0,j*cos(q))*speed*(run?17:8))],1,1,'#955c45',j===1,0,pants)
   }
   if(skirt){
    const w=17+abs(step)*6+(dancing?10:0);
-   const hem=y+30;
-   path([[-9,y-5],[12,y-5],[w,hem-3],[3,hem],[-w,hem-4],[-9,y-5]],id%3?'#331f32':color,dark,1.5);
-   for(const z of [4,8])line([[-w+3,hem-z-2],[3,hem-z+1],[w-3,hem-z-2]],z===4?'#eb5030':trim,1.7);
+   const hem=y+30+soak*2-abs(billow)*.17;
+   const edge=hem-4-abs(billow)*.23;
+   path([[-9,y-5],[12,y-5],[w+billow,edge],[3+billow,hem],[-w+billow,edge],[-9,y-5]],id%3?'#331f32':color,dark,1.5);
+   path([[-8,y],[-w+billow,edge],[1+billow,hem],[-2,y]],'rgba(3,9,35,'+(.25+cloud*.48)+')');
+   path([[6,y],[3+billow,hem],[w*.56+billow,hem-3]],'#ffd89926');
+   for(const z of [4,8])line([[-w+3+billow,edge-z+2],[3+billow,hem-z+1],[w-3+billow,edge-z+2]],z===4?'#eb5030':trim,1.7);
    line([[-7,y],[-11,hem-12]],'#edb970',2)
   }
   const headY=y-29+duck*14+(bow?5+sin(angle)*3:0);
@@ -220,14 +236,24 @@ function square(kit,body){
   const handY=k==='clap'?-66+clap*3:duck?(-40+duck*37):fear?-85:dancing?-86+sin(angle)*11:bow?-72:talk?-54+cos(angle)*9:-45+8*step;
   arm([x+5,y-22],[x+(k==="clap"?16+6*(1-clap):bow?15:21),handY],-1,false,coat,skin);
   path([[-12,y+5],[x-11,y-22],[x+2,headY-2],[x+10,y-23],[13,y+5]],coat,dark,1.7);
-  line([[x+8,y-23],[-6,y-4]],ivory,3);
+  path([[x-10,y-21],[x+2,headY],[x+10,y-23],[13,y+5],[-12,y+5]],'rgba(21,25,56,'+cloud+')');
+  path([[x-10,y-21],[x-1,y-10],[1,y+5],[-12,y+5]],'#2213224f');
+  line([[x+8,y-23],[-6,y-4]],ivory,2.3);
+  if(!skirt){
+   path([[-12,y-3],[11,y-3],[13+billow*.43,y+9],[billow,y+11],[-13+billow,y+8]],coat,dark,1);
+   line([[-11+billow,y+6],[billow,y+9],[10+billow*.43,y+7]],trim,1)
+  }
   line([[-11,y-3],[11,y-3]],id%2?'#d33b22':'#ffcd78',5);
   if(a.raincoat>.015){
    c.save();c.globalAlpha*=a.raincoat;
-   path([[x-9,headY],[x+10,headY-1],[x+16,y-18],[x-2,y-9],[-14,y+5],[-17,y-11]],dye[(id+3)%16],dark,1);
+   path([[x-9,headY],[x+10,headY-1],[x+16,y-18],[x-2,y-9],[-14+billow,y+5],[-17+billow*.35,y-11]],dye[(id+3)%16],dark,1);
    line([[x+12,y-22],[-11,y]],trim,2);c.restore()
   }
-  if(dancing||id%4===0)sash(0,y,1,0,t,clamp(.24+s.wind*.0014*f-speed*.25)*2-1,'#c32f22',trim,26);
+  if(a.fabric){
+   c.save();c.scale(f,1);
+   body.streamer(a.fabric,-9*f,y-2,dancing?37:a.child?18:26,dancing?4:3,
+    id%2?'#a8241e':color,trim,0,-.35*f,-3,s.night);c.restore()
+  }else if(dancing||id%4===0)sash(0,y,1,0,t,clamp(.24+s.wind*.0014*f-speed*.25)*2-1,'#c32f22',trim,26);
   if(a.child){c.save();c.translate(x,headY);c.scale(1.22,1.22);c.translate(-x,-headY)}
   oval(x,headY-6,9.8,12,skin,dark,1.6);
   oval(x-3,headY-12,10,8,'#271923');
@@ -366,10 +392,8 @@ function square(kit,body){
   c.drawImage(art.square,0,0,1860,1047);
   // The valley moves in depth behind a fixed silhouette of the near roofs.
   c.save();
-  c.beginPath();c.moveTo(418,409);c.lineTo(1406,409);c.lineTo(1406,555);
-  c.lineTo(1194,555);c.lineTo(992,539);c.lineTo(823,555);c.lineTo(418,555);c.clip();
-  const off=(g.camX-210)*.39,rise=(g.camY-192)*.092;
-  c.drawImage(art.square,off, rise,1860,1047);
+  const off=(g.camX-210)*.2,rise=(g.camY-192)*.052;
+  if(valley)c.drawImage(valley,335+off,345+rise);
   for(let i=0;i<5;i++){
    const x=458+((s.drift*.15+i*226)%1100+1100)%1100;
    c.save();c.translate(x,530+i*12+rise);c.scale(1,.16);
@@ -458,21 +482,28 @@ function square(kit,body){
     line([[x,y],[xx,y-z]],'#24331c',1.7);oval(xx,y-z,5,2,j%3?'#61712c':'#98a045');if(j%4===0)oval(xx,y-z-3,4,3,'#fb9044')
    }
   }
-  // Stems bend under contact, then spring back as Nayan passes.
-  for(const [x,y,h] of [[41,539,164],[1772,683,167],[1596,873,51],[276,882,34],[1192,885,18],[697,884,18],[1503,518,43],[295,505,52],[1746,874,67]]){
+  // Tapered stems, alternate leaves and small flowers. Contact and gusts
+  // change the bend progressively, leaving the roots anchored.
+  for(const [x,y,h] of [[43,539,140],[1772,683,138],[1596,873,49],[310,881,32],[1503,518,41],[295,505,48],[1746,874,64]]){
    const p=g.p,dx=p.x-x;
    const contact=clamp(1-Math.hypot(dx,p.y-40-y+h*.5)/(p.cutting?149:84));
    const bend=contact*(p.cutting?34*p.face:p.dx*.059)+h*(.04*sin(2*t+x)+s.wind*.00049);
-   for(let i=0;i<13;i++){
-    const u=(i+4)/17,z=h*u,dir=i%2?1:-1;
-    const bx=x+dir*(34-z*.11)+u*bend+sin(i+t*3)*4,by=y-z;
-    line([[x+dir*11,y],[x+u*bend*.5,y-z*.55],[bx,by]],'#392c19',h>61?3:1.4);
-    for(let j=-1;j<=1;j++){
-     c.save();c.translate(bx+j*5,by-j*4);c.rotate(dir*.79+cos(t*2+i)*.28+s.wind*.0014);
-     oval(0,0,5+u*3,3,i%3?'#415822':'#91a329','#293515',.8);c.restore()
+   for(let i=-2;i<=2;i++){
+    const len=h*(1-.11*abs(i)+.09*sin(x+i)),lean=i*(h*.081+3);
+    const point=u=>[x+lean*u+u*u*(bend+sin(t*2+i+x)*3),y-len*u];
+    line([point(0),point(.34),point(.7),point(1)],'#323124',1.7);
+    for(let j=1;j<7;j++){
+     const u=j/7,dir=j%2?1:-1,[xx,yy]=point(u);
+     const w=(.6+len*.047)*(1.26-u*.6),tip=xx+dir*w*2.7;
+     const high=yy-w*1.7+sin(t*2+i)*1.7+s.wet*1.8;
+     path([[xx,yy],[tip-dir*w,high-w*.3],[tip,high],[tip-dir*w*.56,yy],[xx,yy]],j%3?'#304435':'#4e6032');
+     path([[xx,yy],[tip-dir*w,high-w*.3],[tip,high]],n>.5?'#57744d':'#859550')
+    }
+    if((i+x)%2){
+     const [xx,yy]=point(1);oval(xx,yy,4.7,3.7,'#bc4622');
+     for(let j=0;j<4;j++)oval(xx+2.7*cos(j*1.57),yy+2*sin(j*1.57),2,2,'#ffaf35')
     }
    }
-   if(contact>.3&&p.cutting)for(let i=0;i<7;i++)oval(x+bend+i*p.face*9,y-22-i*6,4,2,'#d9ae38')
   }
   for(const [x,y] of [[301,395],[1549,543]]){
    for(let i=0;i<3;i++){
@@ -491,7 +522,7 @@ function square(kit,body){
    }
    c.restore()
   }
-  if(g.trial||g.arena)return;
+  if(g.trial||g.arena||g.practice)return;
   ground(s);
   if(s.wet<.25&&s.night>.49)for(let j=0;j<16;j++){
    const x=285+j*88+sin(t*.6+j)*42,y=732-57*sin(.7*t+j*41);

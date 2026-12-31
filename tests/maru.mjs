@@ -25,7 +25,7 @@ function until(g,phase,limit=1000){
 const square=new Maru();
 assert(!square.shop);
 run(square,100,{right:true});assert(square.p.x>800&&square.camX>0);
-walk(square,1620);assert(square.atMarket);run(square,1,{use:true});assert.equal(square.story.i,1);for(let i=0;i<4;i++)run(square,1,{use:true});assert(square.lore[1]);
+walk(square,1620);assert(square.atMarket);run(square,1,{use:true});assert(!square.story&&!square.lore[1]);
 run(square,130,{jump:true});assert.equal(square.p.ground,Maru.balconies[4]);assert.equal(square.p.y,Maru.heightAt(square.p.ground,square.p.x));
 run(square,130,{jump:true,down:true});assert.equal(square.p.y,884);
 walk(square,230);run(square,120,{jump:true});assert.equal(square.p.ground,Maru.balconies[0]);assert.equal(square.p.y,Maru.heightAt(square.p.ground,square.p.x));

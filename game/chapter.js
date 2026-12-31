@@ -17,13 +17,22 @@ const book=Maru.book=[
  ['The Boy Without a Drum','Majipa','Stolen pause','Hear that? The rhythm is back!'],
  ['Kichkandi of Rani Pokhari','Last crossing','The steady thread','Dawn came. You kept your word!'],
  ['Majipa Lakhey','Majipa','Silent mask','Lakhey bowed to our Nayan!'],
- ['Pulu Kisi','Kilagal','False turn','You guided the white elephant!']
+];
+// Only the seven main memories award techniques. Save data stores their
+// victories, so older saves receive each earned move without replaying a fight.
+Maru.lessons=[
+ ['Double jump and air dash','Press jump again in midair. Dash once before landing.'],
+ ['Spin Blade','Attack in midair for a full turning cut. Down + attack still rebounds.'],
+ ['Rope launch','Dash while holding the rope to launch in either direction.'],
+ ['Wall dash','Hold toward a wall and dash to surge up it.'],
+ ['Long climb and glide','Hold up to run up walls or glide while falling.'],
+ ['Perfect dodge and counter','Dash just before impact or parry, then strike back.'],
+ ['Lamplight mastery','Your copper light uncovers nearby memories faster.']
 ];
 const stock=Maru.stock=[
  ['Tara','Marigold cord',9,'One extra heart'],
  ['Copper workshop','Deep reservoir',7,'Ten more seconds of oil'],
  ['Copper workshop','Mask bell',5,'Parries mend one heart',11],
- ['Tara','Parijat wick',5,'Faster lamp sight',12]
 ];
 // Hours and weather mirror the three beats from the original climate studies.
 const sky=[
@@ -35,11 +44,14 @@ const sky=[
 ];
 const key='hiti.maru.chapter.1';
 Object.assign(Maru.prototype,{
+ has(id){return !!this.practice||this.clears.includes(id)},
  initChapter(){
   this.clears=[];this.gear=[];this.coins=0;this.welcomeTime=0;
   try{
    const data=JSON.parse(window.localStorage.getItem(key));
    if(!data)return;
+   // Keep retired achievements separate from active counts, perks and shops.
+   this.archive=data.archive||{medal:data.clears.includes(12),wick:data.gear.includes(3),story:!!data.lore?.[1]};
    this.clears=book.map((_,i)=>i).filter(i=>data.clears.includes(i));
    this.gear=stock.map((_,i)=>i).filter(i=>data.gear.includes(i));
    this.coins=clamp(data.coins|0,0,1000);
@@ -48,20 +60,23 @@ Object.assign(Maru.prototype,{
   }catch{this.volatile=true}
  },
  saveChapter(){
-  const {clears,gear,coins,lore}=this;
-  try{window.localStorage.setItem(key,JSON.stringify({clears,gear,coins,lore}))}catch{this.volatile=true}
+  if(this.practice)return;
+  const {clears,gear,coins,lore,archive}=this;
+  try{window.localStorage.setItem(key,JSON.stringify({clears,gear,coins,lore,archive}))}catch{this.volatile=true}
  },
  recordWin(i){
+  if(this.practice||!book[i])return;
+  this.learned=this.clears.includes(i)?null:Maru.lessons[i];
   this.latest=i;this.welcomeTime=8;this.nextPraise=0;
   if(this.clears.includes(i))return;
   this.clears.push(i);this.coins+=i>=10?8:4;
   this.saveChapter()
  },
  price(i){
-  return max(1,stock[i][2]-min(3,Math.floor(this.clears.length/2))-Number(this.blessed[i===0||i===3?1:0]))
+  return max(1,stock[i][2]-min(3,Math.floor(this.clears.length/2))-Number(i!==0&&this.blessed[0]))
  },
  buy(i){
-  if(!stock[i]||this.gear.includes(i)||stock[i][4]&&!this.clears.includes(stock[i][4])||this.coins<this.price(i))return false;
+  if(this.practice||!stock[i]||this.gear.includes(i)||stock[i][4]&&!this.clears.includes(stock[i][4])||this.coins<this.price(i))return false;
   this.coins-=this.price(i);this.gear.push(i);if(!i)this.p.hp++;
   this.sound('wick');this.saveChapter();return true
  },
@@ -115,6 +130,17 @@ Object.assign(Maru.prototype,{
    p.lastIdle=cycle
   }
   if(!p.idle)p.lastIdle=-1;
+  if(this.practice){
+   for(const target of this.targets){
+    const {x,y}=target;
+    if(this.rebound(x,y-32)||p.cutting&&!p.struck&&p.stroke.kind!=='dive'&&
+       (hypot(p.blade.tx-x,p.blade.ty-y)<39||hypot(p.blade.x-x,p.blade.y-y)<34)){
+     if(!p.struck){this.gain();this.burst(x,y,'#ffe595');this.sound('dent');this.freeze=.032}
+     p.struck=true;target.hit=this.time;target.dir=p.face;this.hits++;
+    }
+   }
+   return
+  }
   if(this.trial||this.arena)return;
   if(!this.shop&&this.rebound(958,810))this.bellTime=this.time;
   if(!p.cutting||p.stroke.contact)return;
@@ -130,7 +156,7 @@ Object.assign(Maru.prototype,{
   else this.burst(b.tx,b.ty,bell?'#ffca65':wood?'#e1a462':'#abc4d1',10,148)
  },
  startMemory(id){
-  if(id<0||id>10||id===10&&this.clears.filter(n=>n<7).length<7)return false;
+  if(this.practice||id<0||id>10||id===10&&this.clears.filter(n=>n<7).length<7)return false;
   this.intro=false;this.enter(id===0);
   if(!id)return;
   this.camX=210;this.camY=192;this.p.x=622;this.p.turn=this.p.face=1;
@@ -285,11 +311,12 @@ Object.assign(Maru.prototype,{
    if(this.rebound(q.x,q.y-q.r)){q.dead=true;continue}
    if(hypot(p.x-q.x,p.y-43-q.y)>q.r+34)continue;
    if(p.guarding){
-    q.dead=true;this.gain();this.sound('parry');p.riposte=.54;p.inv=this.blessed[0]?1.25:.38;
+    q.dead=true;this.gain();this.sound('parry');if(this.has(5))p.riposte=.54;p.inv=this.blessed[0]?1.25:.38;
     if(this.gear.includes(2))p.hp=min(this.maxHP,p.hp+1);
     this.burst(q.x,q.y,'#8afcfb');
     if(id===7&&see&&q.kind==='ink'||id===5&&a.carry)score()
    }else if(!p.dash){this.damage(q.x);q.dead=true}
+   else if(this.dodge()){q.dead=true}
   }
   a.shots=a.shots.filter(q=>!q.dead&&q.age<4&&q.x>218&&q.x<1643&&q.y<942&&q.y>217)
  }

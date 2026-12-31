@@ -23,7 +23,7 @@ function sound(key){
  }
 }
 const labels={
- kb:{sword:'LMB',lamp:'Q',rope:'RMB',use:'E',help:'A D   Move     Space   Jump ×2     Shift   Dash     LMB   Sword     F   Parry     Q   Lamp     RMB   Rope     E   Use     Esc   Encounters'},
+ kb:{sword:'LMB',lamp:'Q',rope:'RMB',use:'E',help:'A D   Move     Space   Jump     Shift   Dash     LMB   Sword     F   Parry     Q   Lamp     RMB   Rope     E   Use     Esc   Encounters'},
  pad:{sword:'X',lamp:'Y',rope:'RB',use:'B',help:'Stick / D-pad    Move      A    Jump      X    Sword      Y    Lamp      RB    Rope      B    Use      Start    Menu'},
  touch:{sword:'Sword',lamp:'Lamp',rope:'Rope',use:'Enter',touch:true}
 };
@@ -32,6 +32,16 @@ const defaults={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',jump:'Space',walk
 const bindings={...defaults};
 const display=code=>code.replace(/^Key/,'').replace('Left','').replace('Control','Ctrl');
 let tab='',rebind='',changeNote='',tool=0;
+let storyGame=null,previous=null,single=false;
+let camera=shake,outfit=0;
+try{
+ const pref=JSON.parse(localStorage.getItem('hiti.appearance'));
+ if(pref){camera=shake&&!!pref.camera;outfit=[0,1,2].includes(pref.outfit)?pref.outfit:0}
+}catch{}
+function appearance(){
+ game.camera=camera;game.outfit=outfit;
+ try{localStorage.setItem('hiti.appearance',JSON.stringify({camera,outfit}))}catch{}
+}
 const tools=['special','heal','ultimate'];
 try{
  const saved=JSON.parse(localStorage.getItem('hiti.controls'));
@@ -40,7 +50,7 @@ try{
 function sync(){
  const k=labels.kb;
  k.lamp=display(bindings.lamp);k.use=display(bindings.use);
- k.help=display(bindings.left)+' '+display(bindings.right)+'  Move     '+display(bindings.jump)+'  Jump ×2     '+display(bindings.dash)+'  Dash     LMB  Sword     '+display(bindings.parry)+'  Parry     '+k.lamp+'  Lamp     RMB  Rope     '+k.use+'  Use     Esc  Encounters'
+ k.help=display(bindings.left)+' '+display(bindings.right)+'  Move     '+display(bindings.jump)+'  Jump     '+display(bindings.dash)+'  Dash     LMB  Sword     '+display(bindings.parry)+'  Parry     '+k.lamp+'  Lamp     RMB  Rope     '+k.use+'  Use     Esc  Encounters'
 }
 sync();
 const touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0;
@@ -64,30 +74,36 @@ function menu(){
  if(el('veil').hidden){el('primary').blur();tab=rebind=changeNote='';return}
  el('options').hidden=false;
  el('title').textContent=won?(a?'Memory restored':'The bowl is safe'):lost?'The wick went out':
-  ({memories:'Kathmandu',market:'Maru shops',bindings:'Controls'})[tab]||'Paused';
+  ({memories:'Kathmandu',market:'Maru shops',bindings:'Controls'})[tab]||(game.practice?'Practice courtyard':'Paused');
  const ui=labels[current()];
  const kb=current()==='kb';
  const controls=kb?Object.keys(bindings).map(x=>[x,display(bindings[x])+(x==='sword'?' / LMB':x==='rope'?' / RMB':'')]):
-  ['Move','Jump twice','Sword','Lamp','Rope','Use','Dash','Parry'].map((x,i)=>[x,(ui.touch?['◀ ▶','Jump','Sword','Lamp','Rope','Talk','Dash','Parry']:['Stick','A','X','Y','RB','B','RT','LB'])[i]]);
+  ['Move','Jump','Sword','Lamp','Rope','Use','Dash','Parry'].map((x,i)=>[x,(ui.touch?['◀ ▶','Jump','Sword','Lamp','Rope','Talk','Dash','Parry']:['Stick','A','X','Y','RB','B','RT','LB'])[i]]);
  el('keys').innerHTML=controls.map(([x,y])=>'<div>'+x+'<kbd>'+y+'</kbd></div>').join('');
- const hint=won?Maru.book[game.latest][3]+'  ·  Return to the square to meet the neighbours.':
+ const hint=game.practice?'All techniques are available here. Hold down and attack over a bronze target to rebound. Freeze the action to examine a pose one frame at a time.':
+  won?Maru.book[game.latest][3]+'  ·  '+(game.learned?'Learned '+game.learned.join(' — '):'Return to the square to meet the neighbours.'):
   a?a.hint||Maru.book[a.id][0]:game.trial?game.trialHint(ui):boss?'Parry the slam or dodge. Light the lamp and cut the exposed knot twice. Hold rope to catch the last bowl.':
   'Go left to the workshop or try a memory. Hold down and attack in the air to rebound off the bronze bell in the square.';
  el('hint').textContent=hint;
  el('primary').textContent=won?'Return to Maru':lost?'Retry fight':'Resume';
- el('exit').textContent=won?'Rematch':a||boss||game.trial?'Leave encounter':'Reset position';
- const show=paused&&!game.story&&!game.trial&&!boss&&!a;
+ el('exit').textContent=game.practice?'Return to Maru':won?'Rematch':a||boss||game.trial?'Leave encounter':'Reset position';
+ const show=paused&&!game.story&&!game.trial&&!boss&&!a&&!game.practice;
+ el('training').hidden=!game.practice;
+ el('speed').textContent='Speed '+(game.speed||game.resumeSpeed||1)+'×';
+ el('freeze').textContent=game.speed?'Freeze':'Unfreeze';
+ el('outfit').selectedIndex=outfit;
+ el('camera').textContent=camera?'Camera follow':'Steady camera';
  el('tabs').hidden=!show;
  el('list').hidden=!tab;el('list').innerHTML='';
  el('keys').hidden=won||lost||!!tab;
- el('cycle').hidden=!show||!!tab;
+ el('cycle').hidden=(!show&&!game.practice)||!!tab;
  el('journal').hidden=!show||!!tab;
  el('journal').textContent=game.journal()+(game.volatile?'  ·  Progress lasts for this session.':'');
  if(tab==='memories'){
-  el('hint').textContent='Seven core memories open the last crossing. The other three and both festival trials are optional.';
+  el('hint').textContent='Seven core memories open the last crossing. The other three and the festival trial are optional. Each core victory teaches a technique.';
   const core=game.clears.filter(x=>x<7).length;
   el('list').innerHTML=Maru.book.slice(0,11).map(([name,place],i)=>
-   '<button data-fight="'+i+'" '+(i===10&&core<7?'disabled':'')+'><span>'+place+(i>=7&&i<10?' · Optional':'')+'</span>'+name+(game.clears.includes(i)?'  ✓':i===10&&core<7?'  '+core+'/7':'')+'</button>').join('')+'<p>'+game.journal()+'</p>'
+   '<button data-fight="'+i+'" '+(i===10&&core<7?'disabled':'')+'><span>'+place+(i>=7&&i<10?' · Optional':'')+'</span>'+name+(game.clears.includes(i)?'  ✓':i===10&&core<7?'  '+core+'/7':'')+(Maru.lessons[i]?'<small>'+Maru.lessons[i][0]+'</small>':'')+'</button>').join('')+'<p>'+game.journal()+'</p>'
  }
  if(tab==='market'){
   el('hint').textContent=game.coins+' copper  ·  '+game.clears.length+' victories. Each first win earns copper. Prices fall as word spreads.';
@@ -99,6 +115,7 @@ function menu(){
  if(tab==='bindings'){
   el('hint').textContent=rebind?'Press a new key for '+rebind+'. Escape cancels.':'Choose a keyboard binding to change it. Mouse buttons always attack and cast.';
   el('list').innerHTML=Object.keys(bindings).map(x=>'<button data-bind="'+x+'">'+x+'<kbd>'+display(bindings[x])+'</kbd></button>').join('')+
+   '<p>'+Maru.lessons.map(([name,how],i)=>(game.has(i)?'✓ '+name+' — '+how:name+' · Earn in '+Maru.book[i][1])).join('<br>')+'</p>'+
    '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Aim with the mouse or steer toward an anchor. Hold rope to swing, up or down to adjust length. Release to coast, jump to leap or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
  }
  el('hour').selectedIndex=game.street.fast&&game.street.timeChoice<0?5:game.street.timeChoice+1;
@@ -125,11 +142,46 @@ function primary(){
 }
 function exit(){
  if(!game)return;
+ if(game.practice){
+  game=storyGame;storyGame=null;game.camera=camera;game.outfit=outfit;
+  previous=null;single=false;lag=0;paused=false;lastMode='play';menu();return
+ }
  game.intro=false;if(game.mode==='won'&&game.arena)game.startMemory(game.arena.id);else game.enter(game.mode==='won');paused=false;lastMode='play';menu()
 }
 async function fullscreen(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
 }
+el('practice').onclick=()=>{
+ if(game.practice)return;
+ storyGame=game;
+ game=new Maru(sound);
+ game.street.timeChoice=storyGame.street.timeChoice;game.street.skyChoice=storyGame.street.skyChoice;
+ game.camera=camera;game.outfit=outfit;game.speed=1;game.resetYard();
+ el('place').style.opacity=0;lag=0;previous=null;paused=false;menu()
+};
+function adjust(which){
+ if(!game?.practice)return;
+ if(which==='reset'){game.speed=game.speed||game.resumeSpeed||1;game.resetYard();previous=null}
+ if(which==='speed'){
+  const speed=game.speed||game.resumeSpeed||1;
+  game.speed=speed===1 ? .5 : speed===.5 ? .25 : 1;
+  game.say('Practice   ·   '+game.speed+'×',.78)
+ }
+ if(which==='freeze'){
+  if(game.speed){game.resumeSpeed=game.speed;game.speed=0}
+  else game.speed=game.resumeSpeed||1;
+  game.noteTime=0
+ }
+ if(which==='step'){
+  if(game.speed)game.resumeSpeed=game.speed;
+  game.speed=0;single=true;game.noteTime=0
+ }
+ if(paused){paused=false;menu()}
+ previous=null;lag=0
+}
+for(const id of ['reset','speed','freeze','step'])el(id).onclick=()=>adjust(id);
+el('outfit').onchange=()=>{outfit=el('outfit').selectedIndex;appearance()};
+el('camera').onclick=()=>{camera=!camera;appearance();menu()};
 el('hour').onchange=()=>{
  const v=el('hour').selectedIndex;
  game.street.fast=v===5;game.street.timeChoice=v===5?-1:v-1
@@ -153,6 +205,9 @@ window.addEventListener('keydown',e=>{
   }
   rebind='';menu();return
  }
+ if(game.practice&&!paused&&['Period','BracketLeft','BracketRight'].includes(k)){
+  e.preventDefault();if(!e.repeat)adjust(k==='Period'?'step':k==='BracketLeft'?'speed':'freeze');return
+ }
  const action=fixed[k]||Object.keys(bindings).find(x=>bindings[x]===k);
  if(paused&&k==='Tab')return;
  if(e.target.tagName==='SELECT'&&paused&&k!=='Escape')return;
@@ -161,7 +216,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(e.repeat)return;change('kb');unlock();
  if(k==='Escape'||k==='KeyP'){pause();return}
  if(!action&&['Tab','KeyI','KeyM'].includes(k)){
-  if(!paused&&!game.shop&&!game.arena&&!game.trial&&!game.story){
+  if(!paused&&!game.practice&&!game.shop&&!game.arena&&!game.trial&&!game.story){
    tab=k==='Tab'?'memories':k==='KeyI'?'market':'';pause()
   }
   return
@@ -193,7 +248,8 @@ canvas.onmousedown=e=>{
  e.preventDefault();change('kb');unlock();
  if(e.button===2){
   const box=canvas.getBoundingClientRect();
-  game.aim={x:game.camX+1440*(e.clientX-box.left)/box.width,y:game.camY+810*(e.clientY-box.top)/box.height}
+  game.aim={x:game.camX+720+(1440*(e.clientX-box.left)/box.width-720)/game.zoom,
+   y:game.camY+405+(810*(e.clientY-box.top)/box.height-405)/game.zoom}
  }
  press('mouse'+e.button,['sword',tools[tool],'rope','dash','parry'][e.button])
 };
@@ -233,8 +289,11 @@ function update(now){
  if(!paused&&game.mode==='play'){
   const keys={};for(const k of held.values())keys[k]=true;
   if(down.use&&game.interaction?.kind==='store'){tab='market';pause();requestAnimationFrame(update);return}
-  lag+=dt;
+  const frozen=game.practice&&!game.speed;
+  lag+=single?1/120:dt*(game.practice?game.speed:1);
+  single=false;
   while(lag>=1/120){
+   if(lag<2/120)previous=game.viewState();
    game.step(1/120,keys,down);down={};lag-=1/120
   }
   if(!shake)game.shake=0;
@@ -242,10 +301,12 @@ function update(now){
   if(ui.touch){
    ui.use=game.interaction?.label||'Talk';
    const b=buttons.find(b=>b.dataset.key==='use');
-   b.textContent=ui.use.startsWith('Wait')?'Wait':ui.use==='Light lamp'?'Light':ui.use==='Lift flower'?'Lift':ui.use==='Call boy'?'Call':ui.use==='Apologise'?'Sorry':ui.use;b.style.visibility=game.interaction?'visible':'hidden';
+   b.textContent=ui.use.startsWith('Wait')?'Wait':ui.use==='Light lamp'?'Light':ui.use==='Call boy'?'Call':ui.use==='Apologise'?'Sorry':ui.use;b.style.visibility=game.interaction?'visible':'hidden';
    buttons.find(b=>b.dataset.key==='lamp').classList.toggle('lit',game.p.lit)
   }
-  draw(game,ui);
+  if(game.has(0)&&!ui.touch)ui.help=ui.help.replace('Jump ','Jump ×2 ');
+  const view=frozen?game:game.interpolate(previous,lag*120);
+  draw(view,ui);
   if(lastMode!==game.mode){lastMode=game.mode;menu()}
  }
  requestAnimationFrame(update)
@@ -268,7 +329,7 @@ async function boot(){
   const image=new Image();image.src='art/'+name+'.png';await image.decode();art[name]=image
  }));
  fitDisplay();
- game=new Maru(sound);draw=makePainter(canvas,art);
+ game=new Maru(sound);game.camera=camera;game.outfit=outfit;draw=makePainter(canvas,art);
  window.addEventListener('resize',fitDisplay);
  if(window.ResizeObserver)new ResizeObserver(fitDisplay).observe(canvas);
  el('veil').hidden=true;draw(game,labels[current()]);requestAnimationFrame(update)

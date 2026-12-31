@@ -74,3 +74,7 @@ kbd{color:#ffd587;font:600 13px system-ui}
 #touch [data-key=parry]{grid-column:2}
 @media(orientation:landscape){#touch{--b:clamp(34px,9.2vh,68px)}}
 #veil section{scrollbar-color:#916337 #101927}
+#tabs button,#training button{padding-inline:11px}
+#cycle{flex-wrap:wrap}
+#cycle label{min-width:110px}
+#training button{border-color:#3da499;color:#a7fff0}

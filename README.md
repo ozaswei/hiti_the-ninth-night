@@ -6,7 +6,36 @@ Nayan Tamrakar carries a copper lamp through Maru in Kathmandu. When he lights t
 
 Download the repository with **Code → Download ZIP**, extract it, and open [game/index.html](game/index.html) in a browser. Keep the game folder intact. No install or local server is required. The root [index.html](index.html) still opens the Phase 1 design book.
 
-Start in Maru square. Head left to the copper workshop or press Tab for chapter memories. Use the lamp to uncover three wicks on the roofs. They grant an extra heart for the session. Go right from the starting point to the practice bell.
+Start in Maru square. Head left to the copper workshop or press Tab for chapter memories. Use the lamp to uncover three wicks on the roofs. They grant an extra heart for the session. Go right from the starting point to the practice bell. Open Esc → Practice to test the entire movement kit in a separate courtyard.
+
+### Practice courtyard
+
+Use the sloping eaves, narrow beams, two outside walls, five rope rings and three bronze targets. Hold down and attack above a target to chain rebounds. The hit counter includes ordinary cuts. The pause menu lets you change the time, weather, outfit and camera. The courtyard suspends the street session. Return to Maru restores your position, street clock and story abilities. Outfit and camera choices carry over.
+
+| Practice only | Keyboard |
+| --- | --- |
+| Cycle full, half and quarter speed | `[` |
+| Freeze or resume | `]` |
+| Advance one simulation step (1/120 second) | `.` |
+| Reset the courtyard or return to Maru | Esc, then Reset or Return to Maru |
+
+### Story techniques
+
+The basic jump, ground dash, wall slide, kick, short wall run, ledge climb, lamp, swing, parry, sword and downward rebound are available immediately. Rebounds roll Nayan forward and can be chained. Only Spin Blade turns an ordinary airborne sword cut into a spinning attack. The pause menu shows each memory’s reward.
+
+| Core victory | Ability |
+| --- | --- |
+| Maru · Hollow Hands | Double jump and air dash |
+| Asan · Fish Above the Roofs | Spin Blade |
+| Itum Bahal · Weight of Gold | Directional launch from a rope |
+| Tundikhel · Mouth Beneath the Field | Wall dash |
+| Swayambhunath · Unpaired Step | Longer wall run and glide |
+| Rani Pokhari · Drowned Reflection | Perfect dodge and counter after a dodge or parry |
+| Bhimsensthan · Empty Load | Faster lamp reveal |
+
+Existing saves use recorded victories to grant techniques. The retired trial, clue and shop item stay archived separately from active progression.
+
+### Controls
 
 | Action | Keyboard and mouse | Standard gamepad |
 | --- | --- | --- |
@@ -27,13 +56,13 @@ Start in Maru square. Head left to the copper workshop or press Tab for chapter 
 | Pause, rebind keys, sound and fullscreen | Esc or P | Start |
 | Chapter memories, shops and journal | Tab, I, M | Pause menu |
 
-On a touchscreen use landscape orientation and the on-screen buttons. In the air press down and attack while above a target. A clean rebound sends Nayan into a roll, restores his second jump and refreshes his dash. Chain as many as you can. For a swing, aim for a hanging ring, keep the rope held and steer. Adjust length with up or down. Let go to carry your speed or jump for lift.
+On a touchscreen use landscape orientation and the on-screen buttons. In the air press down and attack while above a target. A clean rebound sends Nayan into a roll, refreshes any unlocked second jump and air dash. Chain as many as you can. For a swing, aim for a hanging ring, keep the rope held and steer. Adjust length with up or down. Let go to carry your speed or jump for lift.
 
 The five diamonds below the oil gauge track embers. Gain them by rebounding, parrying or cutting workshop knots. Flare uses one, healing uses two and the protective burst uses five. Stay still to see Nayan's idle gestures. Different gestures appear at roof edges, beside walls, near dogs and in bad weather.
 
 ### Chapter memories
 
-The ten mini-bosses and three phases of Kichkandi are playable as short encounters. The workshop is in Maru. The others use the square as a shared stage while their districts are in development. Complete the first seven to unlock Kichkandi. The last three mini-bosses and both festival trials are optional. The movement kit is available immediately.
+The ten mini-bosses and three phases of Kichkandi are playable as short encounters. The workshop is in Maru. The others use the square as a shared stage while their districts are in development. Complete the first seven to unlock Kichkandi. The last three mini-bosses and the Lakhey trial are optional. All seven movement and combat rewards are on the main route.
 
 | Memory | Technique to watch | Response |
 | --- | --- | --- |
@@ -49,23 +78,24 @@ The ten mini-bosses and three phases of Kichkandi are playable as short encounte
 | Boy Without a Drum | A delayed rush | Stand still inside each drum circle between charges. |
 | Kichkandi | The steady thread | Cut two false wicks, use the rope to save three neighbours, cut the two red threads, lower the lamp and blade, then interact. |
 | Lakhey | Silent mask | Use the visual rings when the audible cue vanishes. |
-| Pulu Kisi | False turn | Watch the carriers and keep the flower circle lit. |
 
-Return after a win to see the welcoming crowd. Each first clear earns four copper, or eight for the finale and festival trials. Every two different victories reduce prices by one, up to three. Each blessing gives an additional discount at its shop and reveals a special item. The coppersmith offers a heart-restoring parry bell after Lakhey. Tara offers a faster wick after Pulu Kisi. Purchases equip automatically. The shops are accessible in the pause menu and at the two shop signs after a win.
+Return after a win to see the welcoming crowd. Each first clear earns four copper, or eight for the finale and Lakhey. Every two different victories reduce prices by one, up to three. Lakhey’s blessing gives an additional discount at the coppersmith and reveals a heart-restoring parry bell. Purchases equip automatically. The shops are accessible in the pause menu and at the two shop signs after a win.
 
 Victories, clues, blessings, copper, purchases and keyboard bindings persist in browser storage when available. Opening a different copy or using private browsing can start a separate save. The clock, wicks, positions and daily routines reset on reload.
 
 ### Nayan and the rope
 
-Nayan’s revised model uses hand-painted costume pieces with articulated joints. The game draws them at the display’s physical resolution up to 3840 × 2160 while keeping the same field of view. A filtered sprite atlas preserves the face and fabric contours when the character is small.
+Maru uses a side-on 2.5D presentation. Painted buildings sit behind perspective-projected timbers, roof courses, paving stones and lanterns. The player stays on one movement plane. Nayan’s joint sockets turn in depth, his elbows and knees use a two-bone solve and the drawn blade shares its projected segment with hit detection. A high-resolution transparent character pass keeps the painted face and clothing legible. The output canvas follows the physical display resolution up to 3840 × 2160.
 
-Try a running catch from the square. Aim at the middle ring, hold the right mouse button and press D as Nayan passes the bottom. Relax the direction key to let gravity take him back. Use W and S to climb and descend. Time your release for the rising part of the arc to reach another ring. Space adds lift and Shift launches a faster exit.
+Nayan can wear Workshop, Festival or Indigo colours. Copper fittings change with purchases, his breathing follows exertion and his shoes collect mud on wet streets. Chains of damped links carry wind, momentum and nearby gusts along his sash, residents’ clothing, Lakhey’s costume and the cords, roots, fins and cloth attached to each memory. Soaked strips hang heavier and gradually dry. Clothing, ground and lantern light respond to the time of day.
+
+Try a running catch from the square. Aim at the middle ring, hold the right mouse button and press D as Nayan passes the bottom. Relax the direction key to let gravity take him back. Use W and S to climb and descend. Time your release for the rising part of the arc to reach another ring. Space adds lift. After Itum Bahal, Shift launches a faster exit.
 
 The animation uses a fixed 120 Hz simulation. The pelvis follows a pendulum, the hands meet the line and the legs, cloth and lamp trail the movement. A faster display can show more of the intervening poses without changing swing speed.
 
 ### The Lamplight Sword
 
-Nayan shifts his weight into each cut. Tap again during recovery to queue the return swing, or hold the sword button to chain a downward cut, a return and a finisher. Running and airborne attacks have different arcs. Hold down and the sword button on the ground until the sparks brighten, then release for a longer reach. On a touchscreen, use ↓ with Sword. After a successful parry, attack again within a short window for a fast counter.
+Nayan shifts his weight into each cut. Tap again during recovery to queue the return swing, or hold the sword button to chain a downward cut, a return and a finisher. Running and airborne attacks have different arcs. Hold down and the sword button on the ground until the sparks brighten, then release for a longer reach. On a touchscreen, use ↓ with Sword. After Rani Pokhari, attack just after a successful parry or perfect dodge for a fast counter.
 
 For a street interaction, press the sword button at the start while facing the fruit carrier on the left. Visit the marigold cart near the right edge during the day. A close swing can scatter goods, and the owner will protest, collect them and resume their route or return to the stall. Children run clear. Villagers cannot be struck, targeted or harmed. The sword can damage the Hollow Hands in the workshop.
 
@@ -81,9 +111,9 @@ Stay still for a moment to watch a neighbourhood incident. Look for spilled wate
 
 ### Stories and trials
 
-Look for two gold diamonds. Speak to Aju near the start and Tara at the flower cart in daylight. Press E, B or the touch prompt to read each page. The pause menu keeps the clues. At the right location, interact to wait for the required time, raise the lamp and let the sign appear. Interact again to enter the vision. A failed trial can be retried, and the pause menu lets you leave. Both encounters use recognition and leave everyone unharmed.
+Look for the gold diamond and speak to Aju near the workshop. Press E, B or the touch prompt to read each page. The pause menu keeps the clues. At the right location, interact to wait for the required time, raise the lamp and let the sign appear. Interact again to enter the vision. A failed trial can be retried, and the pause menu lets you leave. The trial leaves everyone unharmed.
 
-See [Maru stories and the two festival trials](docs/Maru-stories.md) for the complete routes, rewards, creative choices and cultural sources.
+See [Maru stories and the festival trial](docs/Maru-stories.md) for the route, reward, creative choices and cultural sources.
 
 ### The Hollow Hands
 
@@ -122,6 +152,14 @@ Use **Design book** or **Boss roster** to jump from the preview to the story, ma
 | `src/weather.js` | Exploration, ten mini-bosses and Kichkandi's three phases |
 | `src/preview.css` | Desktop, mobile and print layouts |
 
+## Motion and rendering references
+
+- [Glenn Fiedler on fixed timesteps](https://gafferongames.com/post/fix_your_timestep/) informed the separation of simulation and interpolated views in `world.js`. Rendering a pose never advances its clocks.
+- [Glenn Fiedler on spring physics](https://gafferongames.com/post/spring_physics/) informed the damping of the grip, legs, lamp and textile links.
+- [Maddy Thorson on platforming forgiveness](https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html) informed the held jump near its apex, alongside the existing jump buffer and grace period.
+- [Epic Games on animation blending](https://dev.epicgames.com/documentation/unreal-engine/animation-blueprint-blend-nodes-in-unreal-engine) informed the timing of pose transitions before limb placement.
+- [Godot on 2D parallax](https://docs.godotengine.org/en/stable/tutorials/2d/2d_parallax.html) informed the moving valley layer behind the geometry. All drawing and movement run in the bundled JavaScript.
+
 ## Development
 
 Use Node.js 18 or newer to check the preview and make a portable copy. There are no packages to install.
@@ -133,6 +171,7 @@ node tests/sword.mjs
 node tests/community.mjs
 node tests/chapter.mjs
 node tests/motion.mjs
+node tests/hybrid.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs

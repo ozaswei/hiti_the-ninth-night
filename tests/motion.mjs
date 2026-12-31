@@ -50,7 +50,7 @@ for(let i=0;i<390;i++){
  tick(k);if(g.p.swing)used.add(g.p.swing.x)
 }
 assert.deepEqual([...used],[943,1358]);
-tick({left:1,dash:1});
+g.recordWin(2);tick({left:1,dash:1});
 assert(g.p.dx< -900&&!g.p.swing&&g.p.spin>0);
 console.log('Two-ring transfer and directed rope dash passed');
 // Drawing cannot advance the animation clock. Sample the entire idle cycle

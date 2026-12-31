@@ -257,19 +257,20 @@ class Street {
   const solids=this.walls;solids.length=0;
   // Project each collider onto the screen at the depth occupied by the drop.
   const cover=(l,r,y,kind)=>solids.push({l,r,y,kind});
-  for(const [l,r,y,ghost,rise] of window.Maru.balconies)if(!ghost){
+  const surfaces=g.practice?g.surfaces:window.Maru.balconies;
+  for(const [l,r,y,ghost,rise] of surfaces)if(!ghost){
    const count=rise?Math.ceil(Math.abs(rise)/9):1;
    for(let i=0;i<count;i++)cover(l+(r-l)*i/count,l+(r-l)*(i+1)/count,y+(rise||0)*(i+.5)/count,'roof')
   }
   cover(p.x-14,p.x+14,p.y-109,'hero');cover(p.x-20,p.x+20,p.y-67,'hero');
-  for(const a of this.people)if(a.alpha>.4){
+  if(!g.practice)for(const a of this.people)if(a.alpha>.4){
    const covered=a.cover>.48&&!a.reaction&&a.id!==9;
    const w=(covered?42:13)*a.scale;
    const cx=covered?a.x+(a.face*8-this.wind*.044)*a.scale:a.x;
    cover(cx-w,cx+w,a.y-(covered?116:91)*a.scale,covered?'umbrella':'npc')
   }
-  if(this.people[13].alpha>.4)cover(1529,1644,812,'cart');
-  for(const a of this.animals)if(a.alpha>.4)cover(a.x-18,a.x+18,a.y-(a.kind==='rat'?10:25),'animal');
+  if(!g.practice&&this.people[13].alpha>.4)cover(1529,1644,812,'cart');
+  if(!g.practice)for(const a of this.animals)if(a.alpha>.4)cover(a.x-18,a.x+18,a.y-(a.kind==='rat'?10:25),'animal');
   solids.sort((a,b)=>a.y-b.y);
   if(this.wet>.015){
    this.pending+=dt*545*this.wet;
@@ -300,14 +301,17 @@ class Street {
   for(const a of this.ripple)a.age+=dt;
   this.ripple=this.ripple.filter(a=>a.age<.5);
   if(this.wet>.25&&Math.floor(t*15)!==Math.floor((t-dt)*15)){
-   const [l,r,y,ghost,rise]=window.Maru.balconies[Math.floor(this.random()*window.Maru.balconies.length)];
+   const [l,r,y,ghost,rise]=surfaces[Math.floor(this.random()*surfaces.length)];
    if(!ghost&&y<755)this.drops.push({x:rise<0?l-2:r+2,y:y+Math.max(0,rise||0)+13,dy:368,lane:.65,ground:884})
   }
  }
  tick(g,dt){
   const p=g.p,t=g.streetTime;
   this.updateSky(t,dt);
-  this.community(g,dt);this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt);this.wildlife(g,dt);
+  if(!g.practice){
+   this.community(g,dt);this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt)
+  }
+  this.wildlife(g,dt);
   if(this.wet>.005||this.drops.length||this.spray.length||this.ripple.length)this.updateRain(g,dt);
   this.porch*=Math.exp(-dt*6);
   if(Math.abs(p.x-205)<132&&Math.abs(p.y-692)<50||Math.abs(p.x-1670)<128&&Math.abs(p.y-735)<50){
