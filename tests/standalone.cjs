@@ -72,3 +72,12 @@ setImmediate(()=>{
  handlers.mouseup({button:1});
  console.log('Mouse cut, aimed cast, release and selected power passed')
 });
+setImmediate(()=>{
+ world.devicePixelRatio=2;
+ handlers.resize();
+ assert.equal(surface.width,2880);assert.equal(surface.height,1620);
+ world.devicePixelRatio=4;handlers.resize();
+ assert.equal(surface.width,3840);assert.equal(surface.height,2160);
+ frame(3);
+ console.log('Physical display resolution, logical coordinates and 4K cap passed')
+});

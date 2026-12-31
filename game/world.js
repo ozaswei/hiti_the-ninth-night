@@ -87,7 +87,7 @@ class Maru {
   p.face=target||axis||p.face;
   p.combo=p.chain?(p.combo+1)%3:0;
   const kind=special||(p.riposte?'counter':keys.down?(p.on?'rise':'dive'):
-   !p.on?'air':p.combo===2?'finish':p.combo===1?'sweep':Math.abs(p.dx)>220?'run':'cut');
+   p.swing?'sweep':!p.on?'air':p.combo===2?'finish':p.combo===1?'sweep':Math.abs(p.dx)>220?'run':'cut');
   const length=strokes[kind].at(-1)[0];
   p.stroke={kind,length,side:p.face,prev:p.motion,voiced:false};
   p.attack=length;p.struck=false;p.chain=.71;p.riposte=0;p.raise=0;p.charge=0;
@@ -132,9 +132,9 @@ class Maru {
    p.blade={x:p.x+14*dir,y:p.y-82,span:48,angle:-1.12,dir};p.cutting=false
   }else if(weight>.001){
    const [hx,hy,angle,shift,pitch,sink]=pose;
-   const spin=k==='air'?smooth(elapsed/.293):k==='dive'?smooth(elapsed/.143):0;
-   const rot=dir*spin*Math.PI*2+(p.swing?-p.swing.a*.76+p.swing.v*.057:0);
-   const pivot=p.swing?-96:-54,rx=dir*(shift+pitch+hx-3),ry=-78+hy+sink-pivot;
+   const spin=p.swing?0:k==='air'?smooth(elapsed/.293):k==='dive'?smooth(elapsed/.143):0;
+   const rot=dir*spin*Math.PI*2+(p.swing?-p.swing.a:0);
+   const pivot=p.swing?-58:-54,rx=dir*(shift+pitch+hx-3)-(p.swing?10*p.face:0),ry=(p.swing?-89:-78)+hy+sink-pivot;
    const x=p.x+rx*Math.cos(rot)-ry*Math.sin(rot),y=p.y+pivot+rx*Math.sin(rot)+ry*Math.cos(rot);
    const span=k==='flare'?62:k==='finish'?55:k==='counter'?54:50,dx=dir*Math.cos(angle+rot*dir),dy=Math.sin(angle+rot*dir);
    p.blade={x,y,tx:x+dx*span,ty:y+dy*span,angle:angle+rot*dir,dir,span};
@@ -168,6 +168,8 @@ class Maru {
   Object.assign(this.p,{turn:this.p.face,gait:0,pace:0,lean:0,air:0,land:0,
    reveal:0,wall:0,kick:0,mantle:null,ground:null,queue:0,grip:0,cast:null,spin:0,arc:0,airJumps:1,dashes:1,dash:0,dashWait:0,
    wallRun:0,block:0,parryWait:0,idle:0,idleKind:'',idleWeight:0,coil:0,glide:false,streak:0,embers:2,nova:0});
+  this.p.joints={hips:0,feet:0,grasp:0,lamp:0,silk:0,glide:0,wall:0,dash:0,
+   recoil:0,fall:0,lower:0,rest:0,beat:0};
   this.lights=balconies.map(()=>0);this.wickLight=[0,0,0];this.trail=Array(31).fill(0);
   this.camX=0;this.camY=shop?0:192;this.shake=0;this.flare=0;this.note='';this.noteTime=0;
   this.fade=this.intro?0:.48;
@@ -186,7 +188,7 @@ class Maru {
  }
  damage(source){
   const p=this.p;if(p.inv>0||this.mode!=='play')return;
-  p.cast=null;p.spin=p.dash=p.block=0;p.hp--;p.attack=p.chain=p.charge=p.riposte=p.queue=0;p.cutting=p.guarding=false;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
+  p.cast=p.release=null;p.spin=p.dash=p.block=0;p.hp--;p.attack=p.chain=p.charge=p.riposte=p.queue=0;p.cutting=p.guarding=false;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
   this.sound('hurt');this.shake=8;this.flare=.22;this.burst(p.x,p.y-43,'#ff6743');
   if(!p.hp){this.mode='lost';this.sound('lost')}
  }
@@ -197,9 +199,9 @@ class Maru {
    const len=Math.hypot(x-p.x,p.y-96-y);
    if(y>p.y-118||len>830)continue;
    const cost=this.aim?Math.hypot(this.aim.x-x,this.aim.y-y):len+((x-p.x)*axis<-32?400:0)+(x===p.lastHook&&p.lock?280:0);
-   if(cost<best){best=cost;p.cast={x,y,t:0,duration:.084+len/5500}}
+   if(cost<best){best=cost;p.cast={x,y,t:0,duration:.128+len/7400}}
   }
-  if(p.cast){p.face=Math.sign(p.cast.x-p.x)||p.face;this.sound('hook')}
+  if(p.cast){p.face=axis||Math.sign(p.cast.x-p.x)||p.face;this.sound('hook')}
   else this.say('Cast from below a hanging ring.')
  }
  gain(){this.p.embers=Math.min(5,this.p.embers+1)}
@@ -222,32 +224,93 @@ class Maru {
   if(!keys.rope)p.cast=null;
   if(p.cast&&(p.cast.t+=dt)>=p.cast.duration){
    const {x,y}=p.cast;p.cast=null;
-   const a=Math.atan2(p.x-x,p.y-96-y),len=Math.hypot(p.x-x,p.y-96-y);
-   if(Math.abs(a)<1.48){
+   // Integrate the pendulum at the pelvis. The grip occupies the top of
+   // the body, 55–64 units closer to the ring along the same radius.
+   const a=Math.atan2(p.x-x,p.y-58-y),len=Math.hypot(p.x-x,p.y-58-y);
+   if(Math.abs(a)<1.44&&len>=132){
     const tangent=p.dx*Math.cos(a)-p.dy*Math.sin(a);
-    p.swing={x,y,a,len,t:0,v:(tangent+(axis||Math.sign(x-p.x)||p.face)*188)/len};
-    this.burst(x,y,'#ffc66b',8,105);p.on=false;p.glide=false;p.mantle=null;p.grace=p.spin=0;p.lastHook=x
+    const push=(axis||Math.sign(x-p.x)||0)*Math.max(0,186-.42*Math.abs(tangent));
+    p.swing={x,y,a,len,t:0,v:(tangent+push)/len,reel:0,climb:0,steps:0,
+     target:Math.min(len,this.shop?251:342),assisted:true};
+    this.burst(x,y,'#ffc66b',8,105);p.on=false;p.glide=false;p.mantle=null;
+    p.ground=null;p.grace=p.spin=p.dash=p.wall=p.buffer=0;p.lastHook=x;
+    p.face=axis||Math.sign(x-p.x)||p.face
    }
   }
   if(p.swing&&(!keys.rope||down.jump||down.dash)){
-   p.swing=null;p.buffer=0;p.lock=.26;
-   if(down.jump){p.dy=Math.min(-470,p.dy-315);this.spin(.34,p.face)}
-   if(down.dash){p.dx=(axis||Math.sign(p.dx)||p.face)*948;p.dy=Math.min(-150,p.dy);p.dash=.17;this.spin(.28,p.face)}
+   const r=p.swing;
+   p.release={x:r.x,y:r.y,angle:-r.a,t:0};
+   p.swing=null;p.buffer=0;p.lock=.23;
+   if(down.jump){p.dy=Math.min(-470,p.dy-315);this.spin(.39,Math.sign(p.dx)||p.face)}
+   if(down.dash){p.dx=(axis||Math.sign(p.dx)||p.face)*948;p.dy=Math.min(-150,p.dy);p.dash=.17;this.spin(.32,Math.sign(p.dx))}
    this.sound('jump')
   }
   if(!p.swing)return;
   const r=p.swing;r.t+=dt;
-  const old=r.len;
-  const target=keys.up?100:keys.down?Math.min(696,this.floor-r.y-96):r.t<.59?Math.min(old,310):old;
-  r.len=approach(old,target,dt*(keys.up||keys.down?325:530));
-  r.v*=Math.sqrt(old/r.len);
-  r.v+=(-1740/r.len*Math.sin(r.a)+axis*4.55-r.v*.29)*dt;
-  r.v=clamp(r.v,-925/r.len,925/r.len);r.a+=r.v*dt;
-  if(Math.abs(r.a)>1.36){r.a=Math.sign(r.a)*1.36;r.v*=-.29}
-  const sn=Math.sin(r.a),cs=Math.cos(r.a),radial=(r.len-old)/dt;
-  p.x=r.x+sn*r.len;p.y=r.y+cs*r.len+96;
-  p.dx=r.v*r.len*cs+radial*sn;p.dy=-r.v*r.len*sn+radial*cs;
-  p.face=axis||(Math.abs(p.dx)>30?Math.sign(p.dx):p.face);p.wall=0;
+  const old=r.len,climb=Number(!!keys.up)-Number(!!keys.down);
+  if(climb)r.assisted=false;
+  const top=Math.min(740,this.floor-r.y-58);
+  // Ease the first pull taut, then allow hand-over-hand length control.
+  // Braking distance limits reel speed so the last step never jerks.
+  const remaining=old-r.target;
+  const desired=r.assisted?-Math.min(740,Math.sqrt(Math.max(0,remaining)*9800)):-climb*232;
+  r.reel=approach(r.reel,desired,dt*(r.assisted?6100:2400));
+  r.len=clamp(old+dt*r.reel,132,top);
+  if(r.assisted&&r.len<=r.target)r.len=r.target;
+  if(r.len===old)r.reel=0;
+  const radial=(r.len-old)/dt;
+  r.climb+=(climb&&Math.abs(radial)>10?1-r.climb:-r.climb)*(1-Math.exp(-dt*13));
+  if(!r.assisted)r.steps+=(old-r.len)*Math.PI/36;
+  const sn=Math.sin(r.a),cs=Math.cos(r.a);
+  // Tangential force fades toward the apex. Gravity reverses the swing
+  // continuously, without a hard stop or a velocity flip at a fixed angle.
+  r.v*=Math.pow(old/r.len,.78);
+  const force=axis*(Math.sign(r.v)===axis?1220:860)*cs*cs;
+  const outward=Math.max(0,Math.abs(r.a)-1.02);
+  const brake=Math.sign(r.a)*outward**2*135+(r.a*r.v>0?outward*r.v*11:0);
+  r.v+=dt*((force-1870*sn)/r.len-.27*r.v-brake);
+  r.v=clamp(r.v,-1030/r.len,1030/r.len);
+  r.a+=dt*r.v;
+  // Keep position and rope in agreement at the edges of the playable area.
+  const bounds=this.arena?[284,1576]:[45,this.shop?1395:1815];
+  const lo=Math.asin(clamp((bounds[0]-r.x)/r.len,-1,0));
+  const hi=Math.asin(clamp((bounds[1]-r.x)/r.len,0,1));
+  if(r.a<lo||r.a>hi){r.a=clamp(r.a,lo,hi);r.v=0}
+  const sx=Math.sin(r.a),cy=Math.cos(r.a);
+  p.x=r.x+sx*r.len;p.y=r.y+cy*r.len+58;
+  p.dx=r.v*r.len*cy+radial*sx;p.dy=-r.v*r.len*sx+radial*cy;
+  if(axis&&axis*p.dx>80)p.face=axis;
+  p.wall=0
+ }
+ // All secondary motion is integrated at the simulation rate, even when
+ // rendering is slower. State lives with this player, never with the painter.
+ followThrough(dt){
+  const p=this.p,r=p.swing,j=p.joints;
+  if(p.release&&(p.release.t+=dt)>.24)p.release=null;
+  if(r||p.cast)p.release=null;
+  const damp=(key,target,hz,damping=.87)=>{
+   const v=key+'V';
+   j[v]=(j[v]||0)+dt*(hz*hz*(target-j[key])-2*damping*hz*(j[v]||0));
+   j[key]+=j[v]*dt
+  };
+  const along=r?clamp(r.v*r.len/795,-1,1):0;
+  const effort=r?Math.sin(r.a)*.7+along*.53:0;
+  damp('hips',effort,12,.7);
+  damp('feet',effort,8,.64);
+  // Let the free hand trail on the backswing and reach again before
+  // loading the rope. Hand changes are timed independently of facing.
+  const forward=r?along*p.face:0;
+  damp('grasp',r&&!p.attack&&!p.block?Math.min(1,smooth((forward+.27)/.72)+r.climb*2+Math.max(0,1-r.t*2.5)):0,24);
+  damp('lamp',clamp(-p.dx*.00062-(p.dx-p.prevV)*.003+Math.sin(this.time*3)*.045,-1,1),14,.5);
+  damp('silk',clamp((this.shop?0:this.street.wind)*.0028-p.dx*.0026,-1,1),12,.65);
+  damp('glide',p.glide?1:0,22);
+  damp('wall',p.wall,25);
+  damp('dash',p.dash?1:0,31);
+  damp('recoil',p.hurt?1:0,29);
+  damp('fall',clamp(p.dy/740,-1,1),18);
+  damp('lower',p.land?Math.sin(Math.PI*p.land/.17):0,38);
+  if(p.idleWeight){j.kind=p.idleKind;j.beat=p.beat}
+  damp('rest',p.idleWeight,32);
  }
  updateLight(dt){
   const p=this.p;
@@ -472,7 +535,7 @@ class Maru {
   this.time+=dt;this.shake=Math.max(0,this.shake-26*dt);this.noteTime-=dt;
   this.flare=Math.max(0,this.flare-dt);this.fade=Math.max(0,this.fade-dt);
   if(down.use&&this.useAction())return;
-  this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);this.flourish(dt,keys,down);
+  this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);this.flourish(dt,keys,down);this.followThrough(dt);
   this.streetTime+=dt;
   if(this.shop||this.trial||this.arena){
    // Residents keep their appointments even while Nayan is inside.

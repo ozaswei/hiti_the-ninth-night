@@ -250,12 +250,27 @@ function update(now){
  }
  requestAnimationFrame(update)
 }
+// Keep gameplay coordinates at 1440 × 810. Rasterize directly into the
+// physical display pixels through 4K instead of stretching a low-res bitmap.
+function fitDisplay(){
+ const width=canvas.getBoundingClientRect().width*(window.devicePixelRatio||1);
+ const unit=Math.max(90,Math.min(240,Math.ceil(width/16)));
+ if(canvas.width===unit*16&&canvas.height===unit*9)return;
+ canvas.width=unit*16;canvas.height=unit*9;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.setTransform(unit/90,0,0,unit/90,0,0);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ if(draw&&game)draw(game,labels[current()])
+}
 async function boot(){
  const art={};
  await Promise.all(['square','workshop','rig','hands','guardians','echoes'].map(async name=>{
   const image=new Image();image.src='art/'+name+'.png';await image.decode();art[name]=image
  }));
+ fitDisplay();
  game=new Maru(sound);draw=makePainter(canvas,art);
+ window.addEventListener('resize',fitDisplay);
+ if(window.ResizeObserver)new ResizeObserver(fitDisplay).observe(canvas);
  el('veil').hidden=true;draw(game,labels[current()]);requestAnimationFrame(update)
 }
 boot().catch(error=>{el('veil').hidden=false;el('title').textContent='Maru could not load';el('hint').textContent='Open the complete HTML file in your browser. '+error.message});

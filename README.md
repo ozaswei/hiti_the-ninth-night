@@ -55,6 +55,14 @@ Return after a win to see the welcoming crowd. Each first clear earns four coppe
 
 Victories, clues, blessings, copper, purchases and keyboard bindings persist in browser storage when available. Opening a different copy or using private browsing can start a separate save. The clock, wicks, positions and daily routines reset on reload.
 
+### Nayan and the rope
+
+Nayan’s revised model uses hand-painted costume pieces with articulated joints. The game draws them at the display’s physical resolution up to 3840 × 2160 while keeping the same field of view. A filtered sprite atlas preserves the face and fabric contours when the character is small.
+
+Try a running catch from the square. Aim at the middle ring, hold the right mouse button and press D as Nayan passes the bottom. Relax the direction key to let gravity take him back. Use W and S to climb and descend. Time your release for the rising part of the arc to reach another ring. Space adds lift and Shift launches a faster exit.
+
+The animation uses a fixed 120 Hz simulation. The pelvis follows a pendulum, the hands meet the line and the legs, cloth and lamp trail the movement. A faster display can show more of the intervening poses without changing swing speed.
+
 ### The Lamplight Sword
 
 Nayan shifts his weight into each cut. Tap again during recovery to queue the return swing, or hold the sword button to chain a downward cut, a return and a finisher. Running and airborne attacks have different arcs. Hold down and the sword button on the ground until the sparks brighten, then release for a longer reach. On a touchscreen, use ↓ with Sword. After a successful parry, attack again within a short window for a fast counter.
@@ -124,6 +132,7 @@ node tests/life.mjs
 node tests/sword.mjs
 node tests/community.mjs
 node tests/chapter.mjs
+node tests/motion.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs

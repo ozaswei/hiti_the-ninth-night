@@ -284,7 +284,7 @@ function painter(cv,art){
   box(0,0,1440,157,grad(0,157,'#030914a6','#020c1a00'));
   oval(70,68,51,51,ink,'#986139',4);oval(70,68,47,47,'#192634',gold,2);
   c.save();c.beginPath();c.arc(70,68,44,0,tau);c.clip();
-  c.drawImage(art.rig,328,4,288,307,19,16,100,108);c.restore();
+  c.drawImage(art.rig,343,6,255,290,19,18,100,113);c.restore();
   mark(70,16,8,ink,gold);mark(70,120,7,ink,gold);
   meter(143,39,229,17,p.hp/g.maxHP,['#ff9a7a','#eb4333','#891526'],g.maxHP);
   meter(144,75,189,11,p.oil,['#fff4ac','#ffb929','#cd6224'],4);
@@ -395,7 +395,7 @@ function painter(cv,art){
   c.restore()
  }
  return (g,ui)=>{
-  c.save();c.translate(-Math.round(g.camX)+Math.sin(g.time*91)*g.shake,-Math.round(g.camY)+Math.cos(g.time*77)*g.shake);
+  c.save();c.translate(-g.camX+Math.sin(g.time*91)*g.shake,-g.camY+Math.cos(g.time*77)*g.shake);
   if(g.shop)fight(g);else street(g,ui);
   body.hero(g);
   if(g.p.nova){
