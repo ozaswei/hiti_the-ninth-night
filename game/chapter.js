@@ -93,7 +93,6 @@ const book=Maru.book=[
  ['The Backward Customer','Thahiti','Retracing steps','The lane is safe after dark!'],
  ['The Boy Without a Drum','Majipa','Stolen pause','Hear that? The rhythm is back!'],
  ['Kichkandi of Rani Pokhari','Last crossing','The steady thread','Dawn came. You kept your word!'],
- ['Majipa Lakhey','Majipa','Silent mask','Lakhey bowed to our Nayan!'],
 ];
 // Only the seven main memories award techniques. Save data stores their
 // victories, so older saves receive each earned move without replaying a fight.
@@ -109,7 +108,6 @@ Maru.lessons=[
 const stock=Maru.stock=[
  ['Tara','Marigold cord',9,'One extra heart'],
  ['Copper workshop','Deep reservoir',7,'Ten more seconds of oil'],
- ['Copper workshop','Mask bell',5,'Parries mend one heart',11],
 ];
 // Hours and weather mirror the three beats from the original climate studies.
 const sky=[
@@ -129,17 +127,19 @@ Object.assign(Maru.prototype,{
    if(!data)return;
    // Keep retired achievements separate from active counts, perks and shops.
    this.archive=data.archive||{medal:data.clears.includes(12),wick:data.gear.includes(3),story:!!data.lore?.[1]};
+   // Earlier saves may already have archived the other festival. Keep both.
+   if(!this.archive.mask)this.archive.mask={medal:data.clears.includes(11),bell:data.gear.includes(2),story:!!data.lore?.[0]};
    this.clears=book.map((_,i)=>i).filter(i=>data.clears.includes(i));
    this.gear=stock.map((_,i)=>i).filter(i=>data.gear.includes(i));
    this.coins=clamp(data.coins|0,0,1000);
-   this.lore=this.lore.map((_,i)=>!!data.lore?.[i]);
+   this.lore[0]=!!data.workshopStory;
    this.blessed=this.blessed.map((_,i)=>this.clears.includes(i+11))
   }catch{this.volatile=true}
  },
  saveChapter(){
   if(this.practice)return;
   const {clears,gear,coins,lore,archive}=this;
-  try{window.localStorage.setItem(key,JSON.stringify({clears,gear,coins,lore,archive}))}catch{this.volatile=true}
+  try{window.localStorage.setItem(key,JSON.stringify({clears,gear,coins,workshopStory:lore[0],archive}))}catch{this.volatile=true}
  },
  recordWin(i){
   if(this.practice||!book[i])return;

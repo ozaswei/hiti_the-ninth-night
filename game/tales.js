@@ -1,19 +1,16 @@
-// Oral histories give clues, never instructions for real-world ritual.
-// The trials take place in fictional lamplight memories projected over Maru.
+// Aju's workshop story is independent of festival routes and rewards.
 (()=>{
 'use strict';
 const clamp=(n,l=0,h=1)=>Math.max(l,Math.min(h,n));
 const story=[
- ['Aju','The boy in blue',
-  'I used to hide when I heard the bells on Lakhey’s ankles. Then a boy in blue and white stepped right into his path.',
-  'The elders called him Jhyalincha. He teased the great mask and ran. We laughed so hard we forgot to be frightened.',
-  'In one tale, Lakhey made a promise to protect the children of Majipa. Lasin is a female Lakhe in other tellings. The one who leads this chase is the boy.',
-  'In my dream I saw two blue ribbons at the copper workshop. At dusk, let your lamp warm the ribbons until you see him. Then call him and follow.'],
+ ['Aju','Two knocks',
+  'When I was your age, I knew who was at the workshop by the sound of the hammer.',
+  'Your grandfather would tap the rim of a bowl twice, then hold it up to my ear. Even the smallest crack changed its song.',
+  'Last night I heard those same two taps. I looked through the shutters. Every hammer was hanging on the wall.',
+  'Take your lamp inside, Nayan. When the hands fall still, look for the knot in their threads.'],
 ];
-const gates=[414];
-const names=['Majipa Lakhey'];
-const rewards=['Lakhey’s Courage'];
-const route=[[675,1000,1340]];
+// Keep the trial mechanics dormant until a route has been designed for them.
+const gates=[],names=[],rewards=[],route=[];
 const pattern=['jump','parry','guard','parry','jump','guard'];
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 const close=(p,x,r)=>Math.abs(p.x-x)<r&&p.y>800;
@@ -35,8 +32,8 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
   this.trial=null;this.story=null;this.helpTime=0;this.spectral=0;
  },
  journal(){
-  return this.blessed[0]?rewards[0]+' • A parry protects you longer.':
-   this.lore[0]?'Jhyalincha • Dusk, beside the blue ribbons right of the workshop.':
+  return this.won?'The workshop is safe. Look for the spirit wicks in Maru.':
+   this.lore[0]?'Listen for two knocks in the copper workshop. Use the lamp to find the knot.':
    'Find Aju under the shelter near the workshop.'
  },
  get interaction(){
@@ -65,7 +62,7 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
    if(this.lore[i]&&close(p,gates[i],81)){
     if(s.period!==i+2)return skill('Wait for dusk','wait',null,i);
     if(this.seals[i]<.94||!p.lit)return skill('Light lamp','reveal',null,i);
-    return skill('Call boy','begin',null,i)
+    return skill('Follow','begin',null,i)
    }
   }
   const elder=s.people[18];
@@ -97,7 +94,7 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
     const d=this.story;
     if(++d.page===d.lines.length){
      this.lore[d.i]=true;this.saveChapter();this.story=null;this.sound('wick');
-     this.say('Find the blue ribbons just right of the workshop at dusk.',3.6);
+     this.say(this.won?'The bowls are safe.':'Go left to the copper workshop. Listen for two knocks.',3.6);
     }
     return true
    }
@@ -121,11 +118,11 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
    const target=p.lit&&allowed?ease((this.spectral*range-d)/82):0;
    return v+clamp(target-v,-dt*1.4,dt*.71)
   };
-  this.seals=this.seals.map((v,i)=>expose(v,gates[i],this.lore[i]&&s.period===i+2,244));
+  for(const [i,x] of gates.entries())this.seals[i]=expose(this.seals[i],x,this.lore[i]&&s.period===i+2,244);
   this.ghost=expose(this.ghost,1040,s.night>.52||s.omens>0,310)
  },
  beginTrial(i,retry=false){
-  if(i!==0||this.practice||!this.lore[0])return false;
+  if(!Number.isInteger(i)||!Number.isFinite(gates[i])||this.practice||!this.lore[i])return false;
   const p=this.p;
   this.trial={i,name:names[i],phase:retry?'ready':'trail',time:0,clock:0,steps:0,focus:0,
    round:0,score:0,mistakes:0,success:false,result:'',call:0,runner:gates[i]};
@@ -201,10 +198,10 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
   const t=this.trial;
   if(t.result)return ui.use+(t.result==='won'?'  ·  Bow and return to Maru':'  ·  Try the trial again');
   if(t.phase==='trail')return (!this.p.lit?ui.lamp+'  ·  Relight the lamp.  ':'')+
-    'Keep up with Jhyalincha. Reach each blue ribbon.   '+t.steps+' / 3';
+    'Reach each marker.   '+t.steps+' / 3';
   if(t.phase==='ready')return 'Answer four of six calls. Watch the shrinking ring.';
-  if(t.secret&&!t.success)return 'Silent mask   ·   Parry when the rings meet.';
-  if(t.success)return 'Lakhey acknowledges you.';
+  if(t.secret&&!t.success)return 'Parry when the rings meet.';
+  if(t.success)return 'The guardian acknowledges you.';
   if(t.action==='parry')return ui.sword+'  ·  Parry as the rings meet.';
   if(t.action==='jump')return 'Jump above the pulse as the rings meet.';
   return 'Carry the lit lamp into the blue circle.   '+(t.beacon>this.p.x?'→':'←')

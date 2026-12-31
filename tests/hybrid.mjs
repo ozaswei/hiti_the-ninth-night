@@ -73,19 +73,31 @@ const dry=new Maru();dry.p.x=155;dry.street.skyChoice=4;run(dry,430);
 assert(dry.p.fabric.wet<.17&&town.p.fabric.wet>.92);
 
 town.enter(true);run(town,89);assert(town.boss.hands.every(h=>h.fabric.links.length===7));
-town.enter(false);town.lore[0]=true;town.beginTrial(0);run(town,119);
+town.enter(false);town.lore[0]=true;
+assert.equal(town.beginTrial(0),false);
+Maru.festival.gates.push(414); // test-only route
+Maru.festival.route.push([675,1000,1340]);
+town.beginTrial(0);run(town,119);
+Maru.festival.gates.pop();Maru.festival.route.pop();
 assert(town.trial.fabric.links.length===8);
 town.clears=[0,1,2,3,4,5,6];
 for(let i=1;i<=10;i++){
  town.startMemory(i);run(town,95);
  assert(town.arena.fabric.links.every(l=>Number.isFinite(l.angle)&&Number.isFinite(l.z)));
 }
-let save={clears:[0,1,12],lore:[true,true],gear:[0,3],coins:6};
+let save={clears:[0,1,11,12],lore:[true,true],gear:[0,2,3],coins:6};
 globalThis.localStorage={getItem:()=>JSON.stringify(save),setItem:(_,v)=>save=JSON.parse(v)};
 const migrated=new Maru();
 assert.deepEqual(migrated.clears,[0,1]);assert.deepEqual(migrated.gear,[0]);
 assert.deepEqual(migrated.blessed,[false]);assert.equal(migrated.beginTrial(1),false);
-migrated.saveChapter();assert.deepEqual(save.archive,{medal:true,wick:true,story:true});
-assert(!/Pulu Kisi|Airawat|Parijat/i.test(JSON.stringify([Maru.book,Maru.stock,Maru.festival,migrated.journal()])));
+assert(!migrated.lore[0]);assert.equal(migrated.beginTrial(0),false);assert.equal(migrated.coins,6);
+migrated.saveChapter();
+const archive={medal:true,wick:true,story:true,mask:{medal:true,bell:true,story:true}};
+assert.deepEqual(save.archive,archive);
+assert(!/Lakhey|Jhyalincha|Mask bell|Pulu Kisi|Airawat|Parijat/i.test(JSON.stringify([Maru.book,Maru.stock,Maru.festival,migrated.journal()])));
+save={clears:[1,11],lore:[true],gear:[2],coins:6,archive:{medal:true,wick:true,story:true}};
+const previous=new Maru();previous.lore[0]=true;previous.saveChapter();
+const again=new Maru();assert(again.lore[0]);assert.deepEqual(again.archive,archive);
+assert.deepEqual(again.clears,[1]);assert.deepEqual(again.gear,[]);assert(!again.blessed[0]);
 const copy=JSON.stringify(save);migrated.resetYard();migrated.recordWin(5);migrated.saveChapter();assert.equal(JSON.stringify(save),copy);
-console.log('Residents, workshop, every memory and Lakhey dynamics, retired save data and practice isolation passed');
+console.log('Residents, workshop, every memory and trial cloth, retired save data and practice isolation passed');

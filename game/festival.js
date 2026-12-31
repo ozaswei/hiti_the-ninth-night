@@ -49,13 +49,14 @@ function makeFestival(kit,town,body,uiKit){
    for(let j=0;j<16;j++)mark(x+43*cos(j*.393+g.time),y-26+62*sin(j*.393+g.time),2,blue);
    figure(6,x,y+7,87,1);
    c.restore();
-   if(abs(p.x-x)<175&&p.y>766)tag('Blue ribbons  ·  Dusk',x,638,blue)
+   if(abs(p.x-x)<175&&p.y>766)tag('Marker  ·  Dusk',x,638,blue)
   }
  }
  const rects=[[8,9,404,410],[427,11,384,407],[833,0,396,420],
   [9,473,375,351],[396,474,437,347],[836,414,382,382],
   [34,848,328,406],[437,849,348,405],[852,849,380,405]];
  function figure(i,x,y,h,face,tilt=0){
+  if(!art.guardians)return;
   const [sx,sy,sw,sh]=rects[i],w=h*sw/sh;
   c.save();c.translate(x,y);c.rotate(tilt);c.scale(face,1);
   c.drawImage(art.guardians,sx,sy,sw,sh,-w/2,-h,w,h);c.restore()
@@ -137,7 +138,7 @@ function makeFestival(kit,town,body,uiKit){
   if(!t)return;
   const hue=gold;
   panel(396,23,650,125,'#081526f2',hue);
-  label('MAJIPA    /    MEMORY OF THE DANCE',721,49,15,hue);
+  label('MEMORY OF THE DANCE',721,49,15,hue);
   label(t.name,720,86,33,pale,true,true);
   const target=4;
   if(t.phase==='trail')label('Follow the lamp trail    ·    '+Math.ceil(22-t.time)+' s',720,124,19,pale);

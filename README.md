@@ -41,7 +41,7 @@ The basic jump, ground dash, wall slide, kick, short wall run, ledge climb, lamp
 | Rani Pokhari · Drowned Reflection | Perfect dodge and counter after a dodge or parry |
 | Bhimsensthan · Empty Load | Faster lamp reveal |
 
-Existing saves use recorded victories to grant techniques. The retired trial, clue and shop item stay archived separately from active progression.
+Existing saves use recorded victories to grant techniques. Retired trials, clues and shop items stay archived separately from active progression.
 
 ### Controls
 
@@ -70,7 +70,7 @@ The five diamonds below the oil gauge track embers. Gain them by rebounding, par
 
 ### Chapter memories
 
-The ten mini-bosses and three phases of Kichkandi are playable as short encounters. The workshop is in Maru. The others use the square as a shared stage while their districts are in development. Complete the first seven to unlock Kichkandi. The last three mini-bosses and the Lakhey trial are optional. All seven movement and combat rewards are on the main route.
+The ten mini-bosses and three phases of Kichkandi are playable as short encounters. The workshop is in Maru. The others use the square as a shared stage while their districts are in development. Complete the first seven to unlock Kichkandi. The last three mini-bosses are optional. All seven movement and combat rewards are on the main route.
 
 | Memory | Technique to watch | Response |
 | --- | --- | --- |
@@ -85,17 +85,16 @@ The ten mini-bosses and three phases of Kichkandi are playable as short encounte
 | Backward Customer | Attacks that remember a previous position | Illuminate the prints in reverse. |
 | Boy Without a Drum | A delayed rush | Stand still inside each drum circle between charges. |
 | Kichkandi | The steady thread | Cut two false wicks, use the rope to save three neighbours, cut the two red threads, lower the lamp and blade, then interact. |
-| Lakhey | Silent mask | Use the visual rings when the audible cue vanishes. |
 
-Return after a win to see the welcoming crowd. Each first clear earns four copper, or eight for the finale and Lakhey. Every two different victories reduce prices by one, up to three. Lakhey’s blessing gives an additional discount at the coppersmith and reveals a heart-restoring parry bell. Purchases equip automatically. The shops are accessible in the pause menu and at the two shop signs after a win.
+Return after a win to see the welcoming crowd. Each first clear earns four copper, or eight for the finale. Every two different victories reduce prices by one, up to three. Purchases equip automatically. The shops are accessible in the pause menu and at the two shop signs after a win.
 
-Victories, clues, blessings, copper, purchases and keyboard bindings persist in browser storage when available. Opening a different copy or using private browsing can start a separate save. The clock, wicks, positions and daily routines reset on reload.
+Victories, clues, copper, purchases and keyboard bindings persist in browser storage when available. Opening a different copy or using private browsing can start a separate save. The clock, wicks, positions and daily routines reset on reload.
 
 ### Nayan and the rope
 
 Maru uses a side-on 2.5D presentation. The carved buildings sit behind perspective-projected timbers, roof courses, paving stones and lanterns. The player stays on one movement plane. Nayan’s joint sockets turn in depth, his elbows and knees use a two-bone solve and the drawn blade shares its projected segment with hit detection. A high-resolution transparent character pass keeps the painted face and clothing legible. The output canvas follows the physical display resolution up to 3840 × 2160.
 
-Nayan can wear Workshop, Festival or Indigo colours. Copper fittings change with purchases, his breathing follows exertion and his shoes collect mud on wet streets. Chains of damped links carry wind, momentum and nearby gusts along his sash, residents’ clothing, Lakhey’s costume and the cords, roots, fins and cloth attached to each memory. Soaked strips hang heavier and gradually dry. Clothing, ground and lantern light respond to the time of day.
+Nayan can wear Workshop, Festival or Indigo colours. Copper fittings change with purchases, his breathing follows exertion and his shoes collect mud on wet streets. Chains of damped links carry wind, momentum and nearby gusts along his sash, residents’ clothing and the cords, roots, fins and cloth attached to each memory. Soaked strips hang heavier and gradually dry. Clothing, ground and lantern light respond to the time of day.
 
 To cross the three street rings, jump near the first ring. Once Nayan rises 65 units above takeoff, hold D and the right mouse button or G. Casting from a standing position has no effect. The falling bowl in the workshop has its own catch input. As Nayan passes the bottom of the swing and starts to rise, tap Space. Keep both direction and rope held to reach for the next lit ring. Repeat on the second swing. Reverse direction with A if you want to catch the previous ring again. Release the rope to coast, or tap it for a quick pull. W and S adjust rope length. After Itum Bahal, Shift launches a faster exit.
 
@@ -121,11 +120,9 @@ Stay still for a moment to watch a neighbourhood incident. Look for spilled wate
 - Hold toward the edge of a balcony while falling to pull up. Hold into either outside wall to slide, then jump to kick off. Both foreground buildings have walkable roof slopes. Distant buildings are scenery.
 - Turn on the lamp and wait for the lotus footholds to open. Nearest details emerge first and fade after the lamp goes out.
 
-### Stories and trials
+### Aju’s story
 
-Look for the gold diamond and speak to Aju near the workshop. Press E, B or the touch prompt to read each page. The pause menu keeps the clues. At the right location, interact to wait for the required time, raise the lamp and let the sign appear. Interact again to enter the vision. A failed trial can be retried, and the pause menu lets you leave. The trial leaves everyone unharmed.
-
-See [Maru stories and the festival trial](docs/Maru-stories.md) for the route, reward, creative choices and cultural sources.
+Look for the gold diamond and speak to Aju near the workshop. Press E, B or the touch prompt to read each page of *Two knocks*. The journal keeps Aju’s hint about the Hollow Hands. Both festival trials are on hold. Earlier festival progress is saved separately.
 
 ### The Hollow Hands
 

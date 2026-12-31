@@ -1,6 +1,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const text=fs.readFileSync('dist/HITI-Maru.html','utf8');
-const files=['maru.webp','workshop.png','attire.webp','hands.png','guardians.png','echoes.png','cast.webp','fauna.webp','valley.webp'];
+assert(!/Lakhey|Jhyalincha|Mask bell|Blue ribbons/i.test(text),'No retired story or reward should ship');
+const files=['maru.webp','workshop.png','attire.webp','hands.png','echoes.png','cast.webp','fauna.webp','valley.webp'];
 const assets=[...text.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
 assert.equal(assets.length,files.length);
 assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]))));
@@ -78,7 +79,8 @@ setImmediate(()=>{
  frame(8);assert.equal(g.arena.id,4);
  hold('KeyQ',120);assert(g.p.lit);
  hold('Escape',1);ids.exit.onclick();frame(2);
- hold('KeyI',1);assert(ids.list.innerHTML.includes('Secret stock'));
+ hold('KeyI',1);assert(ids.list.innerHTML.includes('Deep reservoir'));
+ assert(ids.list.innerHTML.includes('Marigold cord')&&!ids.list.innerHTML.includes('Secret stock'));
  ids.bindings.onclick();ids.list.onclick({target:{closest:()=>({dataset:{bind:'sword'}})}});
  key('KeyZ');ids.primary.onclick();hold('KeyZ',8);assert(g.p.attack);
  frame(40);hold('KeyQ',220);assert.equal(g.lights[8],0);assert(g.trail.some(v=>v>.5));

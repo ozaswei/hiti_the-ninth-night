@@ -75,8 +75,10 @@ for(let n=0;n<920;n++){
  cheer||=!!town.street.speech
 }
 assert(clap&&children&&cheer);
-town.recordWin(11);assert(town.buy(2));assert(!town.buy(2));assert(!town.buy(3));
-const restored=new Maru();assert(restored.blessed[0]&&restored.gear.includes(2)&&restored.maxHP===6);
+const before=town.coins;
+town.recordWin(11);assert(!town.buy(2));assert(!town.buy(3));assert.equal(town.coins,before);
+const restored=new Maru();assert(!restored.blessed[0]&&!restored.gear.includes(2)&&restored.maxHP===6);
+assert.equal(restored.price(1),Maru.stock[1][2]-1);
 console.log('Victory recognition, awards, discounts, locked stock and persistence passed');
 const tech=new Maru();tech.recordWin(4);
 step(tech,320);assert(tech.p.idleWeight>0);

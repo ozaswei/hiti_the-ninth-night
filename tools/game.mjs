@@ -1,7 +1,7 @@
 import {readFileSync as read,writeFileSync,mkdirSync} from 'node:fs';
 const base=new URL('../game/',import.meta.url);
 const source=f=>read(new URL(f,base),'utf8');
-const files=['maru','workshop','attire','hands','guardians','echoes','cast','fauna','valley'];
+const files=['maru','workshop','attire','hands','echoes','cast','fauna','valley'];
 const sprites=Object.fromEntries(files.map(k=>{
  const ext=['maru','cast','fauna','attire','valley'].includes(k)?'webp':'png';
  return [k,'data:image/'+ext+';base64,'+read(new URL('art/'+k+'.'+ext,base)).toString('base64')];

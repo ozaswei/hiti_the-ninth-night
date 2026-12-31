@@ -102,7 +102,7 @@ function menu(){
  el('journal').hidden=!show||!!tab;
  el('journal').textContent=game.journal()+(game.volatile?'  ·  Progress lasts for this session.':'');
  if(tab==='memories'){
-  el('hint').textContent='Seven core memories open the last crossing. The other three and the festival trial are optional. Each core victory teaches a technique.';
+  el('hint').textContent='Seven core memories open the last crossing. The other three memories are optional. Each core victory teaches a technique.';
   const core=game.clears.filter(x=>x<7).length;
   el('list').innerHTML=Maru.book.slice(0,11).map(([name,place],i)=>
    '<button data-fight="'+i+'" '+(i===10&&core<7?'disabled':'')+'><span>'+place+(i>=7&&i<10?' · Optional':'')+'</span>'+name+(game.clears.includes(i)?'  ✓':i===10&&core<7?'  '+core+'/7':'')+(Maru.lessons[i]?'<small>'+Maru.lessons[i][0]+'</small>':'')+'</button>').join('')+'<p>'+game.journal()+'</p>'
@@ -111,7 +111,7 @@ function menu(){
   el('hint').textContent=game.coins+' copper  ·  '+game.clears.length+' victories. Each first win earns copper. Prices fall as word spreads.';
   el('list').innerHTML=Maru.stock.map(([seller,name,price,tip,gate],i)=>{
    const owned=game.gear.includes(i),cost=game.price(i),hidden=gate&&!game.clears.includes(gate);
-   return '<button data-buy="'+i+'" '+(hidden||owned||cost>game.coins?'disabled':'')+'><span>'+seller+'</span>'+(hidden?'Secret stock · Earn a festival blessing':name+' · '+(owned?'Owned':(cost<price?'<s>'+price+'</s> ':'')+cost+' copper')+'<small>'+tip+'</small>')+'</button>'
+   return '<button data-buy="'+i+'" '+(hidden||owned||cost>game.coins?'disabled':'')+'><span>'+seller+'</span>'+(hidden?'Secret stock · Victory required':name+' · '+(owned?'Owned':(cost<price?'<s>'+price+'</s> ':'')+cost+' copper')+'<small>'+tip+'</small>')+'</button>'
   }).join('')+'<p>'+changeNote+'</p>'
  }
  if(tab==='bindings'){
@@ -314,7 +314,7 @@ function update(now){
   if(ui.touch){
    ui.use=game.interaction?.label||'Talk';
    const b=buttons.find(b=>b.dataset.key==='use');
-   b.textContent=ui.use.startsWith('Wait')?'Wait':ui.use==='Light lamp'?'Light':ui.use==='Call boy'?'Call':ui.use==='Apologise'?'Sorry':ui.use;b.style.visibility=game.interaction?'visible':'hidden';
+   b.textContent=ui.use.startsWith('Wait')?'Wait':ui.use==='Light lamp'?'Light':ui.use==='Apologise'?'Sorry':ui.use;b.style.visibility=game.interaction?'visible':'hidden';
    buttons.find(b=>b.dataset.key==='lamp').classList.toggle('lit',game.p.lit)
   }
   if(game.has(0)&&!ui.touch)ui.help=ui.help.replace('Jump ','Jump ×2 ');
@@ -338,7 +338,7 @@ function fitDisplay(){
 }
 async function boot(){
  const art={};
- await Promise.all(['maru','workshop','attire','hands','guardians','echoes','cast','fauna','valley'].map(async name=>{
+ await Promise.all(['maru','workshop','attire','hands','echoes','cast','fauna','valley'].map(async name=>{
   const image=new Image();image.src='art/'+name+(['maru','cast','fauna','attire','valley'].includes(name)?'.webp':'.png');await image.decode();art[name]=image
  }));
  fitDisplay();

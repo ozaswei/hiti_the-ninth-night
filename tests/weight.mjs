@@ -60,9 +60,11 @@ for(let index=0;index<12;index++){
 assert.equal(patterns.size,12);
 const hands=new Maru();hands.enter(true);frames(hands,526);
 assert(hands.impulses.some(i=>i.kind==='slam'));
+Maru.festival.gates.push(414); // test-only route
 const trial=new Maru();trial.lore[0]=true;trial.beginTrial(0,true);frames(trial,533);
+Maru.festival.gates.pop();
 assert(trial.trial.dancer.x<570&&trial.impulses.some(i=>i.kind==='slam'));
-console.log('Ten mini-bosses, three finale phases and the Lakhey trial passed');
+console.log('Ten mini-bosses, three finale phases and a test-only trial passed');
 
 // Capture the final canvas transforms. Simulation positions alone cannot
 // detect a wrist detaching, a rotating elbow or a planted boot sliding.

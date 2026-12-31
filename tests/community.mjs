@@ -51,6 +51,24 @@ const bystander=new Maru();bystander.street.timeChoice=3;step(bystander,400);
 const lit=bystander.street.people[8];lit.x=912;lit.y=884;bystander.p.x=870;bystander.p.face=1;
 step(bystander,23,{sword:true});assert(bystander.street.events.some(e=>e.kind==='lantern'&&e.player));
 console.log('Independent events, families, children, workshop time, lamp outcomes and relighting passed');
+const workshop=new Maru();
+assert.equal(Maru.festival.gates.length,0);
+walk(workshop,651);use(workshop);
+assert.equal(workshop.story.lines[1],'Two knocks');
+for(let page=0;page<4;page++)use(workshop);
+assert.match(workshop.journal(),/two knocks/);
+walk(workshop,414);workshop.street.waitFor(2);
+step(workshop,445,{lamp:true});
+assert(!['begin','wait','reveal'].includes(workshop.interaction?.kind));
+assert.equal(workshop.beginTrial(0),false);
+assert(!workshop.trial&&workshop.seals[0]===0);
+console.log('Aju leads to the workshop. No hidden encounter at dusk.');
+
+// Exercise the dormant trial mechanics only against a test route.
+Maru.festival.gates.push(414);
+Maru.festival.route.push([675,1000,1340]);
+Maru.festival.names.push('Test trial');
+Maru.book.push(['Test trial','Test','Test','Test']);
 for(const i of [0]){
  const g=new Maru();
  assert(!g.lore[i]&&!g.trial);
