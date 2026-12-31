@@ -18,12 +18,18 @@
   <div class="pad">
    <button data-key="left" aria-label="Walk left">◀</button>
    <button data-key="right" aria-label="Walk right">▶</button>
+   <button data-key="up">↑</button>
    <button data-key="down" aria-label="Down">↓</button>
   </div>
   <div class="actions">
    <button data-key="use">Talk</button>
    <button data-key="lamp">Lamp</button>
    <button data-key="rope">Rope</button>
+   <button data-key="dash">Dash</button>
+   <button data-key="heal">Heal</button>
+   <button data-key="special">Flare</button>
+   <button data-key="ultimate">Burst</button>
+   <button data-key="parry">Parry</button>
    <button data-key="sword">Sword</button>
    <button data-key="jump">Jump</button>
   </div>
@@ -35,6 +41,8 @@
   <h2 id="title">Lighting Maru…</h2>
   <p id="hint">Preparing the square and the copper workshop.</p>
   <div id="options" hidden>
+   <div class="row" id="tabs"><button id="memories">Encounters</button><button id="market">Shops</button><button id="bindings">Controls</button></div>
+   <div id="list" hidden></div>
    <p id="journal"></p>
    <div id="keys"></div>
    <div id="cycle">
@@ -50,6 +58,7 @@
 <script src="life.js"></script>
 <script src="community.js"></script>
 <script src="tales.js"></script>
+<script src="chapter.js"></script>
 <script src="rig.js"></script>
 <script src="square.js"></script>
 <script src="festival.js"></script>

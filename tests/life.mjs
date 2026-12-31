@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 
 const env={window:{}};
-for(const file of ['world','life','community','tales']){
+for(const file of ['world','life','community','tales','chapter']){
  const src=readFileSync(new URL('../game/'+file+'.js',import.meta.url),'utf8');
  runInNewContext(src,env)
 }

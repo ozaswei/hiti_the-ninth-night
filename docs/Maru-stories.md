@@ -12,7 +12,7 @@ Aju recalls being afraid as a child. His first clue is the sound of the guardian
 
 ## A flower for his mother
 
-Tara’s story leads to a white parijat west of her flower cart. At night, illuminate the flower and follow the three blossoms to a torchbearer. Two performers enter the frame. As the procession turns, move between the flower circles and keep the lamp lit long enough to guide the carriers. Three successful signals earn Airawat’s Step. Tap jump a second time while airborne to dash once before landing.
+Tara’s story leads to a white parijat west of her flower cart. At night, illuminate the flower and follow the three blossoms to a torchbearer. Two performers enter the frame. As the procession turns, move between the flower circles and keep the lamp lit long enough to guide the carriers. Three successful signals earn Airawat’s Step. Airawat’s Step gives Nayan a second air dash. Jumping twice and using the first air dash are available from the opening scene.
 
 - [Nepali Times, The legend behind the myth of Indra Jatra](https://nepalitimes.com/the-legend-behind-the-myth-of-indra-jatra) recounts the story of Indra taking parijat for his mother, his capture and the elephant’s search.
 - [Sambid Bilas Pant, ECS Nepal, Pulu Kisi](https://www.ecs.com.np/cover-story/pulu-kisi-the-search-for-the-missing-god) describes the two performers, torch and musicians. [Republica’s account](https://www.myrepublica.nagariknetwork.com/news/pulu-kishi-lord-indras-vehicle-on-earth) describes the front and rear positions. This informed the front-led turn, delay between the pairs of legs and rocking frame.

@@ -23,11 +23,26 @@ function sound(key){
  }
 }
 const labels={
- kb:{sword:'J',lamp:'K',rope:'L',use:'E',help:'A D   Move      Shift   Walk      Space   Jump      J   Sword      K   Lamp      L   Rope      E   Use      Esc   Menu'},
+ kb:{sword:'LMB',lamp:'Q',rope:'RMB',use:'E',help:'A D   Move     Space   Jump ×2     Shift   Dash     LMB   Sword     F   Parry     Q   Lamp     RMB   Rope     E   Use     Esc   Encounters'},
  pad:{sword:'X',lamp:'Y',rope:'RB',use:'B',help:'Stick / D-pad    Move      A    Jump      X    Sword      Y    Lamp      RB    Rope      B    Use      Start    Menu'},
  touch:{sword:'Sword',lamp:'Lamp',rope:'Rope',use:'Enter',touch:true}
 };
-const mapping={ShiftLeft:'walk',ShiftRight:'walk',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',ArrowDown:'down',KeyS:'down',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyJ:'sword',KeyK:'lamp',KeyL:'rope',KeyE:'use'};
+const fixed={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',ControlRight:'walk',ShiftRight:'dash'};
+const defaults={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',jump:'Space',walk:'ControlLeft',dash:'ShiftLeft',sword:'KeyV',parry:'KeyF',lamp:'KeyQ',rope:'KeyG',use:'KeyE',special:'KeyR',heal:'KeyC',ultimate:'KeyX'};
+const bindings={...defaults};
+const display=code=>code.replace(/^Key/,'').replace('Left','').replace('Control','Ctrl');
+let tab='',rebind='',changeNote='',tool=0;
+const tools=['special','heal','ultimate'];
+try{
+ const saved=JSON.parse(localStorage.getItem('hiti.controls'));
+ if(saved&&Object.keys(defaults).every(x=>typeof saved[x]==='string'&&/^[a-z0-9]+$/i.test(saved[x])))Object.assign(bindings,saved)
+}catch{}
+function sync(){
+ const k=labels.kb;
+ k.lamp=display(bindings.lamp);k.use=display(bindings.use);
+ k.help=display(bindings.left)+' '+display(bindings.right)+'  Move     '+display(bindings.jump)+'  Jump ×2     '+display(bindings.dash)+'  Dash     LMB  Sword     '+display(bindings.parry)+'  Parry     '+k.lamp+'  Lamp     RMB  Rope     '+k.use+'  Use     Esc  Encounters'
+}
+sync();
 const touch=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const held=new Map(),buttons=[...document.querySelectorAll('[data-key]')];
 let down={},lastMode='play',oldPad={},last=0,lag=0;
@@ -36,7 +51,7 @@ function change(type){
  usingPad=type==='pad';document.body.classList.toggle('touch',type==='touch')
 }
 change(touch?'touch':'kb');
-function clear(){held.clear();down={};buttons.forEach(b=>b.classList.remove('active'))}
+function clear(){held.clear();down={};if(game)game.aim=null;buttons.forEach(b=>b.classList.remove('active'))}
 function press(id,action){
  if(!game||paused||game.mode!=='play'||!action)return;
  if(!held.has(id))down[action]=true;held.set(id,action);
@@ -44,40 +59,73 @@ function press(id,action){
 }
 function menu(){
  if(!game)return;
- const state=game.mode,won=state==='won',lost=state==='lost',boss=game.shop;
+ const state=game.mode,won=state==='won',lost=state==='lost',boss=game.shop,a=game.arena;
  clear();el('veil').hidden=state==='play'&&!paused;
- if(el('veil').hidden){el('primary').blur();return}
+ if(el('veil').hidden){el('primary').blur();tab=rebind=changeNote='';return}
  el('options').hidden=false;
- el('title').textContent=won?'The bowl is safe':lost?'The wick went out':'Paused';
- el('hint').textContent=won?'The last copper bowl settles into Nayan’s loop. The workshop falls quiet. The Hollow Hands are free.':lost?'Step clear of the red ring. When the hand lands, light the lamp and slash the knot twice. Jump over the ripples.':boss?'Dodge the slam or strike just before it lands to parry. Light the lamp and attack close to the grounded hand. Cut six threads, then hold the rope to save the bowl.':'Head left to the copper workshop and enter at the sign. Let the lamp shine to reveal footholds. Hold toward an edge to climb up, or jump off the side walls. Collect all three wicks for an extra heart.';
+ el('title').textContent=won?(a?'Memory restored':'The bowl is safe'):lost?'The wick went out':
+  ({memories:'Kathmandu',market:'Maru shops',bindings:'Controls'})[tab]||'Paused';
+ const ui=labels[current()];
+ const kb=current()==='kb';
+ const controls=kb?Object.keys(bindings).map(x=>[x,display(bindings[x])+(x==='sword'?' / LMB':x==='rope'?' / RMB':'')]):
+  ['Move','Jump twice','Sword','Lamp','Rope','Use','Dash','Parry'].map((x,i)=>[x,(ui.touch?['◀ ▶','Jump','Sword','Lamp','Rope','Talk','Dash','Parry']:['Stick','A','X','Y','RB','B','RT','LB'])[i]]);
+ el('keys').innerHTML=controls.map(([x,y])=>'<div>'+x+'<kbd>'+y+'</kbd></div>').join('');
+ const hint=won?Maru.book[game.latest][3]+'  ·  Return to the square to meet the neighbours.':
+  a?a.hint||Maru.book[a.id][0]:game.trial?game.trialHint(ui):boss?'Parry the slam or dodge. Light the lamp and cut the exposed knot twice. Hold rope to catch the last bowl.':
+  'Go left to the workshop or try a memory. Hold down and attack in the air to rebound off the bronze bell in the square.';
+ el('hint').textContent=hint;
  el('primary').textContent=won?'Return to Maru':lost?'Retry fight':'Resume';
- el('exit').textContent=won?'Rematch':boss?'Leave workshop':'Reset position';
- const keys=current()==='pad'?['Stick','A','X','Y','RB','B','↓ + A','Start']:current()==='touch'?['◀ ▶','Jump','Sword','Lamp','Rope','Enter / Talk','↓ + Jump','Ⅱ']:['A D / ← →','Space / W','J','K','L','E','↓ + Space','Esc / P'];
- el('keys').innerHTML=['Move','Jump','Sword / parry','Toggle lamp','Hold rope','Interact','Drop through','Pause'].map((v,i)=>'<div>'+v+'<kbd>'+keys[i]+'</kbd></div>').join('');
- if(!won&&!lost){
-  const [hit,low]=current()==='touch'?['Sword','↓']:current()==='pad'?['X','↓']:['J','S'];
-  el('keys').innerHTML+='<div>Three cuts<kbd>Hold '+hit+'</kbd></div><div>Rise / dive<kbd>'+low+' + '+hit+'</kbd></div>';
-  el('hint').textContent+=' Hold '+low+' + '+hit+' on the ground until the sparks brighten, then release for a charged cut.';
+ el('exit').textContent=won?'Rematch':a||boss||game.trial?'Leave encounter':'Reset position';
+ const show=paused&&!game.story&&!game.trial&&!boss&&!a;
+ el('tabs').hidden=!show;
+ el('list').hidden=!tab;el('list').innerHTML='';
+ el('keys').hidden=won||lost||!!tab;
+ el('cycle').hidden=!show||!!tab;
+ el('journal').hidden=!show||!!tab;
+ el('journal').textContent=game.journal()+(game.volatile?'  ·  Progress lasts for this session.':'');
+ if(tab==='memories'){
+  el('hint').textContent='Seven core memories open the last crossing. The other three and both festival trials are optional.';
+  const core=game.clears.filter(x=>x<7).length;
+  el('list').innerHTML=Maru.book.slice(0,11).map(([name,place],i)=>
+   '<button data-fight="'+i+'" '+(i===10&&core<7?'disabled':'')+'><span>'+place+(i>=7&&i<10?' · Optional':'')+'</span>'+name+(game.clears.includes(i)?'  ✓':i===10&&core<7?'  '+core+'/7':'')+'</button>').join('')+'<p>'+game.journal()+'</p>'
  }
- el('keys').hidden=won;
- el('cycle').hidden=boss;
- el('journal').hidden=boss;
- el('journal').textContent=game.journal();
- if(game.trial){el('cycle').hidden=true;el('hint').textContent=game.trialHint(labels[current()]);el('exit').textContent='Leave trial'}
+ if(tab==='market'){
+  el('hint').textContent=game.coins+' copper  ·  '+game.clears.length+' victories. Each first win earns copper. Prices fall as word spreads.';
+  el('list').innerHTML=Maru.stock.map(([seller,name,price,tip,gate],i)=>{
+   const owned=game.gear.includes(i),cost=game.price(i),hidden=gate&&!game.clears.includes(gate);
+   return '<button data-buy="'+i+'" '+(hidden||owned||cost>game.coins?'disabled':'')+'><span>'+seller+'</span>'+(hidden?'Secret stock · Earn a festival blessing':name+' · '+(owned?'Owned':(cost<price?'<s>'+price+'</s> ':'')+cost+' copper')+'<small>'+tip+'</small>')+'</button>'
+  }).join('')+'<p>'+changeNote+'</p>'
+ }
+ if(tab==='bindings'){
+  el('hint').textContent=rebind?'Press a new key for '+rebind+'. Escape cancels.':'Choose a keyboard binding to change it. Mouse buttons always attack and cast.';
+  el('list').innerHTML=Object.keys(bindings).map(x=>'<button data-bind="'+x+'">'+x+'<kbd>'+display(bindings[x])+'</kbd></button>').join('')+
+   '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Aim with the mouse or steer toward an anchor. Hold rope to swing, up or down to adjust length. Release to coast, jump to leap or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
+ }
  el('hour').selectedIndex=game.street.fast&&game.street.timeChoice<0?5:game.street.timeChoice+1;
  el('sky').selectedIndex=game.street.skyChoice+1;
  el('mute').textContent=quiet?'Sound off':'Sound on';el('motion').textContent=shake?'Shake on':'Shake off';
  el('full').hidden=!document.fullscreenEnabled;
 }
+for(const id of ['memories','market','bindings'])el(id).onclick=()=>{tab=tab===id?'':id;changeNote=rebind='';menu()};
+el('list').onclick=e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const {fight,buy,bind}=b.dataset;
+ if(fight!==undefined){
+  game.startMemory(+fight);paused=false;lastMode='play';el('place').style.opacity=0
+ }else if(buy!==undefined&&game.buy(+buy))changeNote=Maru.stock[buy][1]+' equipped.';
+ else if(bind)rebind=bind;
+ menu()
+};
 function pause(){if(!game||game.mode!=='play')return;paused=!paused;menu()}
 function primary(){
  unlock();if(!game)return;
- if(game.mode!=='play')game.enter(game.mode==='lost');
+ if(game.mode==='lost'&&game.arena)game.startMemory(game.arena.id);
+ else if(game.mode!=='play')game.enter(game.mode==='lost');
  paused=false;lastMode=game.mode;menu()
 }
 function exit(){
  if(!game)return;
- game.intro=false;game.enter(game.mode==='won');paused=false;lastMode='play';menu()
+ game.intro=false;if(game.mode==='won'&&game.arena)game.startMemory(game.arena.id);else game.enter(game.mode==='won');paused=false;lastMode='play';menu()
 }
 async function fullscreen(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
@@ -93,16 +141,33 @@ el('mute').onclick=()=>{quiet=!quiet;unlock();sound('lit');menu()};
 el('motion').onclick=()=>{shake=!shake;menu()};
 document.addEventListener('fullscreenchange',()=>el('full').textContent=document.fullscreenElement?'Window':'Fullscreen');
 window.addEventListener('keydown',e=>{
- if(!game||e.ctrlKey||e.altKey||e.metaKey)return;
- const k=e.code,action=mapping[k];
+ if(!game||e.altKey||e.metaKey||e.ctrlKey&&!e.code.startsWith('Control')&&!held.has('ControlLeft')&&!held.has('ControlRight'))return;
+ const k=e.code;
+ if(rebind){
+  e.preventDefault();
+  if(k!=='Escape'){
+   if(!/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|ControlLeft)$/.test(k)||k==='KeyP')return;
+   const old=Object.keys(bindings).find(x=>bindings[x]===k);
+   if(old)bindings[old]=bindings[rebind];bindings[rebind]=k;sync();
+   try{localStorage.setItem('hiti.controls',JSON.stringify(bindings))}catch{}
+  }
+  rebind='';menu();return
+ }
+ const action=fixed[k]||Object.keys(bindings).find(x=>bindings[x]===k);
+ if(paused&&k==='Tab')return;
  if(e.target.tagName==='SELECT'&&paused&&k!=='Escape')return;
- if(!action&&!['Escape','KeyP','KeyR','Enter','KeyF','KeyM'].includes(k))return;
+ if(!action&&!['Escape','KeyP','Enter','Tab','KeyI','KeyM'].includes(k))return;
  if(e.target.tagName==='BUTTON'&&(k==='Space'||k==='Enter')&&!el('veil').hidden)return;
  e.preventDefault();if(e.repeat)return;change('kb');unlock();
- if(k==='KeyF'){fullscreen();return}
- if(k==='KeyM'){quiet=!quiet;game.say(quiet?'Sound off':'Sound on',1);if(paused)menu();return}
  if(k==='Escape'||k==='KeyP'){pause();return}
- if((k==='Enter'||k==='KeyR')&&(paused||game.mode!=='play')){primary();return}
+ if(!action&&['Tab','KeyI','KeyM'].includes(k)){
+  if(!paused&&!game.shop&&!game.arena&&!game.trial&&!game.story){
+   tab=k==='Tab'?'memories':k==='KeyI'?'market':'';pause()
+  }
+  return
+ }
+ if(k==='Enter'&&(paused||game.mode!=='play')){primary();return}
+ if(action==="rope")game.aim=null;
  press(k,action)
 });
 window.addEventListener('keyup',e=>held.delete(e.code));
@@ -118,16 +183,43 @@ buttons.forEach(b=>{
  };
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{held.delete('pt'+e.pointerId);b.classList.remove('active')}
 });
+canvas.onwheel=e=>{
+ if(!game||paused||game.mode!=='play')return;
+ e.preventDefault();tool=(tool+Math.sign(e.deltaY)+3)%3;
+ game.say('Middle click   ·   '+['Flare   /   1 ember','Heal   /   2 embers','Burst   /   5 embers'][tool],1.25)
+};
+canvas.onmousedown=e=>{
+ if(!game||paused||game.mode!=='play')return;
+ e.preventDefault();change('kb');unlock();
+ if(e.button===2){
+  const box=canvas.getBoundingClientRect();
+  game.aim={x:game.camX+1440*(e.clientX-box.left)/box.width,y:game.camY+810*(e.clientY-box.top)/box.height}
+ }
+ press('mouse'+e.button,['sword',tools[tool],'rope','dash','parry'][e.button])
+};
+canvas.onpointerdown=e=>{if(e.pointerType==='touch')e.preventDefault()};
+window.addEventListener('mouseup',e=>{held.delete('mouse'+e.button);if(e.button===2&&game)game.aim=null});
+canvas.onpointercancel=()=>clear();
 function controller(){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}
  const on=i=>!!pad?.buttons?.[i]?.pressed;
  const a=pad?.axes[0]||0,next={walk:Math.abs(a)>.34&&Math.abs(a)<.69,left:on(14)||a<-.34,right:on(15)||a>.34,down:on(13)||(pad?.axes[1]||0)>.5,
-  jump:on(0),sword:on(2),lamp:on(3),rope:on(5),use:on(1),start:on(9)};
+  up:on(12)||(pad?.axes[1]||0)<-.5,dash:on(7),parry:on(4),special:on(6),heal:on(10),ultimate:on(11),jump:on(0),sword:on(2),lamp:on(3),rope:on(5),use:on(1),start:on(9)};
  for(const [key,val] of Object.entries(next)){
   if(val&&!oldPad[key]){
    change('pad');unlock();
    if(key==='start')pause();
-   else if(paused||game.mode!=='play'){if(key==='jump')primary();else if(key==='use')exit()}
+   else if(paused||game.mode!=='play'){
+    if(key==='jump'){
+     if(document.activeElement?.tagName==='BUTTON'&&el('veil').contains(document.activeElement))document.activeElement.click();
+     else primary()
+    }else if(key==='use')exit();
+    else if(['left','right','up','down'].includes(key)){
+     const choices=[...el('veil').querySelectorAll('button')].filter(b=>b.offsetWidth&&!b.disabled);
+     const dir=key==='up'||key==='left'?-1:1;
+     choices[(choices.indexOf(document.activeElement)+dir+choices.length)%choices.length]?.focus()
+    }
+   }
    else press('gp'+key,key)
   }
   if(!val)held.delete('gp'+key)
@@ -140,6 +232,7 @@ function update(now){
  const dt=last?Math.min(.085,(now-last)/1000):0;last=now;
  if(!paused&&game.mode==='play'){
   const keys={};for(const k of held.values())keys[k]=true;
+  if(down.use&&game.interaction?.kind==='store'){tab='market';pause();requestAnimationFrame(update);return}
   lag+=dt;
   while(lag>=1/120){
    game.step(1/120,keys,down);down={};lag-=1/120
@@ -159,7 +252,7 @@ function update(now){
 }
 async function boot(){
  const art={};
- await Promise.all(['square','workshop','rig','hands','guardians'].map(async name=>{
+ await Promise.all(['square','workshop','rig','hands','guardians','echoes'].map(async name=>{
   const image=new Image();image.src='art/'+name+'.png';await image.decode();art[name]=image
  }));
  game=new Maru(sound);draw=makePainter(canvas,art);

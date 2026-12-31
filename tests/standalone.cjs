@@ -1,24 +1,25 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const text=fs.readFileSync('dist/HITI-Maru.html','utf8');
-const files=['square','workshop','rig','hands','guardians'];
+const files=['square','workshop','rig','hands','guardians','echoes'];
 const assets=[...text.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
-assert.equal(assets.length,5);
+assert.equal(assets.length,6);
 assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]+'.png'))));
 const grad=()=>({addColorStop(){}});
 const ctx=new Proxy({createLinearGradient:grad,createRadialGradient:grad,measureText:t=>({width:t.length*10})},{get:(o,k)=>o[k]||(()=>{})});
 class Node {
- style={};data={};tagName='DIV';classes=new Set();blur(){}setPointerCapture(){}
+ getBoundingClientRect(){return {left:0,top:0,width:1440,height:810}}style={};data={};tagName='DIV';classes=new Set();blur(){}setPointerCapture(){}
  classList={contains:k=>this.classes.has(k),toggle:(k,v)=>v?this.classes.add(k):this.classes.delete(k),add:k=>this.classes.add(k),remove:k=>this.classes.delete(k)};
  getContext(){return ctx}
 }
 let velocity,raf,stamp=0,handlers={},events={},pad=null;
 const ids=Object.fromEntries([...text.matchAll(/id="(\w+)"/g)].map(m=>[m[1],new Node()]));
 const btn=Object.fromEntries([...text.matchAll(/data-key="(\w+)"/g)].map(m=>[m[1],Object.assign(new Node(),{dataset:{key:m[1]}})]));
-let document={body:new Node(),querySelector:()=>new Node(),getElementById:id=>ids[id],querySelectorAll:()=>Object.values(btn),addEventListener:(k,f)=>events[k]=f};
+const surface=new Node();
+let document={body:new Node(),querySelector:()=>surface,getElementById:id=>ids[id],querySelectorAll:()=>Object.values(btn),addEventListener:(k,f)=>events[k]=f};
 const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(this.src.startsWith('data:image/png;base64,'));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-assert.equal(scripts.length,9);const context=vm.createContext(world);
+assert.equal(scripts.length,10);const context=vm.createContext(world);
 for(const [i,m] of scripts.entries()){
  vm.runInContext(m[1],context);
  if(i===0)world.Maru=class extends world.Maru{constructor(...args){super(...args);velocity=this}};
@@ -28,7 +29,7 @@ const key=(code,up=false)=>handlers[up?'keyup':'keydown']({code,target:document.
 const hold=(k,n)=>{key(k);frame(n);key(k,true)};
 setImmediate(()=>{
  const g=velocity;assert(g&&ids.veil.hidden);frame(1);hold('KeyA',52);hold('KeyE',13);assert(g.shop);
- hold('KeyK',2);assert(g.p.lit);hold('KeyJ',2);assert(g.p.attack);
+ hold('KeyQ',2);assert(g.p.lit);hold('KeyV',2);assert(g.p.attack);
  hold('Escape',20);assert.equal(ids.title.textContent,'Paused');const at=g.time;frame(20);assert.equal(at,g.time);
  ids.exit.onclick();frame(3);assert(!g.shop);
 hold('Escape',1);
@@ -47,4 +48,27 @@ assert.equal(g.street.period,3);assert.equal(g.street.weather,4);assert(g.street
  pad.buttons[2].pressed=true;frame(26);assert.equal(g.p.motion.kind,'sweep');pad.buttons[2].pressed=false;frame(40);
  handlers.blur();assert(!ids.veil.hidden);ids.primary.onclick();frame(4);
  console.log('Standalone data and script load, keyboard, pause, touch, gamepad, lost focus and restart checks passed');
+});
+setImmediate(()=>{
+ const g=velocity;
+ g.enter(false);hold('Tab',1);assert(ids.list.innerHTML.includes('The Drowned Reflection'));
+ ids.list.onclick({target:{closest:()=>({dataset:{fight:'4'}})}});
+ frame(8);assert.equal(g.arena.id,4);
+ hold('KeyQ',120);assert(g.p.lit);
+ hold('Escape',1);ids.exit.onclick();frame(2);
+ hold('KeyI',1);assert(ids.list.innerHTML.includes('Secret stock'));
+ ids.bindings.onclick();ids.list.onclick({target:{closest:()=>({dataset:{bind:'sword'}})}});
+ key('KeyZ');ids.primary.onclick();hold('KeyZ',8);assert(g.p.attack);
+ frame(40);hold('KeyQ',220);assert(g.lights[8]>.8);
+ console.log('Packaged encounter selection, shopping, key reassignment and lamp drawing passed')
+});
+setImmediate(()=>{
+ const g=velocity;g.enter(false);
+ const mouse=button=>surface.onmousedown({button,clientX:940,clientY:50,preventDefault(){}});
+ mouse(0);frame(7);assert(g.p.attack);handlers.mouseup({button:0});
+ frame(50);mouse(2);frame(15);assert.equal(g.p.swing.x,943);
+ handlers.mouseup({button:2});frame(2);assert(!g.p.swing);
+ g.enter(false);mouse(1);frame(5);assert.equal(g.p.embers,1);assert.equal(g.p.motion.kind,'flare');
+ handlers.mouseup({button:1});
+ console.log('Mouse cut, aimed cast, release and selected power passed')
 });

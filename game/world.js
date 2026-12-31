@@ -53,8 +53,22 @@ class Maru {
   const p=this.p;
   p.chain=Math.max(0,p.chain-dt);p.riposte=Math.max(0,p.riposte-dt);
   if(p.hurt||p.mantle){p.charge=p.queue=0;return}
+  if((down.special&&!p.embers)||(down.heal&&p.embers<2)||(down.ultimate&&p.embers<5))this.say('Earn embers from parries, rebounds and workshop cuts.',1);
+  else if(down.heal&&p.hp===this.maxHP)this.say('Already at full health.',.85);
+  if(down.heal&&p.hp<this.maxHP&&p.embers>=2){
+   p.embers-=2;p.hp++;this.burst(p.x,p.y-62,'#89ffdb');this.sound('wick')
+  }
+  if(down.ultimate&&p.embers>=5){
+   p.embers=0;p.nova=.5;p.inv=1.1;this.waves=[];this.sound('heavy');this.burst(p.x,p.y-48,'#ff9d43',50,380)
+  }
+  if(down.parry&&!p.parryWait){
+   p.block=.235;p.parryWait=.49;p.charge=0;this.sound('backcut')
+  }
+  if(p.block)return;
+  if(p.streak&&p.spin>0&&keys.down&&keys.sword&&!down.sword)return;
   if(down.sword)p.queue=.19;
   let special='';
+  if(down.special&&p.embers&&!p.cool&&!p.charge){p.embers--;special='flare'}
   if(p.charge){
    if(keys.sword&&keys.down&&p.on){
     const old=p.charge;p.charge=Math.min(.7,old+dt);
@@ -78,15 +92,25 @@ class Maru {
   p.stroke={kind,length,side:p.face,prev:p.motion,voiced:false};
   p.attack=length;p.struck=false;p.chain=.71;p.riposte=0;p.raise=0;p.charge=0;
   p.cool=(kind==='finish'||kind==='flare') ? .46 : kind==='counter' ? .31 : .346;
-  if(kind==='dive')p.dy=Math.max(p.dy,675)
+  if(!p.on&&!p.swing){p.spin=0;p.arc=0}
+  if(kind==='dive'&&!p.swing)p.dy=Math.max(p.dy,675)
  }
  animate(dt){
   const p=this.p,m=p.stroke,active=p.attack>0,charging=p.charge>0;
   const elapsed=active?m.length-p.attack:0,k=active?m.kind:'';
   const dir=active?m.side:p.face;
   const strength=k==='flare'?1.34:k==='finish'||k==='counter'?1.13:1;
+  // Let the blade accelerate through the centre of a cut. The hand and
+  // torso finish their travel before the shoulder settles back to neutral.
   const phase=active?smooth(elapsed/.057)*smooth(p.attack/.14):smooth(p.charge/.11);
   let pose=active?sample(strokes[k],elapsed):charging?sample(strokes.flare,0):[0,0,0,0,0,0];
+  if(active&&['cut','sweep','finish','run','flare','counter'].includes(k)){
+   const reach=Math.sin(Math.PI*smooth((elapsed-.045)/.285));
+   const follow=Math.sin(Math.PI*smooth((elapsed-.15)/.24));
+   pose[0]-=3*reach;pose[1]-=4*reach;
+   pose[2]+=(k==='sweep'?-1:1)*(.17*follow-.12*reach);
+   pose[3]+=3*reach;pose[4]+=2*follow;pose[5]+=1.5*follow
+  }
   let weight=phase;
   if(active&&m.prev?.weight&&m.prev.dir===dir&&elapsed<.07){
    const mix=smooth(elapsed/.07);
@@ -101,13 +125,19 @@ class Maru {
   const start=k==='counter' ? .046 : (k==='finish'||k==='flare') ? .098 : .068;
   const end=k==='counter' ? .2 : k==='dive' ? .31 : .246;
   p.cutting=active&&elapsed>=start&&elapsed<=end;
-  p.guarding=active&&elapsed<.201;
+  p.guarding=p.block>0||active&&elapsed<.201;
   p.blade=null;
-  if(weight>.001){
+  if(p.block){
+   p.motion={pose:[17,-9,-1.12,0,-3,5],weight:1,dir,kind:'guard',elapsed:0,strength:1};
+   p.blade={x:p.x+14*dir,y:p.y-82,span:48,angle:-1.12,dir};p.cutting=false
+  }else if(weight>.001){
    const [hx,hy,angle,shift,pitch,sink]=pose;
-   const x=p.x+dir*(shift+pitch+hx-3),y=p.y-78+hy+sink;
-   const span=92*strength,dx=dir*Math.cos(angle),dy=Math.sin(angle);
-   p.blade={x,y,tx:x+dx*span,ty:y+dy*span,angle,dir,span};
+   const spin=k==='air'?smooth(elapsed/.293):k==='dive'?smooth(elapsed/.143):0;
+   const rot=dir*spin*Math.PI*2+(p.swing?-p.swing.a*.76+p.swing.v*.057:0);
+   const pivot=p.swing?-96:-54,rx=dir*(shift+pitch+hx-3),ry=-78+hy+sink-pivot;
+   const x=p.x+rx*Math.cos(rot)-ry*Math.sin(rot),y=p.y+pivot+rx*Math.sin(rot)+ry*Math.cos(rot);
+   const span=k==='flare'?62:k==='finish'?55:k==='counter'?54:50,dx=dir*Math.cos(angle+rot*dir),dy=Math.sin(angle+rot*dir);
+   p.blade={x,y,tx:x+dx*span,ty:y+dy*span,angle:angle+rot*dir,dir,span};
    if(p.cutting){
     p.ribbon.push({...p.blade,born:this.time,id:m});
     if(p.ribbon.length>1&&this.time-p.lastSpark>.028){
@@ -119,24 +149,25 @@ class Maru {
  }
 
  constructor(sound=()=>{}){
-  this.initTales();this.street=new window.Street();this.sound=sound; this.time=0; this.streetTime=0; this.found=[false,false,false];
-  this.won=false; this.intro=true;this.freeze=0;
+  this.initTales();this.initChapter();this.street=new window.Street();this.sound=sound; this.time=0; this.streetTime=0; this.found=[false,false,false];
+  this.won=this.clears.includes(0); this.intro=true;this.freeze=0;
   this.enter(false);
  }
  get count(){return this.found.filter(Boolean).length}
- get maxHP(){return 5+(this.count===3?1:0)}
- get surfaces(){return this.trial?[]:this.shop?benches:balconies}
+ get maxHP(){return 5+(this.count===3?1:0)+Number(this.gear.includes(0))}
+ get surfaces(){return this.trial||this.arena?[]:this.shop?benches:balconies}
  get rings(){return this.trial?[]:this.shop?shopRings:streetRings}
  get floor(){return this.shop?SHOP:STREET}
- get atDoor(){return !this.shop&&this.p.x<336&&this.p.y>812}
+ get atDoor(){return !this.shop&&!this.arena&&this.p.x<336&&this.p.y>812}
  get atMarket(){return !this.shop&&this.p.x>1560&&this.p.y>810&&this.street.people[13].alpha>.5&&!this.street.people[13].reaction}
  enter(shop){
-  this.story=this.trial=null;this.seals=[0,0];this.spectral=this.ghost=0;this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];
+  this.arena=this.story=this.trial=null;this.seals=[0,0];this.spectral=this.ghost=0;this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];
   this.p={x:shop?320:this.intro?533:362,y:this.floor,dx:0,dy:0,face:shop?1:-1,on:true,
    grace:.11,buffer:0,skip:0,swing:null,attack:0,cool:0,combo:0,chain:0,charge:0,riposte:0,ribbon:[],lastSpark:-1,inv:0,hurt:0,walk:0,
    hp:this.maxHP,oil:1,lit:false,raise:0,echo:0,lock:0};
   Object.assign(this.p,{turn:this.p.face,gait:0,pace:0,lean:0,air:0,land:0,
-   reveal:0,wall:0,kick:0,mantle:null,ground:null,queue:0,grip:0});
+   reveal:0,wall:0,kick:0,mantle:null,ground:null,queue:0,grip:0,cast:null,spin:0,arc:0,airJumps:1,dashes:1,dash:0,dashWait:0,
+   wallRun:0,block:0,parryWait:0,idle:0,idleKind:'',idleWeight:0,coil:0,glide:false,streak:0,embers:2,nova:0});
   this.lights=balconies.map(()=>0);this.wickLight=[0,0,0];this.trail=Array(31).fill(0);
   this.camX=0;this.camY=shop?0:192;this.shake=0;this.flare=0;this.note='';this.noteTime=0;
   this.fade=this.intro?0:.48;
@@ -155,7 +186,7 @@ class Maru {
  }
  damage(source){
   const p=this.p;if(p.inv>0||this.mode!=='play')return;
-  p.hp--;p.attack=p.chain=p.charge=p.riposte=p.queue=0;p.cutting=p.guarding=false;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
+  p.cast=null;p.spin=p.dash=p.block=0;p.hp--;p.attack=p.chain=p.charge=p.riposte=p.queue=0;p.cutting=p.guarding=false;p.hurt=.23;p.inv=1.35;p.swing=null;p.mantle=null;p.dx=p.x<source?-340:340;p.dy=-308;p.on=false;
   this.sound('hurt');this.shake=8;this.flare=.22;this.burst(p.x,p.y-43,'#ff6743');
   if(!p.hp){this.mode='lost';this.sound('lost')}
  }
@@ -163,21 +194,66 @@ class Maru {
   const p=this.p;
   let best=Infinity;
   for(const [x,y] of this.rings){
-   const len=Math.hypot(x-p.x,p.y-50-y);
-   if(y>p.y-94||len>770)continue;
-   const cost=len+((x-p.x)*axis<-32?235:0);
-   if(cost>=best)continue;
-   best=cost;
-   p.swing={x,y,len,a:Math.atan2(p.x-x,p.y-50-y),v:(axis||Math.sign(x-p.x)||p.face)*1.04};
+   const len=Math.hypot(x-p.x,p.y-96-y);
+   if(y>p.y-118||len>830)continue;
+   const cost=this.aim?Math.hypot(this.aim.x-x,this.aim.y-y):len+((x-p.x)*axis<-32?400:0)+(x===p.lastHook&&p.lock?280:0);
+   if(cost<best){best=cost;p.cast={x,y,t:0,duration:.084+len/5500}}
   }
-  if(p.swing){this.sound('hook');this.burst(p.swing.x,p.swing.y,'#ffc66b',8,105);p.on=false;p.grace=0}
-  else this.say('Move below a gold ring to throw the rope.');
+  if(p.cast){p.face=Math.sign(p.cast.x-p.x)||p.face;this.sound('hook')}
+  else this.say('Cast from below a hanging ring.')
+ }
+ gain(){this.p.embers=Math.min(5,this.p.embers+1)}
+ spin(duration,dir){
+  const p=this.p;p.spin=p.duration=duration;p.arc=dir
+ }
+ rebound(x,y){
+  const p=this.p;
+  if(!p.cutting||p.struck||p.stroke.kind!=='dive'||p.on||p.swing||p.dy<0||
+     Math.abs(p.x-x)>65||p.y>y+46||p.y<y-53)return false;
+  p.struck=true;p.dy=-906;p.dashes=this.blessed[1]?2:1;p.airJumps=1;p.lock=.19;
+  p.attack=p.cool=p.chain=p.buffer=0;p.cutting=p.guarding=false;p.blade=p.motion=null;
+  this.gain();p.streak++;this.spin(.29,p.face);this.freeze=.034;this.sound('parry');this.burst(x,y,'#ffdc78',22);
+  if(!this.arena)this.say('Ember rebound   × '+p.streak,.66);
+  return true
+ }
+ ropeStep(dt,keys,down,axis){
+  const p=this.p;
+  if(down.rope&&!p.swing&&!p.cast&&this.boss?.phase!=='bowl'&&!p.hurt)this.hook(axis);
+  if(!keys.rope)p.cast=null;
+  if(p.cast&&(p.cast.t+=dt)>=p.cast.duration){
+   const {x,y}=p.cast;p.cast=null;
+   const a=Math.atan2(p.x-x,p.y-96-y),len=Math.hypot(p.x-x,p.y-96-y);
+   if(Math.abs(a)<1.48){
+    const tangent=p.dx*Math.cos(a)-p.dy*Math.sin(a);
+    p.swing={x,y,a,len,t:0,v:(tangent+(axis||Math.sign(x-p.x)||p.face)*188)/len};
+    this.burst(x,y,'#ffc66b',8,105);p.on=false;p.glide=false;p.mantle=null;p.grace=p.spin=0;p.lastHook=x
+   }
+  }
+  if(p.swing&&(!keys.rope||down.jump||down.dash)){
+   p.swing=null;p.buffer=0;p.lock=.26;
+   if(down.jump){p.dy=Math.min(-470,p.dy-315);this.spin(.34,p.face)}
+   if(down.dash){p.dx=(axis||Math.sign(p.dx)||p.face)*948;p.dy=Math.min(-150,p.dy);p.dash=.17;this.spin(.28,p.face)}
+   this.sound('jump')
+  }
+  if(!p.swing)return;
+  const r=p.swing;r.t+=dt;
+  const old=r.len;
+  const target=keys.up?100:keys.down?Math.min(696,this.floor-r.y-96):r.t<.59?Math.min(old,310):old;
+  r.len=approach(old,target,dt*(keys.up||keys.down?325:530));
+  r.v*=Math.sqrt(old/r.len);
+  r.v+=(-1740/r.len*Math.sin(r.a)+axis*4.55-r.v*.29)*dt;
+  r.v=clamp(r.v,-925/r.len,925/r.len);r.a+=r.v*dt;
+  if(Math.abs(r.a)>1.36){r.a=Math.sign(r.a)*1.36;r.v*=-.29}
+  const sn=Math.sin(r.a),cs=Math.cos(r.a),radial=(r.len-old)/dt;
+  p.x=r.x+sn*r.len;p.y=r.y+cs*r.len+96;
+  p.dx=r.v*r.len*cs+radial*sn;p.dy=-r.v*r.len*sn+radial*cs;
+  p.face=axis||(Math.abs(p.dx)>30?Math.sign(p.dx):p.face);p.wall=0;
  }
  updateLight(dt){
   const p=this.p;
   p.reveal=approach(p.reveal,p.lit?1:0,dt*(p.lit?1.15:1.85));
-  if(this.shop)return;
-  this.spectral=approach(this.spectral,p.lit?1:0,dt*(p.lit?.40:.84));
+  if(this.shop||this.arena)return;
+  this.spectral=approach(this.spectral,p.lit?1:0,dt*(p.lit?(this.gear.includes(3)?.68:.40):.84));
   const radius=735*this.spectral;
   const expose=(x,y,old)=>{
    const strength=clamp((radius-Math.hypot(x-p.x,y-p.y+53))/175,0,1);
@@ -210,23 +286,30 @@ class Maru {
  advancePlayer(dt,keys,down){
   const p=this.p,axis=Number(!!keys.right)-Number(!!keys.left);
   p.prevV=p.dx;
-  for(const key of ['land','kick','queue','inv','hurt','cool','attack','skip','buffer','grace','raise','echo','lock'])p[key]=Math.max(0,p[key]-dt);
+  for(const key of ['nova','spin','block','parryWait','dash','dashWait','land','kick','queue','inv','hurt','cool','attack','skip','buffer','grace','raise','echo','lock'])p[key]=Math.max(0,p[key]-dt);
   if(down.lamp){
    if(p.lit){p.lit=false;this.sound('off')}
    else if(p.oil>.12){p.lit=true;p.raise=.36;this.sound('lit')}
    else this.say('Let the copper lamp refill.',1)
   }
   if(p.lit){
-   if(this.trial)p.oil=1;
-   p.oil=Math.max(0,p.oil-dt/16);
+   if(this.trial||this.arena)p.oil=1;
+   p.oil=Math.max(0,p.oil-dt/(this.gear.includes(1)?26:16));
    if(!p.oil){p.lit=false;this.sound('off');this.say('Lamp empty  ·  Oil returns on its own.',1.45)}
   }else p.oil=Math.min(1,p.oil+dt*.27);
   this.updateLight(dt);
-  if(p.on)p.dashed=false;
-  if(down.jump&&this.blessed[1]&&!p.on&&!p.wall&&!p.grace&&!p.swing&&!p.mantle&&!p.dashed&&!p.hurt){
-   p.dashed=true;p.dx=(axis||p.face)*660;p.dy=-225;p.lock=.22;
-   this.sound('hook');this.burst(p.x,p.y-38,'#88fafb',18)
-  }else if(down.jump)p.buffer=.135;
+  if(p.on){
+   p.dashes=this.blessed[1]?2:1;p.airJumps=1;p.wallRun=.23;p.streak=0;
+   const stored=p.coil;
+   p.coil=keys.down&&!p.ground&&!keys.sword?Math.min(.6,p.coil+dt):Math.max(0,p.coil-dt*1.7);
+   if(stored<=.4&&p.coil>.4){this.sound('wick');this.burst(p.x,p.y-5,'#ffbf51',10,103)}
+  }
+  if(down.jump)p.buffer=.135;
+  if(down.dash&&!p.dashWait&&!p.hurt&&!p.swing&&!p.mantle&&(p.on||p.dashes)){
+   if(!p.on)p.dashes--;
+   p.dash=.135;p.dashWait=.31;p.lock=.19;p.dx=(axis||p.face)*936;p.dy=0;
+   this.burst(p.x,p.y-45,'#b3faf5',10);this.sound('hook')
+  }
   this.attackInput(dt,keys,down,axis);
   if(p.mantle){
    const m=p.mantle;m.t+=dt;
@@ -236,39 +319,33 @@ class Maru {
    if(u>=1){p.on=true;p.mantle=null;p.dy=0;p.grace=.11;p.ground=m.surface}
    return
   }
-  if(down.rope&&!p.swing&&this.boss?.phase!=='bowl'&&!p.hurt)this.hook(axis);
-  if(p.swing&&(!keys.rope||down.jump)){
-   p.swing=null;p.dy=Math.min(p.dy,-440);p.dx=clamp(p.dx*1.13,-720,720);
-   p.buffer=0;p.lock=.18;this.sound('jump')
-  }
+  this.ropeStep(dt,keys,down,axis);
   const oldY=p.y;
-  if(p.swing){
-   const r=p.swing;
-   r.len=approach(r.len,Math.min(r.len,this.shop?232:245),dt*384);
-   r.v+=(-1860/r.len*Math.sin(r.a)+axis*4.7-r.v*.24)*dt;
-   r.v=clamp(r.v,-3.4,3.4);r.a+=r.v*dt;
-   if(Math.abs(r.a)>1.23){r.a=Math.sign(r.a)*1.23;r.v*=-.37}
-   p.x=r.x+Math.sin(r.a)*r.len;p.y=r.y+Math.cos(r.a)*r.len+50;
-   p.dx=r.v*r.len*Math.cos(r.a);p.dy=-r.v*r.len*Math.sin(r.a);
-   p.face=axis||Math.sign(p.dx)||p.face;p.wall=0;
-  }else{
+  if(!p.swing){
    if(!p.hurt){
     if(axis&&!p.kick)p.face=axis;
-    if(!p.kick)p.dx=approach(p.dx,axis*(keys.walk?178:390),(p.on?3550:p.lock?420:1960)*dt)
+    if(!p.kick&&!p.dash)p.dx=approach(p.dx,axis*(keys.walk?178:390),(p.on?3550:p.lock?420:1960)*dt)
    }
    const edge=p.x<47?-1:p.x>(this.shop?1393:1813)?1:0;
-   p.wall=!p.on&&p.dy>0&&axis===edge&&!p.hurt?edge:0;
+   p.wall=!p.on&&axis===edge&&!p.hurt&&!p.kick?edge:0;
    if(p.wall){
-    p.dy=Math.min(p.dy,118);
-    if(p.buffer){p.dy=-970;p.dx=-p.wall*460;p.face=-p.wall;p.wall=0;p.kick=.16;p.buffer=0;this.sound('jump')}
+    if(keys.up&&p.wallRun>0){p.dy=Math.min(p.dy,-478);p.wallRun-=dt}
+    else p.dy=Math.min(p.dy,118);
+    p.airJumps=1;p.dashes=this.blessed[1]?2:1;
+    if(p.buffer){p.dy=-970;p.dx=-p.wall*460;p.face=-p.wall;p.wall=0;p.kick=.16;p.buffer=0;this.spin(.35,p.face);this.sound('jump')}
    }
    if(p.buffer&&p.grace&&!p.hurt){
     if(keys.down&&p.y<this.floor-2){p.skip=.2;p.dy=95}
-    else {p.dy=-966;this.sound('jump');this.burst(p.x,p.y-2,'#ffe1a1',5,76)}
+    else {p.dy=p.coil>.4?-1250:-966;p.coil=0;this.sound('jump');this.burst(p.x,p.y-2,'#ffe1a1',5,76)}
     p.grace=0;p.buffer=0;p.on=false;
    }
+   else if(down.jump&&!p.on&&!p.hurt&&!p.kick&&!p.wall&&p.airJumps&&!p.lock){
+    p.airJumps--;p.buffer=0;p.dy=-866;p.lock=.115;
+    this.spin(.36,axis||p.face);this.sound('jump');this.burst(p.x,p.y-9,'#ffdc8a',11,120)
+   }
+   p.glide=!!(keys.up&&p.dy>0&&!p.wall&&!p.hurt&&!p.attack&&!p.on);
    if(!keys.jump&&p.dy< -460&&!p.lock&&!p.kick)p.dy+=dt*1960;
-   p.dy=Math.min(1180,p.dy+dt*2130);
+   if(!p.dash)p.dy=Math.min(p.glide?195:1180,p.dy+dt*2130);
    p.x+=p.dx*dt;p.y+=p.dy*dt;
    let surface=this.floor,hit=null,lip=null;
    if(!p.skip&&p.dy>=0){
@@ -290,17 +367,18 @@ class Maru {
    if(lip&&!hit&&p.y<this.floor-10){p.mantle=lip;p.attack=p.charge=0;p.dx=p.dy=0;return}
    p.on=!!hit||p.y>=this.floor;p.ground=hit;
    if(p.on){
+    p.glide=false;
     if(p.dy>420){
      p.land=.17;this.sound('land');
      if(!this.shop&&this.street.damp>.18)this.street.splash(p.x,surface,13,'foot');
      else this.burst(p.x,surface-2,'#ffe5b6',6,75)
     }
-    p.y=surface;p.dy=0;p.grace=.115;p.wall=0;
+    p.y=surface;p.dy=0;p.spin=0;p.grace=.115;p.wall=0;
     p.walk+=Math.abs(p.dx)*dt
    }
   }
   p.x=clamp(p.x,45,this.shop?1395:1815);if(p.y<(this.shop?108:-55)){p.y=this.shop?108:-55;p.dy=Math.max(0,p.dy)}
-  if(!this.shop&&p.lit)wicks.forEach(([x,y],i)=>{
+  if(!this.shop&&!this.arena&&!this.trial&&p.lit)wicks.forEach(([x,y],i)=>{
    if(!this.found[i]&&this.wickLight[i]>.62&&Math.hypot(x-p.x,y-p.y+40)<79){
     this.found[i]=true;this.burst(x,y,'#79ffed',35);p.oil=1;p.hp=this.maxHP;
     this.sound('wick');this.say(this.count===3?'Three wicks returned  ·  Extra health earned':'Spirit wick  '+this.count+' / 3  ·  Oil restored',2)
@@ -314,7 +392,7 @@ class Maru {
   }
  }
  win(){
-  this.mode='won';this.won=true;this.sound('win');this.burst(this.p.x,this.p.y-61,'#ffdc86',58,340)
+  this.recordWin(0);this.mode='won';this.won=true;this.sound('win');this.burst(this.p.x,this.p.y-61,'#ffdc86',58,340)
  }
  encounter(dt,keys,down){
   const b=this.boss,p=this.p;b.t+=dt;b.glint=Math.max(0,b.glint-dt);
@@ -322,6 +400,9 @@ class Maru {
   this.ambience=approach(this.ambience,b.left<=4&&b.left>0?1:0,dt*.55);
   const hover=(hand,x,y)=>{hand.x=approach(hand.x,x,dt*490);hand.y=approach(hand.y,y+17*Math.sin(this.time*2.5+hand.x*.001),dt*430)};
   hover(other,b.i?376:1120,255);
+  if(b.phase==='open'&&this.rebound(h.x,h.y-49)){
+   if(b.hit<2&&b.left>1&&(p.reveal>.38||p.echo)){b.left--;b.hit++;b.glint=.15}
+  }
   if(b.phase==='intro'){
    if(u===1)this.phase('track',1.2);
   }else if(b.phase==='track'){
@@ -337,7 +418,7 @@ class Maru {
    h.x=b.ax+(b.mark-b.ax)*u;h.y=b.ay+(SHOP-65-b.ay)*u*u;
    if(u===1){
     b.parry=Math.abs(p.x-h.x)<152&&p.y>SHOP-142&&p.guarding;
-    if(b.parry){p.inv=this.blessed[0]?1.35:.65;
+    if(b.parry){this.gain();if(this.gear.includes(2))p.hp=Math.min(this.maxHP,p.hp+1);p.inv=this.blessed[0]?1.35:.65;
      if(this.blessed[0]){this.burst(p.x,p.y-50,'#ffc361',30);p.echo=3}p.riposte=.85;this.sound('parry');p.echo=2.25;this.say('Parry  ·  The knot is exposed!',.9)}
     else {
      if(Math.abs(p.x-h.x)<112&&p.y>SHOP-136)this.damage(h.x);
@@ -351,7 +432,7 @@ class Maru {
    if(!p.struck&&p.cutting&&dist<150*p.motion.strength&&touches(p.blade,h.x,h.y)&&Math.abs(p.y-47-h.y)<113&&!p.hurt&&b.hit<2&&!b.glint){
     if(p.reveal>.38||p.echo){
      p.face=Math.sign(h.x-p.x)||p.face;p.struck=true;this.freeze=.054;
-     b.hit++;b.left--;b.glint=.28;this.shake=3;
+     this.gain();b.hit++;b.left--;b.glint=.28;this.shake=3;
      this.noteTime=0;this.sound('cut');this.burst(h.x,h.y-10,'#74ffef',26);
      if(!b.left){
       b.bowl={x:h.x,y:120};this.waves=[];p.swing=null;
@@ -378,6 +459,7 @@ class Maru {
   for(const a of this.waves){
    a.delay-=dt;if(a.delay>0)continue;
    a.x+=a.v*dt;
+   if(this.rebound(a.x,SHOP-30)){a.x=-200;continue}
    if(Math.abs(p.x-a.x)<31&&p.y>SHOP-42)this.damage(a.x)
   }
   this.waves=this.waves.filter(a=>a.x>20&&a.x<1420)
@@ -390,13 +472,14 @@ class Maru {
   this.time+=dt;this.shake=Math.max(0,this.shake-26*dt);this.noteTime-=dt;
   this.flare=Math.max(0,this.flare-dt);this.fade=Math.max(0,this.fade-dt);
   if(down.use&&this.useAction())return;
-  this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);
+  this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);this.flourish(dt,keys,down);
   this.streetTime+=dt;
-  if(this.shop||this.trial){
+  if(this.shop||this.trial||this.arena){
    // Residents keep their appointments even while Nayan is inside.
    this.street.tick({streetTime:this.streetTime,away:true,sound:()=>{},p:{x:-900,y:880,dx:0,dy:0}},dt)
-  }else this.street.tick(this,dt);
+  }else {this.street.tick(this,dt);this.welcome(dt)}
   if(this.shop)this.encounter(dt,keys,down);
+  else if(this.arena)this.arenaStep(dt,keys,down);
   else{
    if(this.trial){
     this.p.x=clamp(this.p.x,301,1559);

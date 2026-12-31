@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=file=>readFileSync(new URL('../game/'+file,import.meta.url),'utf8');
 const env={window:{}};runInNewContext(read('life.js'),env);
-runInNewContext(read('world.js'),env);for(const f of ['community','tales'])runInNewContext(read(f+'.js'),env);
+runInNewContext(read('world.js'),env);for(const f of ['community','tales','chapter'])runInNewContext(read(f+'.js'),env);
 const Maru=env.window.Maru, step=1/120;
 function run(game,frames,keys={},press=keys){
  for(let i=0;i<frames;i++)game.step(step,keys,i?{}:press)

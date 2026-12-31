@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const env={window:{}};
-for(const name of ['life','world','community','tales']){
+for(const name of ['life','world','community','tales','chapter']){
  runInNewContext(readFileSync(new URL('../game/'+name+'.js',import.meta.url),'utf8'),env)
 }
 const {Maru}=env.window,hit={sword:true},low={down:true,sword:true};
@@ -34,7 +34,7 @@ run(moves,7,low);run(moves,2);
 assert.equal(moves.p.motion.kind,'rise');
 run(moves,100);run(moves,63,low);
 assert(moves.p.charge>.42&&!moves.p.cutting);run(moves,21);
-assert.equal(moves.p.motion.kind,'flare');assert(moves.p.blade.span>120);
+assert.equal(moves.p.motion.kind,'flare');assert.equal(moves.p.blade.span,62);
 run(moves,97);run(moves,19,{jump:true});
 run(moves,13,{...hit,jump:true});
 assert.equal(moves.p.motion.kind,'air');

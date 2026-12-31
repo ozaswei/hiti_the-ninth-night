@@ -231,7 +231,7 @@ function makeFestival(kit,town,body,uiKit){
   if(t.result){
    panel(383,207,674,163,ink,hue);
    const won=t.result==='won';label(won?rewards[t.i]:'The vision fades',720,262,35,gold,true,true);
-   label(won?(t.i?'Jump a second time in the air to dash.':'Your parry now protects you for longer.'):'Your clue stays with you. The trial can be repeated.',720,317,20,pale)
+   label(won?(t.i?'You can now dash twice in the air.':'Your parry now protects you for longer.'):'Your clue stays with you. The trial can be repeated.',720,317,20,pale)
   }else if(t.phase==='test'&&!t.i&&t.action){
    const n=cap((t.hit-t.time)/1.1);
    oval(720,259,57,57,'#0d1429e6',t.success?gold:blue,2);

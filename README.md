@@ -6,23 +6,54 @@ Nayan Tamrakar carries a copper lamp through Maru in Kathmandu. When he lights t
 
 Download the repository with **Code → Download ZIP**, extract it, and open [game/index.html](game/index.html) in a browser. Keep the game folder intact. No install or local server is required. The root [index.html](index.html) still opens the Phase 1 design book.
 
-Start in Maru square. Walk left to the copper shop and interact under the sign to face the Hollow Hands. Alternatively, light the lamp to reveal hidden footholds, then collect all three blue wicks on the upper route for an extra heart. Hold jump to reach a balcony. Rope onto a gold ring and steer, then release to leap.
+Start in Maru square. Head left to the copper workshop or press Tab for chapter memories. Use the lamp to uncover three wicks on the roofs. They grant an extra heart for the session. Go right from the starting point to the practice bell.
 
-| Action | Keyboard | Standard gamepad |
+| Action | Keyboard and mouse | Standard gamepad |
 | --- | --- | --- |
-| Move | A / D or arrows, hold Shift to walk | Left stick or D-pad |
-| Jump | Space, W or ↑ | A |
-| Drop through ledge | ↓ + jump | Down + A |
-| Cut or parry, hold for three-hit chains | J | X |
-| Rising cut on the ground, dive in the air | ↓ + tap J | Down + tap X |
-| Charged cut on the ground | Hold ↓ + J and release | Hold Down + X and release |
-| Toggle copper lamp | K | Y |
-| Rope | Hold L | Hold RB |
-| Enter shop or talk | E | B |
-| Pause and controls | Esc or P | Start |
-| Fullscreen / mute | F / M | Pause menu |
+| Move or walk slowly | A / D, hold Ctrl to walk | Stick or D-pad |
+| Jump, double jump or kick off a wall | Space | A |
+| Glide, run up a wall or shorten rope | W | Up |
+| Drop through a ledge | S + Space | Down + A |
+| Charge a high jump from street level | Hold S, then Space | Hold down, then A |
+| Ground or air dash, launch from rope | Shift | RT |
+| Sword chain | Left mouse or V | X |
+| Parry | F | LB |
+| Rising cut on the ground or rebound in the air | S + attack | Down + X |
+| Charged cut on the ground | Hold S + attack, release | Hold down + X, release |
+| Copper lamp | Q | Y |
+| Aim and throw rope | Hold right mouse or G | Hold RB |
+| Flare, heal or protective burst | R, C, X or wheel and middle click | LT, left stick click, right stick click |
+| Enter, help, talk or shop | E | B |
+| Pause, rebind keys, sound and fullscreen | Esc or P | Start |
+| Chapter memories, shops and journal | Tab, I, M | Pause menu |
 
-On a touchscreen use landscape orientation and the on-screen buttons. Press pause for help, sound, screen shake and restart options. Progress lasts for the current session.
+On a touchscreen use landscape orientation and the on-screen buttons. In the air press down and attack while above a target. A clean rebound sends Nayan into a roll, restores his second jump and refreshes his dash. Chain as many as you can. For a swing, aim for a hanging ring, keep the rope held and steer. Adjust length with up or down. Let go to carry your speed or jump for lift.
+
+The five diamonds below the oil gauge track embers. Gain them by rebounding, parrying or cutting workshop knots. Flare uses one, healing uses two and the protective burst uses five. Stay still to see Nayan's idle gestures. Different gestures appear at roof edges, beside walls, near dogs and in bad weather.
+
+### Chapter memories
+
+The ten mini-bosses and three phases of Kichkandi are playable as short encounters. The workshop is in Maru. The others use the square as a shared stage while their districts are in development. Complete the first seven to unlock Kichkandi. The last three mini-bosses and both festival trials are optional. The movement kit is available immediately.
+
+| Memory | Technique to watch | Response |
+| --- | --- | --- |
+| Hollow Hands | Rewinding bowl | Light the knot, cut twice per opening and catch the bowl. |
+| Fish Above the Roofs | Rising rain | Jump into the first pool. Swing before each later landing. |
+| Weight of Gold | Extra debt for every slash | Catch plates and share them with waiting neighbours. |
+| Mouth Beneath the Field | Silent tremor | Jump the fissure and hold rope on the lit knot after the pulse. |
+| Unpaired Step | False stairs | Light the isolated beast and rebound off its shadow. |
+| Drowned Reflection | Returning tide | Cast by the trapped silhouette and parry the sweep. |
+| Empty Load | Splitting parcels | Light a parcel and cross under the swinging pole to deliver it. |
+| Unread Line | Second ink blot | Keep the lamp on and parry three lunges. |
+| Backward Customer | Attacks that remember a previous position | Illuminate the prints in reverse. |
+| Boy Without a Drum | A delayed rush | Stand still inside each drum circle between charges. |
+| Kichkandi | The steady thread | Cut two false wicks, use the rope to save three neighbours, cut the two red threads, lower the lamp and blade, then interact. |
+| Lakhey | Silent mask | Use the visual rings when the audible cue vanishes. |
+| Pulu Kisi | False turn | Watch the carriers and keep the flower circle lit. |
+
+Return after a win to see the welcoming crowd. Each first clear earns four copper, or eight for the finale and festival trials. Every two different victories reduce prices by one, up to three. Each blessing gives an additional discount at its shop and reveals a special item. The coppersmith offers a heart-restoring parry bell after Lakhey. Tara offers a faster wick after Pulu Kisi. Purchases equip automatically. The shops are accessible in the pause menu and at the two shop signs after a win.
+
+Victories, clues, blessings, copper, purchases and keyboard bindings persist in browser storage when available. Opening a different copy or using private browsing can start a separate save. The clock, wicks, positions and daily routines reset on reload.
 
 ### The Lamplight Sword
 
@@ -38,7 +69,7 @@ Stay still for a moment to watch a neighbourhood incident. Look for spilled wate
 
 - Approach the pigeons, run past a cat or stop near a shopper. Villagers visit stalls, greet each other, dance, pray and seek cover. Look for umbrellas in showers, shawls in cooler weather, and bats and rats after dark.
 - Hold toward the edge of a balcony while falling to pull up. Hold into either outside wall to slide, then jump to kick off. Both foreground buildings have walkable roof slopes. Distant buildings are scenery.
-- Turn on the lamp and let its light spread. Blue platforms support Nayan as their outlines brighten. Nearest details emerge first and fade after the lamp goes out.
+- Turn on the lamp and let its light spread. Old tiled eaves support Nayan as they materialize. Nearest details emerge first and fade after the lamp goes out.
 
 ### Stories and trials
 
@@ -50,7 +81,7 @@ See [Maru stories and the two festival trials](docs/Maru-stories.md) for the com
 
 Listen for two taps. Move out of the red mark or time a sword strike just before the hand lands. Raise the lamp and slash the glowing knot twice while the hand rests. After three threads break, jump over the shockwaves. Hold the rope when the last thread snaps to catch the bowl. A miss rewinds one thread. Win or lose, the workshop can be replayed.
 
-This slice includes the square, an optional rooftop route and the first workshop battle and two festival visions. The larger city and the other encounters remain in the design book. The square cycles through dawn, day, dusk and night with clear skies, clouds, wind, rain, storms and mist.
+The square cycles through dawn, day, dusk and night with clear skies, clouds, wind, rain, storms and mist.
 
 ![Maru at dusk, with the copper workshop on the left and Nayan approaching the square](assets/maru-dusk.png)
 
@@ -92,6 +123,7 @@ node tests/maru.mjs
 node tests/life.mjs
 node tests/sword.mjs
 node tests/community.mjs
+node tests/chapter.mjs
 node tools/game.mjs
 node tests/standalone.cjs
 node tests/preview.mjs

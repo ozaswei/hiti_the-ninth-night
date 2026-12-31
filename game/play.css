@@ -54,3 +54,23 @@ kbd{color:#ffd587;font:600 13px system-ui}
 @media(max-height:530px){#cycle{margin:7px 0}#cycle select{padding:4px;font-size:14px}}
 
 #journal{border-block:1px solid #ad895d66;color:#ffda9a;font:16px/1.45 Georgia,serif;padding:10px 0}#veil section{touch-action:pan-y}
+#veil button{touch-action:pan-y}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+#list button{text-align:left;min-width:0;line-height:1.4;font-family:Georgia,serif;font-weight:normal;padding:9px 12px;color:#fff4d7;font-size:17px}
+#list button span,#list small{display:block;color:#ffcb7e;font:600 12px system-ui}
+#list small{color:#aae5db;margin-top:5px}
+#list button:disabled{opacity:.6;cursor:default}
+#list p{grid-column:1/-1;margin:6px 0}
+#list kbd{float:right}
+#keys div,#list button[data-bind]{text-transform:capitalize}
+#touch .actions{grid-template-columns:repeat(4,var(--b))}
+#touch [data-key=sword],#touch [data-key=jump],#touch [data-key=down]{grid-column:auto;grid-row:auto}
+#touch .pad{grid-template-columns:repeat(2,var(--b))}
+@media(orientation:portrait){#touch{--b:min(12vw,64px)}}
+@media(max-width:490px){#keys{grid-template-columns:1fr}.row{gap:4px}.row button{font-size:13px;padding:7px}}
+#touch [data-key=use]{grid-column:1}
+#touch [data-key=jump]{grid-column:4}
+#touch [data-key=sword]{grid-column:3}
+#touch [data-key=parry]{grid-column:2}
+@media(orientation:landscape){#touch{--b:clamp(34px,9.2vh,68px)}}
+#veil section{scrollbar-color:#916337 #101927}

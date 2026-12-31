@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 globalThis.window=globalThis;
-for(const name of ['world','life','community','tales'])runInThisContext(readFileSync('game/'+name+'.js','utf8'));
+for(const name of ['world','life','community','tales','chapter'])runInThisContext(readFileSync('game/'+name+'.js','utf8'));
 const step=(game,frames,held={},press=held)=>{
  for(let i=0;i<frames;i++)game.step(1/120,held,i?{}:press)
 };
@@ -90,7 +90,7 @@ for(const i of [0,1]){
  assert.equal(t.result,'won',JSON.stringify(t));
  assert(g.blessed[i]);if(i)assert(didEntry&&feet);
  assert.equal(g.p.hp,5);use(g);assert(!g.trial);
- if(i){step(g,31,{jump:true});step(g,1);step(g,2,{jump:true});assert(g.p.dashed)}
+ if(i){step(g,31,{jump:true});step(g,1);step(g,2,{jump:true});assert.equal(g.p.airJumps,0);assert.equal(g.p.dashes,2)}
  console.log(t.name,t.score,'successes from fresh game, trial, blessing and return');
 }
 const retry=new Maru();retry.beginTrial(0);step(retry,2670);
