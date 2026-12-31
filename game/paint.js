@@ -48,9 +48,8 @@ function painter(cv,art){
   line([[-8,7],[0,10],[8,7]],gold,3);line([[0,10],[0,19]],gold,4);c.restore()
  }
  function lantern(x,y,s=1){
-  c.save();c.translate(x,y);c.scale(s,s);oval(0,-15,4,5,null,gold,2);
-  path([[-11,-8],[0,-15],[11,-8],[9,11],[12,15],[-12,15],[-9,11],[-11,-8]],'#b75410',gold,1.7);
-  box(-7,-6,14,16,'#ffc949');oval(0,2,4,7,white);line([[-11,-7],[11,-7]],ink,1.5);
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.drawImage(art.attire,80,943,155,308,-10.5,-24,21,41);
   glow(0,1,25,'#ff991d',.52);c.restore()
  }
  function coil(x,y){
@@ -73,7 +72,7 @@ function painter(cv,art){
   c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,284,284);
   c.translate(142-x,142-y);return actor
  }
- function endActor(layer,p,night){
+ function endActor(layer,p,night,street){
   const {scene,tile,x,y,density}=layer;
   c.save();c.setTransform(density,0,0,density,0,0);
   c.globalCompositeOperation='source-atop';
@@ -88,6 +87,17 @@ function painter(cv,art){
    box(0,0,284,284,pool)
   }
   c.restore();c=scene;
+  if(street&&street.damp>.1&&p.on&&p.y===884){
+   // Break up the upside-down actor at the seams in the paving. Each
+   // glint samples the same pose as the player, including the copper lamp.
+   c.save();c.translate(p.x,p.y+1);c.scale(1,-.33);
+   for(let j=0;j<9;j++){
+    c.globalAlpha=street.damp*(.33-.027*j);
+    const dx=1.6*sin(4.9*street.clock+1.9*j);
+    c.drawImage(tile,52*density,(193-14*j)*density,180*density,14*density,-90+dx,14*j,180,13.5)
+   }
+   c.restore()
+  }
   c.save();c.shadowColor=night>.5?'#ffa34eb8':'#130d25b0';c.shadowBlur=3;
   c.drawImage(tile,x-142,y-142,284,284);c.restore()
  }
@@ -116,45 +126,46 @@ function painter(cv,art){
  }
  function street(g,ui){
   const p=g.p,t=g.time;
-  town.sky(g);
+  c.save();c.imageSmoothingQuality='low';
+  town.sky(g);c.restore();
   geometry.roofs(g);
+  if(p.reveal>.01){
+   const radius=48+93*g.spectral;
+   const shade=c.createRadialGradient(p.x,p.y-59,12,p.x,p.y-59,radius);
+   shade.addColorStop(0,'#ffd68d13');shade.addColorStop(.65,'#c2f3f109');shade.addColorStop(1,'#89ffed00');
+   c.save();c.globalAlpha=p.reveal;
+   box(p.x-radius,p.y-59-radius,radius*2,radius*2,shade);c.restore()
+  }
   if(g.practice){
-   if(p.reveal){
-    const halo=c.createRadialGradient(p.x,p.y-55,30,p.x,p.y-55,158+g.spectral*362);
-    halo.addColorStop(0,'#ffba5520');halo.addColorStop(1,'#05152c87');
-    c.save();c.globalAlpha=p.reveal;box(0,-240,1860,1330,halo);c.restore()
-   }
    for(const [x,y] of g.rings)ring(x,y,t,p);
    return
   }
   if(g.trial){festival.signs(g,ui);return}
   if(g.arena){visions(g);return}
-  if(p.reveal){
-   const shade=c.createRadialGradient(p.x,p.y-68,30,p.x,p.y-68,579);
-   shade.addColorStop(0,'#ffcf6b12');shade.addColorStop(.43,'#2c1a310c');shade.addColorStop(1,'#01153687');
-   c.save();c.globalAlpha=p.reveal;box(0,-260,1860,1400,shade);c.restore()
-  }
-  Maru.balconies.forEach(([x,r,y,secret],i)=>{
-   if(!secret||!g.lights[i])return;
-   c.save();c.globalAlpha=g.lights[i]*.9;
-   // Old carved eaves appear piece by piece in the copper light.
-   for(let n=0;n<10;n++){
-    const u=(r-x)/10,m=x+n*u;
-    c.globalAlpha=cap(g.lights[i]*1.95-Math.abs(n-4.5)*.2)*.91;
-    const h=8+3*cos(t*2+n);
-    path([[m+3,y+1],[m+u,y],[m+u+2,y+14],[m-3,y+14]],'#27465b','#82c7bd',1);
-    oval(m+u*.5,y+14,u*.48,5,'#172735','#8adad9',1);
-    oval(m+u*.5,y+13,2,2,teal);
-    if(n%3===0)path([[m,y+19],[m+13,y+19],[m+5,y+30+h]],'#934935','#e9b66a');
-    glow(m,y-h,17,'#80ffff',.3)
+  // Individual lotus impressions open in the light. Never draw the
+  // collision strip, even when the entire width has been discovered.
+  Maru.balconies.forEach(([l,r,y,secret],i)=>{
+   if(!secret||g.lights[i]<.002)return;
+   for(let n=0;n<4;n++){
+    const x=l+(r-l)*(.115+n*.256),near=cap((222-Math.hypot(x-p.x,y-p.y+60))/66);
+    const weight=cap(1.5*g.lights[i]-.42+near*.35);
+    if(weight<=0)continue;
+    c.save();c.globalAlpha=weight*(.46+.54*near);
+    c.translate(x,y+5+(1-weight)*13+sin(2*t+3*n)*1.6);c.scale(.4+.6*weight,.4+.6*weight);
+    glow(0,0,27,'#65ece1',.26);
+    for(let j=-2;j<=2;j++){
+     c.save();c.rotate(j*.63);
+     c.beginPath();c.moveTo(0,5);c.bezierCurveTo(-6,-1,-2,-6,0,-8);
+     c.bezierCurveTo(4,-3,5,1,0,5);c.fillStyle=j%2?'#7db1a297':'#aafdecad';c.fill();
+     c.strokeStyle='#befff1';c.lineWidth=.72;c.stroke();c.restore()
+    }
+    for(let j=0;j<4;j++){
+     const q=(.45*t+n*.37+j*.23)%1;
+     c.globalAlpha=weight*sin(q*Math.PI);oval(sin(7*j+n)*15+cos(6*q)*4,7-30*q,.92,1.1,'#d9fff6')
+    }
+    c.restore()
    }
-   c.restore()
   });
-  c.save();c.translate(958,811);c.rotate(g.bellTime?.16*sin((t-g.bellTime)*25)*Math.exp(-(t-g.bellTime)*3):0);
-  oval(0,71,58,8,'#321d25a6');
-  for(const j of [-1,1])line([[21*j,31],[33*j,70]],'#4c2116',10);
-  path([[-29,6],[-27,38],[-38,53],[38,53],[27,38],[29,6]],grad(5,53,'#ffb867','#a23f1c','#ffc56c'),'#4a221a',3);
-  oval(0,6,30,8,'#b5541c',gold,3);oval(0,5,22,4,'#542417');mark(0,28,10,'#642616',gold);c.restore();
   for(const [x,y] of g.rings){
    const yy=y-52;
    const twitch=g.impulses.find(v=>v.kind==='hook'&&v.x===x);
@@ -174,21 +185,12 @@ function painter(cv,art){
   });
   for(let i=0;i<31;i++){
    const x=315+42*i,y=865+Math.sin(i*2)*6;const a=g.trail[i];
-   if(!a)continue;c.save();c.globalAlpha=a;glow(x,y,24,'#5adacc',.55);oval(x,y,9,3,teal);oval(x+13,y,2,2,teal);c.restore()
+   if(!a)continue;
+   c.save();c.globalAlpha=a*cap((160-abs(p.x-x))/56);c.translate(x,y);c.rotate(i%2?.14:-.14);
+   glow(0,0,16,'#79ffec',.38);oval(4,0,5,2.2,'#9bfdeb');oval(-4,0,2,1.9,'#a6e6dc');c.restore()
   }
-  if(g.clears.length&&p.y>808){
-   const x=p.x<930?131:1510;
-   if(Math.abs(p.x-x)<195)tag('Shop',x,736,teal)
-  }
-  const door=g.atDoor&&g.interaction?.kind!=='store';
-  if(p.y>785&&p.x<810){
-   mark(212,635+4*Math.sin(t*3),12,ink,gold);
-   tag(door?ui.use+'  ·  '+(g.won?'Rematch':'Enter workshop'):'Copper workshop',212,589,door?teal:gold)
-  }
+  if(p.y>785&&p.x<680)mark(217,682+3*sin(t*3),8,ink,g.atDoor?teal:gold);
   festival.signs(g,ui);
-  if(g.street.people[13].reaction)return;
-  if(g.atMarket)tag(ui.use+'  ·  Talk',1667,656,white);
-  else if(p.x>1560&&p.y>810)tag('Market closed',1667,656,gold)
  }
  function visions(g){
   const a=g.arena,id=a.id,t=a.t,p=g.p;
@@ -428,7 +430,7 @@ function painter(cv,art){
   box(0,0,1440,157,grad(0,157,'#030914a6','#020c1a00'));
   oval(70,68,51,51,ink,'#986139',4);oval(70,68,47,47,'#192634',gold,2);
   c.save();c.beginPath();c.arc(70,68,44,0,tau);c.clip();
-  c.drawImage(art.rig,343,6,255,290,19,18,100,113);c.restore();
+  c.drawImage(art.cast,217,0,217,217,17,14,105,111);c.restore();
   mark(70,16,8,ink,gold);mark(70,120,7,ink,gold);
   meter(143,39,229,17,p.hp/g.maxHP,['#ff9a7a','#eb4333','#891526'],g.maxHP);
   meter(144,75,189,11,p.oil,['#fff4ac','#ffb929','#cd6224'],4);
@@ -482,7 +484,7 @@ function painter(cv,art){
    const size=mobile?Math.min(26,24*682/Math.max(1,c.measureText(hint).width)):22;
    if(mobile)panel(351,716,738,57,'#070e21dd','#c69451');
    label(hint,pos,mobile?745:750,size,g.noteTime>0?teal:white);c.restore();
-   if(!mobile)label(g.practice?'[   Speed      ]   Freeze or resume      .   One frame      Esc   Practice menu':ui.help,mid,783,16,'#efcd99');
+   if(!mobile&&(g.practice||g.time<9))label(g.practice?'[   Speed      ]   Freeze or resume      .   One frame      Esc   Practice menu':ui.help,mid,783,16,'#efcd99');
   }else{
    label(hint,mid,684,22,g.noteTime>0?teal:white);
    label('T H E   H O L L O W   H A N D S',mid,729,22,white,true,true);
@@ -505,20 +507,20 @@ function painter(cv,art){
   if(!g.shop&&g.street.people[13].reaction&&g.p.x>1500)return 'Give the seller a moment.';
   if(!b){
    if(p.swing)return 'Jump + steer to chain. Release '+ui.rope+' to coast, jump for lift.';
-   if(p.y>715&&Math.abs(p.x-958)<126)return 'Practice bell    ·    Jump, then hold ↓ + '+ui.sword+' to rebound.';
-   const u=g.interaction,button=ui.touch?'Tap':ui.use;
+   const u=g.interaction,button=ui.touch?(ui.use||'Talk'):ui.use;
    if(u?.kind==='store')return button+'  ·  Browse '+(p.x<930?'the coppersmith’s goods':'Tara’s stock');
    if(u?.kind==='help')return button+'  ·  '+u.label+'   /   '+u.actor.owner.name;
    if(u?.kind==='tale')return button+'  ·  Hear '+u.actor.name+'’s story';
    if(u?.kind==='begin'||u?.kind==='wait')return button+'  ·  '+u.label;
    if(u?.kind==='reveal')return p.lit?'Let the light settle around the sign…':ui.lamp+'  ·  Light your lamp here';
    if(u?.kind==='chat')return button+'  ·  Talk to '+u.actor.name;
+   if(p.y>715&&Math.abs(p.x-958)<126)return 'Practice bell    ·    Jump, then hold ↓ + '+ui.sword+' to rebound.';
    if(g.atDoor)return ui.use+'  ·  '+(g.won?'Fight the Hollow Hands again':'Enter the copper workshop');
    if(g.won&&!g.has(1))return 'Asan   ·   Defeat the Fish Above the Roofs to learn Spin Blade.';
    if(p.wall)return 'Jump to kick off the wall.';
    if(g.count===3)return g.won?'Maru is safe.  ·  Return to the workshop for a rematch.':'All wicks found  ·  Enter the copper workshop on the left.';
    if(p.lit&&p.reveal<.8)return 'Hold the light steady…';
-   if(p.lit)return 'Collect the blue wicks  ·  Hold '+ui.rope+' near a glowing ring to swing.';
+   if(p.lit)return 'Jump, then hold '+ui.rope+' near a glowing ring to swing.';
    if(g.won)return 'The bowl is safe.  ·  Use '+ui.lamp+' to find spirit wicks.';
    if(!g.lore[0]&&p.x<975)return 'Find Aju beneath the gold diamond to hear a story.    ·    Workshop  ←';
    return '←  Enter the copper shop to fight, or raise your lamp with '+ui.lamp+' to explore.'

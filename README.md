@@ -8,6 +8,14 @@ Download the repository with **Code → Download ZIP**, extract it, and open [ga
 
 Start in Maru square. Head left to the copper workshop or press Tab for chapter memories. Use the lamp to uncover three wicks on the roofs. They grant an extra heart for the session. Go right from the starting point to the practice bell. Open Esc → Practice to test the entire movement kit in a separate courtyard.
 
+### Golden hour in Maru
+
+Use **Pause → View · Wide** to switch to **Close**. Both views keep the same collision geometry. The camera widens during rope transfers and can frame a conversation with Aju. Walk to either edge to see the coppersmith and the flower cart. The front line of paving is the conversation row. Pause there to let a passer-by approach. Look for the swinging hammer, lifted pots, children with kites, and helpers after a spill. At closing time residents queue at two thresholds and go inside.
+
+The street uses a 2.5D renderer. Image-based materials for the distant valley, carved buildings, faces, clothing and wildlife are combined with articulated parts, projected geometry, local shading and animated surfaces. The horizon shifts only 1.8 pixels per 100 pixels of horizontal camera travel. Clouds drift independently. The hiti, bell, flower cart, trays, copper and clay vessels, umbrellas, baskets, drums, kites and planting have separate drawing and motion routines. Distant roofs, painted shop displays and some small decorative details remain part of the scene artwork. They have no independent collision or inventory behaviour.
+
+In daylight, look for pigeons, mynas, sparrows, crows, bulbuls, swallows and soaring kites. Rain sends animals to shelter and brings out umbrellas. At night watch for bats, rats and lamp carriers. The lamp reveals nearby tracks, wicks and lotus footholds gradually within 204 world units. Watch for each group of petals to open before stepping across.
+
 ### Practice courtyard
 
 Use the sloping eaves, narrow beams, two outside walls, five rope rings and three bronze targets. Hold down and attack above a target to chain rebounds. The hit counter includes ordinary cuts. The pause menu lets you change the time, weather, outfit and camera. The courtyard suspends the street session. Return to Maru restores your position, street clock and story abilities. Outfit and camera choices carry over.
@@ -56,7 +64,7 @@ Existing saves use recorded victories to grant techniques. The retired trial, cl
 | Pause, rebind keys, sound and fullscreen | Esc or P | Start |
 | Chapter memories, shops and journal | Tab, I, M | Pause menu |
 
-On a touchscreen use landscape orientation and the on-screen buttons. In the air press down and attack while above a target. A clean rebound sends Nayan into a roll, refreshes any unlocked second jump and air dash. Chain as many as you can. For a swing, aim for a hanging ring, keep the rope held and steer. Adjust length with up or down. Let go to carry your speed or jump for lift.
+On a touchscreen use landscape orientation and the on-screen buttons. In the air press down and attack while above a target. A clean rebound sends Nayan into a roll, refreshes any unlocked second jump and air dash. Chain as many as you can. To swing, jump first. Once Nayan has risen clear of the street, hold Rope and steer toward a hanging ring. Adjust length with up or down. Let go to carry your speed or jump for lift.
 
 The five diamonds below the oil gauge track embers. Gain them by rebounding, parrying or cutting workshop knots. Flare uses one, healing uses two and the protective burst uses five. Stay still to see Nayan's idle gestures. Different gestures appear at roof edges, beside walls, near dogs and in bad weather.
 
@@ -85,13 +93,13 @@ Victories, clues, blessings, copper, purchases and keyboard bindings persist in 
 
 ### Nayan and the rope
 
-Maru uses a side-on 2.5D presentation. Painted buildings sit behind perspective-projected timbers, roof courses, paving stones and lanterns. The player stays on one movement plane. Nayan’s joint sockets turn in depth, his elbows and knees use a two-bone solve and the drawn blade shares its projected segment with hit detection. A high-resolution transparent character pass keeps the painted face and clothing legible. The output canvas follows the physical display resolution up to 3840 × 2160.
+Maru uses a side-on 2.5D presentation. The carved buildings sit behind perspective-projected timbers, roof courses, paving stones and lanterns. The player stays on one movement plane. Nayan’s joint sockets turn in depth, his elbows and knees use a two-bone solve and the drawn blade shares its projected segment with hit detection. A high-resolution transparent character pass keeps the painted face and clothing legible. The output canvas follows the physical display resolution up to 3840 × 2160.
 
 Nayan can wear Workshop, Festival or Indigo colours. Copper fittings change with purchases, his breathing follows exertion and his shoes collect mud on wet streets. Chains of damped links carry wind, momentum and nearby gusts along his sash, residents’ clothing, Lakhey’s costume and the cords, roots, fins and cloth attached to each memory. Soaked strips hang heavier and gradually dry. Clothing, ground and lantern light respond to the time of day.
 
-To cross the three street rings, hold D and the right mouse button or G. As Nayan passes the bottom of the swing and starts to rise, tap Space. Keep both direction and rope held to reach for the next lit ring. Repeat on the second swing. Reverse direction with A if you want to catch the previous ring again. Release the rope to coast, or tap it for a quick pull. W and S adjust rope length. After Itum Bahal, Shift launches a faster exit.
+To cross the three street rings, jump near the first ring. Once Nayan rises 65 units above takeoff, hold D and the right mouse button or G. Casting from a standing position has no effect. The falling bowl in the workshop has its own catch input. As Nayan passes the bottom of the swing and starts to rise, tap Space. Keep both direction and rope held to reach for the next lit ring. Repeat on the second swing. Reverse direction with A if you want to catch the previous ring again. Release the rope to coast, or tap it for a quick pull. W and S adjust rope length. After Itum Bahal, Shift launches a faster exit.
 
-The ring glow and throw use the same range check. The rope reaches 580 units from the extended hand. Automatic targeting covers a 110° cone. An early press stays active for 150 ms. After a release the old ring is guarded for 450 ms unless you turn back deliberately.
+The ring glow and throw use the same range check. The rope reaches 580 units from the extended hand. Automatic targeting covers a 110° cone. An early airborne press stays active for 150 ms. After a release the old ring is guarded for 450 ms unless you turn back deliberately.
 
 At a steady pace, Nayan walks at two steps per second with Ctrl held and runs at about 3.5. His feet follow distance travelled, while his shoulders and hands follow the load of the lamp and rope.
 
@@ -111,7 +119,7 @@ Stay still for a moment to watch a neighbourhood incident. Look for spilled wate
 
 - Approach the pigeons, run past a cat or stop near a shopper. Villagers visit stalls, greet each other, dance, pray and seek cover. Look for umbrellas in showers, shawls in cooler weather, and bats and rats after dark.
 - Hold toward the edge of a balcony while falling to pull up. Hold into either outside wall to slide, then jump to kick off. Both foreground buildings have walkable roof slopes. Distant buildings are scenery.
-- Turn on the lamp and let its light spread. Old tiled eaves support Nayan as they materialize. Nearest details emerge first and fade after the lamp goes out.
+- Turn on the lamp and wait for the lotus footholds to open. Nearest details emerge first and fade after the lamp goes out.
 
 ### Stories and trials
 
@@ -133,7 +141,7 @@ The square cycles through dawn, day, dusk and night with clear skies, clouds, wi
 - [Kathmandu boss gallery](docs/HITI-Kathmandu-Boss-Gallery.pdf) contains ten mini-bosses and Kichkandi's three phases. Open the PDF in a PDF reader to follow its portrait links.
 - [Maru combat study](concepts/maru-combat-wide.png) shows Nayan facing the Hollow Hands. [Early exploration study](concepts/maru-exploration.png) shows the street before the camera pulled back.
 
-The PDFs use compressed illustrations. The original PNGs are in [assets](assets/) and [concepts](concepts/). Early studies document the design process. The interactive preview shows the current camera and equipment.
+The PDFs use compressed illustrations. The original PNGs are in [assets](assets/) and [concepts](concepts/). Early studies document the design process. The interactive book preserves the early camera and equipment studies. Open the game to see the latest version.
 
 ## Open the Phase 1 preview
 
@@ -173,6 +181,9 @@ node tests/maru.mjs
 node tests/transfer.mjs
 node tests/weight.mjs
 node tests/life.mjs
+node tests/town.mjs
+node tests/wildlife.mjs
+node tests/scenery.mjs
 node tests/sword.mjs
 node tests/community.mjs
 node tests/chapter.mjs

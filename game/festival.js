@@ -19,18 +19,10 @@ function makeFestival(kit,town,body,uiKit){
  function signs(g,ui){
   const s=g.street,p=g.p;
   if(g.trial){vision(g);return}
-  // A stepped stone basin and a continuous stream beside the water route.
-  c.save();c.globalAlpha=.91;
-  for(let i=0;i<3;i++)box(487+i*6,840-i*7,132-i*12,7,i===1?'#625b62':'#302b39');
-  oval(553,828,50,6,'#4b8d9c','#cda87a',2);
-  box(538,785,28,41,'#594d4a');oval(552,786,17,16,'#8c7461','#433641',2);
-  for(const v of [-1,1]){oval(552+v*6,784,4,4,'#cfb289');oval(552+v*6,784,2,2,ink)}
-  oval(552,792,6,4,ink);line([[552,793],[552,820],[553,828]],'#a4e9fc',3);
-  oval(553,828,9+5*sin(g.time*8),2.4,null,'#c8f7ff');c.restore();
   if(p.reveal){
    c.save();c.globalAlpha=p.reveal;
-   glow(p.x+p.face*16,p.y-44,78+g.spectral*167,'#ffb438',.22);
-   oval(p.x,p.y,66+g.spectral*111,11,'#fca63728');
+   glow(p.x+p.face*16,p.y-44,44+g.spectral*53,'#ffb438',.22);
+   oval(p.x,p.y,32+g.spectral*44,11,'#fca63728');
    c.restore()
   }
   if(g.ghost>.01){
@@ -42,11 +34,11 @@ function makeFestival(kit,town,body,uiKit){
    c.restore()
   }
   const elder=s.people[18];
-  if(!g.story&&p.y>711){
+  if(!g.story&&g.atStreet){
    for(const [i,a] of [elder].entries())if(a.alpha>.7&&!a.reaction&&!g.lore[i]){
-    mark(a.x,a.y-122+4*sin(g.time*3),10,ink,gold,1.7);oval(a.x,a.y-122+4*sin(g.time*3),3,3,gold)
+    mark(a.x,a.y-151+4*sin(g.time*3),9,ink,gold,1.7);oval(a.x,a.y-151+4*sin(g.time*3),3,3,gold)
    }
-   if(!g.lore[0]&&abs(p.x-elder.x)<323&&!(s.speech?.until>s.clock))tag('Aju  ·  Story',elder.x,681,gold)
+
   }
   for(let i=0;i<gates.length;i++)if(g.lore[i]){
    const x=gates[i],y=794;
@@ -128,6 +120,7 @@ function makeFestival(kit,town,body,uiKit){
   if(d){
    const l=d.lines;
    box(0,0,1440,810,'#00081762');
+   c.save();c.translate(0,-66);
    panel(232,173,976,352,'#091425fa',gold);
    label(l[0].toUpperCase()+'     /     '+(d.page-1)+' OF 4',720,219,18,gold);
    label(l[1],720,271,36,pale,true,true);
@@ -138,7 +131,7 @@ function makeFestival(kit,town,body,uiKit){
     row+=word+' '
    }
    label(row.trim(),720,y,24);
-   label((ui.touch?'Next':ui.use)+'   ·   '+(d.page===5?'Remember the clue':'Continue'),720,481,20,blue);
+   label((ui.touch?'Next':ui.use)+'   ·   '+(d.page===5?'Remember the clue':'Continue'),720,481,20,blue);c.restore();
    return
   }
   if(!t)return;

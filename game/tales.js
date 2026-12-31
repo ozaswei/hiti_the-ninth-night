@@ -45,14 +45,21 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
   if(this.story)return skill('Next','story');
   if(this.trial)return this.trial.result?skill(this.trial.result==='won'?'Bow':'Retry','result'):null;
   const s=this.street,p=this.p;
+  // Street conversations require feet on the same paving. Birds, balcony
+  // silhouettes, queues at a door and figures deep in the square cannot
+  // take the foreground button, even when their projected X overlaps.
+  if(!this.atStreet||p.mantle||p.roll||p.dash||p.hurt)return null;
+  const beside=a=>!a.entering&&!a.indoors&&!a.homeTime&&a.alpha>=.98&&Math.abs(a.y-p.y)<=2;
   for(const r of s.events){
-   if(!r.done&&!r.helped&&r.time>.66&&close(p,r.x??r.owner.x,103)){
+   if(!r.done&&!r.helped&&r.time>.66&&beside(r.owner)&&close(p,r.x??r.owner.x,103)){
     const verb=r.player&&!r.apology?'Apologise':r.kind==='copper'?'Repair':
      r.broken?'Sweep':r.kind==='lantern'&&!r.flame?'Relight':r.kind==='lantern'?'Comfort':'Help';
     return skill(verb,'help',r)
    }
   }
-  if(this.clears.length&&p.y>816&&(Math.abs(p.x-131)<34||Math.abs(p.x-1510)<36))return skill('Shop','store');
+  const smith=s.people[12],seller=s.people[13];
+  if(this.clears.length&&(Math.abs(p.x-131)<34&&beside(smith)&&!smith.reaction||
+    Math.abs(p.x-1510)<36&&beside(seller)&&!seller.reaction))return skill('Shop','store');
   if(this.atDoor)return skill('Enter','door');
   for(let i=0;i<gates.length;i++){
    if(this.lore[i]&&close(p,gates[i],81)){
@@ -62,9 +69,15 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
    }
   }
   const elder=s.people[18];
-  if(close(p,elder.x,114)&&elder.alpha>.5)return skill('Talk','tale',elder,0);
-  const a=s.people.filter(a=>a.alpha>.55&&!a.reaction&&!a.homeTime&&close(p,a.x,62))
-   .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  if(close(p,elder.x,114)&&beside(elder))return skill('Talk','tale',elder,0);
+  if(this.atMarket&&beside(seller))return skill('Talk','chat',seller);
+  let a=null,dist=92;
+  for(const other of s.people){
+   const d=Math.abs(other.x-p.x);
+   if(d<dist&&beside(other)&&!other.reaction&&!other.job&&!s.closed(other)){
+    dist=d;a=other
+   }
+  }
   return a?skill('Talk','chat',a):null
  },
  useAction(){
@@ -74,8 +87,12 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
    case 'door':this.enter(true);return true;
    case 'help':s.contribute(this,a);break;
    case 'chat':s.say(a,this.clears.length&&!a.memory.scared&&!a.memory.helped?
-    (a.child?'Nayan! Show us that jump again!':bookPraise(this.clears.at(-1))):actorLine(a),3);a.face=Math.sign(this.p.x-a.x)||1;break;
-   case 'tale':this.noteTime=0;this.story={i,page:2,lines:story[i]};return true;
+    (a.child?'Nayan! Show us that jump again!':bookPraise(this.clears.at(-1))):actorLine(a),3);
+    a.speakingUntil=s.clock+3;a.face=Math.sign(this.p.x-a.x)||a.face;
+    this.p.face=-a.face;break;
+   case 'tale':
+    a.face=Math.sign(this.p.x-a.x)||a.face;this.p.face=-a.face;
+    this.noteTime=0;this.story={i,page:2,lines:story[i]};return true;
    case 'story':{
     const d=this.story;
     if(++d.page===d.lines.length){

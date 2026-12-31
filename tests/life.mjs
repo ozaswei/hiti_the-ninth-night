@@ -49,9 +49,14 @@ advance(wall,2,{left:true,jump:true});assert(wall.p.dx>0&&wall.p.dy<0);
 const lamp=new Maru();
 advance(lamp,1,{lamp:true});
 assert.equal(lamp.lights[8],0);assert.equal(lamp.wickLight[0],0);
-advance(lamp,185);assert(lamp.lights[8]>0&&lamp.lights[8]<1);
-assert(lamp.lights[8]>lamp.lights[9]&&lamp.lights[10]===0);
-advance(lamp,180);assert(lamp.lights[8]>.9);
+advance(lamp,360);
+assert.equal(lamp.lights[8],0);assert.equal(lamp.wickLight[0],0);
+assert(lamp.trail.filter(x=>x>0).length<=10);
+Object.assign(lamp.p,{x:570,y:491,dy:0,on:true,ground:Maru.balconies[8]});
+lamp.lights[8]=.5;
+advance(lamp,12);assert(lamp.lights[8]>.5&&lamp.lights[8]<1);
+assert(lamp.lights[9]===0&&lamp.lights[10]===0);
+advance(lamp,50);assert(lamp.lights[8]>.9);
 advance(lamp,18,{lamp:true});assert(lamp.lights[8]>.2);
 advance(lamp,285);assert.equal(lamp.lights[8],0);
 

@@ -42,13 +42,13 @@ for(const outcome of ['lit','out','wet','broken']){
  assert.equal(g.p.hp,5)
 }
 const relight=new Maru(),rs=relight.street;rs.timeChoice=3;step(relight,300);
-const lamp=rs.people[1];lamp.x=970;lamp.face=1;
+const lamp=rs.people[1];lamp.x=970;lamp.y=884;lamp.face=1;
 rs.drop(relight,lamp,'lantern',true,'wet');
 step(relight,121,{lamp:true});relight.p.x=lamp.x;
 assert.equal(relight.interaction.label,'Apologise');use(relight);use(relight);
 assert(lamp.reaction.flame&&lamp.memory.helped);
 const bystander=new Maru();bystander.street.timeChoice=3;step(bystander,400);
-const lit=bystander.street.people[8];lit.x=912;bystander.p.x=870;bystander.p.face=1;
+const lit=bystander.street.people[8];lit.x=912;lit.y=884;bystander.p.x=870;bystander.p.face=1;
 step(bystander,23,{sword:true});assert(bystander.street.events.some(e=>e.kind==='lantern'&&e.player));
 console.log('Independent events, families, children, workshop time, lamp outcomes and relighting passed');
 for(const i of [0]){

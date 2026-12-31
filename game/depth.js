@@ -4,7 +4,7 @@
 'use strict';
 const {abs,max,min,sin,cos,PI}=Math;
 function depth(kit){
- const {c,oval,line,path,glow,grad,lantern}=kit;
+ const {art,c,oval,line,path,glow,grad,lantern}=kit;
  let cx,cy,night,wet,west;
  function project(x,y,z){
   const k=1480/(1480-z);
@@ -50,6 +50,20 @@ function depth(kit){
     }
    }
   }
+  if(!yard){
+   // Mortised struts prevent a short projecting eave from reading as an
+   // unattached ledge. Its top remains exactly on the one-way collider.
+   const dir=l<930?-1:1,x=dir<0?r-10:l+10;
+   const d=width<170?52:31;
+   const foot=[x+dir*d,at(x)+d*.94+4];
+   const inner=[x+dir*5,at(x)+8];
+   line([inner,foot],'#241416',12);line([inner,foot],'#794328',6);
+   line([[inner[0]+dir*2,inner[1]+3],[foot[0],foot[1]-3]],'#e5a46e92',1.65);
+   if(l===1416){
+    post(1524,385,-12,434);
+    line([[1480,387],[1544,430]],'#3d231c',11)
+   }
+  }
   beam(l+4,r-4,y+5,slope,h,-1,76,'#452432','#9d4a38','#231422');
   beam(l,r,y,slope,7,0,53,'#a1583e',wet>.48?'#848288':'#bc7752','#4b2530');
   const n=Math.ceil(width/19);
@@ -60,6 +74,15 @@ function depth(kit){
    oval(x,yy+6,width/n*.46,4.9,dark?'#683631':'#914739','#301b25',1);
    oval(x,yy+5,width/n*.37,2.7,dark?'#9c5537':'#bb6744');
    if(yard||!(i%3))oval(x,yy+6,1.7,1.8,'#ffd381')
+  }
+  if(!yard&&art.maru){
+   c.save();c.translate(l,y);c.transform(1,slope/width,0,1,0,0);
+   const n=Math.ceil(width/148);
+   for(let i=0;i<n;i++){
+    c.drawImage(art.maru,795,571,99,14,i*width/n,-2,width/n+.45,17)
+   }
+   c.globalAlpha=wet*.46;line([[0,1],[width,1]],'#b2dafc',1.65);
+   c.restore()
   }
   if(yard)line([[l+6,y+15],[r-6,y+slope+15]],'#c58548',1.7);
   if(night>.04)path([[l,y],[r,y+slope],[r,y+slope+h+5],[l,y+h+5]],'rgba(6,17,45,'+night*.48+')')
@@ -101,6 +124,18 @@ function depth(kit){
     const x=project(i*91,y,front)[0];
     path([[x-12,h+5],[x+12,h+5],[x+5,h+24],[x-5,h+24]],'#1a131f','#684739',1)
    }
+  }
+  if(!g.shop&&art.maru){
+   const h=project(0,y,front)[1]-y;
+   c.save();c.globalAlpha=(1-.38*night)*.71;
+   c.drawImage(art.maru,401,843,861,72,-80,y+.1,2020,h);
+   c.globalAlpha=night>.45?.16:.34;
+   for(let x=0;x<=1860;x+=68){
+    const frontX=project(x,y,front)[0],endX=project(x+68,y,front)[0];
+    if(frontX>cx+762||endX<cx-762)continue;
+    c.drawImage(art.maru,1,384,36,65,frontX,y+h+2,endX-frontX+.6,96)
+   }
+   c.restore()
   }
   if(wet>.03){
    c.save();c.globalAlpha*=wet*.48;

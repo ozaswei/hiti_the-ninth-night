@@ -35,7 +35,7 @@ run(square,1,{lamp:true});assert.equal(square.count,0);run(square,175);assert.eq
 run(square,1,{lamp:true});assert(!square.p.lit);
 run(square,130,{down:true,jump:true});assert(square.p.y>351);
 const swing=new Maru();
-run(swing,82,{rope:true,right:true});
+run(swing,12,{jump:true});run(swing,74,{rope:true,right:true});
 assert(swing.p.swing&&swing.p.y<630);
 run(swing,1);assert(!swing.p.swing&&swing.p.dy<0);
 run(swing,180);assert(swing.p.on);

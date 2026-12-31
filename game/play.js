@@ -33,14 +33,14 @@ const bindings={...defaults};
 const display=code=>code.replace(/^Key/,'').replace('Left','').replace('Control','Ctrl');
 let tab='',rebind='',changeNote='',tool=0;
 let storyGame=null,previous=null,single=false;
-let camera=shake,outfit=0;
+let camera=shake,outfit=0,closeView=false;
 try{
  const pref=JSON.parse(localStorage.getItem('hiti.appearance'));
- if(pref){camera=shake&&!!pref.camera;outfit=[0,1,2].includes(pref.outfit)?pref.outfit:0}
+ if(pref){camera=shake&&!!pref.camera;closeView=!!pref.closeView;outfit=[0,1,2].includes(pref.outfit)?pref.outfit:0}
 }catch{}
 function appearance(){
- game.camera=camera;game.outfit=outfit;
- try{localStorage.setItem('hiti.appearance',JSON.stringify({camera,outfit}))}catch{}
+ game.camera=camera;game.closeView=closeView;game.outfit=outfit;
+ try{localStorage.setItem('hiti.appearance',JSON.stringify({camera,outfit,closeView}))}catch{}
 }
 const tools=['special','heal','ultimate'];
 try{
@@ -92,6 +92,8 @@ function menu(){
  el('speed').textContent='Speed '+(game.speed||game.resumeSpeed||1)+'×';
  el('freeze').textContent=game.speed?'Freeze':'Unfreeze';
  el('outfit').selectedIndex=outfit;
+ el('lens').textContent=closeView?'View · Close':'View · Wide';
+ el('lens').hidden=!!(game.shop||game.arena||game.trial);
  el('camera').textContent=camera?'Camera follow':'Steady camera';
  el('tabs').hidden=!show;
  el('list').hidden=!tab;el('list').innerHTML='';
@@ -116,7 +118,7 @@ function menu(){
   el('hint').textContent=rebind?'Press a new key for '+rebind+'. Escape cancels.':'Choose a keyboard binding to change it. Mouse buttons always attack and cast.';
   el('list').innerHTML=Object.keys(bindings).map(x=>'<button data-bind="'+x+'">'+x+'<kbd>'+display(bindings[x])+'</kbd></button>').join('')+
    '<p>'+Maru.lessons.map(([name,how],i)=>(game.has(i)?'✓ '+name+' — '+how:name+' · Earn in '+Maru.book[i][1])).join('<br>')+'</p>'+
-   '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Steer toward the bright ring or point directly at it. Tap rope to pull past it. Hold to swing. Up and down change length. Hold a direction and rope as you jump to chain the next ring. Release to coast, or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
+   '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Jump first. Let your feet clear the ground before casting. Steer toward the bright ring or point directly at it. Tap rope to pull past it. Hold to swing. Up and down change length. Hold a direction and rope as you jump to chain the next ring. Release to coast, or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
  }
  el('hour').selectedIndex=game.street.fast&&game.street.timeChoice<0?5:game.street.timeChoice+1;
  el('sky').selectedIndex=game.street.skyChoice+1;
@@ -143,7 +145,7 @@ function primary(){
 function exit(){
  if(!game)return;
  if(game.practice){
-  game=storyGame;storyGame=null;game.camera=camera;game.outfit=outfit;
+  game=storyGame;storyGame=null;game.camera=camera;game.closeView=closeView;game.outfit=outfit;
   previous=null;single=false;lag=0;paused=false;lastMode='play';menu();return
  }
  game.intro=false;if(game.mode==='won'&&game.arena)game.startMemory(game.arena.id);else game.enter(game.mode==='won');paused=false;lastMode='play';menu()
@@ -156,7 +158,7 @@ el('practice').onclick=()=>{
  storyGame=game;
  game=new Maru(sound);
  game.street.timeChoice=storyGame.street.timeChoice;game.street.skyChoice=storyGame.street.skyChoice;
- game.camera=camera;game.outfit=outfit;game.speed=1;game.resetYard();
+ game.camera=camera;game.closeView=closeView;game.outfit=outfit;game.speed=1;game.resetYard();
  el('place').style.opacity=0;lag=0;previous=null;paused=false;menu()
 };
 function adjust(which){
@@ -181,6 +183,7 @@ function adjust(which){
 }
 for(const id of ['reset','speed','freeze','step'])el(id).onclick=()=>adjust(id);
 el('outfit').onchange=()=>{outfit=el('outfit').selectedIndex;appearance()};
+el('lens').onclick=()=>{closeView=!closeView;appearance();menu()};
 el('camera').onclick=()=>{camera=!camera;appearance();menu()};
 el('hour').onchange=()=>{
  const v=el('hour').selectedIndex;
@@ -335,11 +338,11 @@ function fitDisplay(){
 }
 async function boot(){
  const art={};
- await Promise.all(['square','workshop','rig','hands','guardians','echoes'].map(async name=>{
-  const image=new Image();image.src='art/'+name+'.png';await image.decode();art[name]=image
+ await Promise.all(['maru','workshop','attire','hands','guardians','echoes','cast','fauna','valley'].map(async name=>{
+  const image=new Image();image.src='art/'+name+(['maru','cast','fauna','attire','valley'].includes(name)?'.webp':'.png');await image.decode();art[name]=image
  }));
  fitDisplay();
- game=new Maru(sound);game.camera=camera;game.outfit=outfit;draw=makePainter(canvas,art);
+ game=new Maru(sound);game.camera=camera;game.closeView=closeView;game.outfit=outfit;draw=makePainter(canvas,art);
  window.addEventListener('resize',fitDisplay);
  if(window.ResizeObserver)new ResizeObserver(fitDisplay).observe(canvas);
  el('veil').hidden=true;draw(game,labels[current()]);requestAnimationFrame(update)

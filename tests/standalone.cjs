@@ -1,9 +1,9 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const text=fs.readFileSync('dist/HITI-Maru.html','utf8');
-const files=['square','workshop','rig','hands','guardians','echoes'];
-const assets=[...text.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
-assert.equal(assets.length,6);
-assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]+'.png'))));
+const files=['maru.webp','workshop.png','attire.webp','hands.png','guardians.png','echoes.png','cast.webp','fauna.webp','valley.webp'];
+const assets=[...text.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)/g)].map(m=>Buffer.from(m[1],'base64'));
+assert.equal(assets.length,files.length);
+assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]))));
 const grad=()=>({addColorStop(){}});
 const ctx=new Proxy({createLinearGradient:grad,createRadialGradient:grad,measureText:t=>({width:t.length*10})},{get:(o,k)=>o[k]||(()=>{})});
 class Node {
@@ -16,10 +16,10 @@ const ids=Object.fromEntries([...text.matchAll(/id="(\w+)"/g)].map(m=>[m[1],new 
 const btn=Object.fromEntries([...text.matchAll(/data-key="(\w+)"/g)].map(m=>[m[1],Object.assign(new Node(),{dataset:{key:m[1]}})]));
 const surface=new Node();
 let document={body:new Node(),querySelector:()=>surface,getElementById:id=>ids[id],querySelectorAll:()=>Object.values(btn),addEventListener:(k,f)=>events[k]=f};
-const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(this.src.startsWith('data:image/png;base64,'));return Promise.resolve()}}};
+const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(/^data:image\/(png|webp);base64,/.test(this.src));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-assert.equal(scripts.length,11);const context=vm.createContext(world);
+assert.equal(scripts.length,17);const context=vm.createContext(world);
 for(const [i,m] of scripts.entries()){
  vm.runInContext(m[1],context);
  if(i===0)world.Maru=class extends world.Maru{constructor(...args){super(...args);velocity=this}};
@@ -40,7 +40,7 @@ assert.equal(g.street.period,3);assert.equal(g.street.weather,4);assert(g.street
  handlers.pointerdown({pointerType:'touch'});const pt={pointerId:31,preventDefault(){}};
  btn.right.onpointerdown(pt);btn.jump.onpointerdown({...pt,pointerId:32});frame(22);
  assert(g.p.y<744&&g.p.x>450);btn.right.onpointerup(pt);btn.jump.onpointerup({...pt,pointerId:32});frame(50);
- pad={axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))};pad.buttons[5].pressed=true;frame(20);assert(g.p.swing);pad.buttons[5].pressed=false;frame(2);assert(!g.p.swing);
+ pad={axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))};pad.buttons[0].pressed=true;frame(6);pad.buttons[0].pressed=false;pad.buttons[5].pressed=true;frame(20);assert(g.p.swing);pad.buttons[5].pressed=false;frame(2);assert(!g.p.swing);
  frame(120);
  btn.down.onpointerdown(pt);btn.sword.onpointerdown({...pt,pointerId:32});frame(32);
  assert(g.p.charge>.42);btn.sword.onpointerup({...pt,pointerId:32});btn.down.onpointerup(pt);frame(9);
@@ -59,14 +59,14 @@ setImmediate(()=>{
  hold('KeyI',1);assert(ids.list.innerHTML.includes('Secret stock'));
  ids.bindings.onclick();ids.list.onclick({target:{closest:()=>({dataset:{bind:'sword'}})}});
  key('KeyZ');ids.primary.onclick();hold('KeyZ',8);assert(g.p.attack);
- frame(40);hold('KeyQ',220);assert(g.lights[8]>.8);
+ frame(40);hold('KeyQ',220);assert.equal(g.lights[8],0);assert(g.trail.some(v=>v>.5));
  console.log('Packaged encounter selection, shopping, key reassignment and lamp drawing passed')
 });
 setImmediate(()=>{
  const g=velocity;g.enter(false);
  const mouse=button=>surface.onmousedown({button,clientX:940,clientY:50,preventDefault(){}});
  mouse(0);frame(7);assert(g.p.attack);handlers.mouseup({button:0});
- frame(50);g.p.x=810;mouse(2);frame(15);assert.equal(g.p.swing.x,943);
+ frame(50);g.p.x=810;mouse(2);frame(4);handlers.mouseup({button:2});assert(!g.p.cast&&!g.p.swing);hold('Space',6);mouse(2);frame(15);assert.equal(g.p.swing.x,943);
  handlers.mouseup({button:2});frame(2);assert(!g.p.swing);
  g.enter(false);mouse(1);frame(5);assert.equal(g.p.embers,1);assert.equal(g.p.motion.kind,'flare');
  handlers.mouseup({button:1});
@@ -89,7 +89,7 @@ setImmediate(()=>{
  for(const camera of [false,true]){
   g.practice=false;g.enter(false);g.camera=camera;
   const p=g.p;Object.assign(p,{x:675,turn:1,face:1});frame(12);
-  key('KeyD');click(720+(943-g.camX-720)*g.zoom,405+(237-g.camY-405)*g.zoom);
+  hold('Space',6);key('KeyD');click(720+(943-g.camX-720)*g.zoom,405+(237-g.camY-405)*g.zoom);
   frame(46);assert.equal(p.swing?.x,943);
   handlers.mouseup({button:2});key('Space');frame(5);key('Space',true);
   click(720,405);frame(2);assert.equal(p.cast?.x??p.swing?.x,1358);
@@ -111,5 +111,10 @@ setImmediate(()=>{
  assert.equal(yard.outfit,2);assert.equal(yard.camera,false);ids.freeze.onclick();frame(8);assert(yard.time>stop+.02);
  hold('Escape',1);ids.exit.onclick();assert.equal(original.p.x,647);assert.equal(original.time,before);
  frame(6);assert(original.time>before&&original.outfit===2&&!original.practice);
+ hold('Escape',1);ids.lens.onclick();ids.primary.onclick();frame(68);
+ assert(original.closeView&&original.zoom>1.5);
+ hold('Escape',1);ids.lens.onclick();ids.primary.onclick();frame(70);
+ assert(!original.closeView&&original.zoom<1.02);
+ console.log('Close inspection and wide street cameras passed');
  console.log('Courtyard menu, speed, freeze, frame advance, outfits, camera and return to saved position passed')
 });

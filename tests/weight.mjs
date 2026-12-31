@@ -63,3 +63,101 @@ assert(hands.impulses.some(i=>i.kind==='slam'));
 const trial=new Maru();trial.lore[0]=true;trial.beginTrial(0,true);frames(trial,533);
 assert(trial.trial.dancer.x<570&&trial.impulses.some(i=>i.kind==='slam'));
 console.log('Ten mini-bosses, three finale phases and the Lakhey trial passed');
+
+// Capture the final canvas transforms. Simulation positions alone cannot
+// detect a wrist detaching, a rotating elbow or a planted boot sliding.
+runInThisContext(readFileSync('game/rig.js','utf8'));
+const readRig=()=>{
+ let geometry,cvs=[1,0,0,1,0,0],stack=[];
+ const noop=()=>{},project=(x=0,y=0)=>[cvs[0]*x+cvs[2]*y+cvs[4],cvs[1]*x+cvs[3]*y+cvs[5],Math.atan2(cvs[1],cvs[0])];
+ const c={
+  save(){stack.push(cvs)},restore(){cvs=stack.pop()},setLineDash:noop,
+  translate(x,y){const [X,Y]=project(x,y);cvs=[...cvs.slice(0,4),X,Y]},
+  rotate(t){const [a,b,c,d,x,y]=cvs,s=Math.sin(t),f=Math.cos(t);cvs=[a*f+c*s,b*f+d*s,c*f-a*s,d*f-b*s,x,y]},
+  scale(u,v){const [a,b,c,d,x,y]=cvs;cvs=[a*u,b*u,c*v,d*v,x,y]},
+  drawImage(im,sx,sy){
+    if(sx===942)geometry.shoes.push(project());
+    if(sx===82&&sy===640)geometry.shoulders.push(project());
+  }
+ };
+ const body=makeRig({c,art:{rig:{}},line:(pts,col)=>{if(col==='#321e15')geometry.lines.push(pts)},glow:noop,
+  oval:noop,
+  path:(pts,fill,stroke)=>{if(stroke==='#492222')geometry.hands.push(project())}});
+ return g=>{geometry={hands:[],shoes:[],shoulders:[],lines:[]};body.hero(g);return geometry}
+};
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const metrics=readRig(),diff=(a,b)=>Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))*180/Math.PI;
+
+function position(g,x,dir=1){
+ g.enter(false);g.camera=true;g.zoom=1.045;g.camX=x<720?-720*(1-1/g.zoom):420+720*(1-1/g.zoom);
+ Object.assign(g.p,{x,face:dir,turn:dir});
+ frames(g,24)
+}
+let slip=0;
+for(const dir of [1,-1])for(let i=88;i<=156;i+=2){
+ const g=new Maru();position(g,dir===1?400:1240,dir);
+ frames(g,i,{[dir===1?'right':'left']:1});
+ let first;
+ for(let f=0;f<53;f++){
+  const cam=g.camX;g.step(dt);
+  if(g.p.dx)continue;
+  first??=metrics(g);
+  assert(dir*(g.camX-cam)>-1e-5,'camera reversal while stopping')
+ }
+ const last=metrics(g),foot=Number(first.shoes[1][1]>first.shoes[0][1]);
+ slip=Math.max(slip,distance(first.shoes[foot],last.shoes[foot]))
+}
+console.log('70 stops, maximum planted boot displacement',slip.toFixed(2));
+assert(slip<2);
+{
+ const g=new Maru();position(g,357);
+ let prev=metrics(g);
+ for(let i=0;i<54;i++){
+  frames(g,1,{parry:i===0});
+  const m=metrics(g);
+  if(!i)assert(g.p.guarding,'protection starts before the blade finishes rising');
+  for(const side of [0,1]){
+   assert(distance(prev.hands[side],m.hands[side])<10,'guard snapped');
+   assert(diff(prev.hands[side][2],m.hands[side][2])<30,'guard wrist popped')
+  }
+  prev=m
+ }
+}
+{
+ const g=new Maru();position(g,357);frames(g,12,{jump:1});
+ const hooks=new Set();
+ let prev;
+ for(let i=0;i<230;i++){
+  const jump=i===78||i===168;
+  g.step(dt,{right:1,rope:1,jump},!i?{right:1,rope:1}:jump?{jump:1}:{});
+  const m=metrics(g);
+  if(g.p.swing){
+   hooks.add(g.p.swing.x);
+   assert(distance(m.hands[0],m.lines[0][0])<.1,'rope detached from grip');
+   assert(distance(m.hands[1],m.shoulders[1])>10,'lower hand folded into shoulder');
+   if(prev)assert(diff(prev.hands[1][2],m.hands[1][2])<45,'lower wrist flipped')
+  }
+  prev=g.p.swing?m:null
+ }
+ assert.equal(hooks.size,3)
+}
+{
+ const g=new Maru(),hold={rope:1};
+ position(g,357);frames(g,12,{jump:1});
+ for(let i=0;i<218;i++){
+  const turn=i>=110;
+  g.step(dt,{...hold,right:!turn,left:turn},i?{}:hold);
+  if(!g.p.swing)continue;
+  const m=metrics(g);
+  assert(distance(m.hands[1],m.shoulders[1])>13,'free hand crossed shoulder while turning')
+ }
+}
+{
+ const g=new Maru(),aju=g.street.people[18];
+ position(g,aju.x+64,-1);frames(g,1,{use:1});
+ assert(g.story);
+ frames(g,240);
+ assert(g.zoom>1.55&&g.zoom<=1.57,'story close-up');
+ assert(g.p.joints.listen>.9,'Nayan should stay animated during the story')
+}
+console.log('Continuous guard, lower wrist, upper rope contact, reversal and story close-up passed');

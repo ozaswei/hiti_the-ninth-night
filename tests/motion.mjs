@@ -17,7 +17,7 @@ function tick(k={}){
  }
 }
 // Simulate a moving catch and multiple passes with no further steering.
-g.p.x=680;
+g.p.x=680;for(let i=0;i<12;i++)tick({jump:1});
 let reversals=0,last=0,peak=0,load=0;
 for(let i=0;i<750;i++){
  tick({rope:true,right:i<72});
@@ -46,7 +46,7 @@ console.log('Smooth reversals, climb, descent and momentum release passed');
 g.enter(false);g.p.x=675;g.p.turn=g.p.face=1;
 const used=new Set();
 for(let i=0;i<390;i++){
- const k=i<24?{}:i<116?{rope:1,right:1}:i<126?{right:1}:{right:i<166,rope:1};
+ const k=i<12?{}:i<24?{jump:1}:i<116?{rope:1,right:1}:i<126?{right:1}:{right:i<166,rope:1};
  tick(k);if(g.p.swing)used.add(g.p.swing.x)
 }
 assert.deepEqual([...used],[943,1358]);

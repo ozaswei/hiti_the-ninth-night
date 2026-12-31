@@ -80,7 +80,7 @@ class Maru {
    p.embers=0;p.nova=.5;p.inv=1.1;this.waves=[];this.sound('heavy');this.burst(p.x,p.y-48,'#ff9d43',50,380)
   }
   if(down.parry&&!p.parryWait){
-   p.block=.235;p.parryWait=.49;p.charge=p.attack=p.chain=p.cool=0;this.sound('backcut')
+   p.guardFrom=p.motion;p.block=.235;p.parryWait=.49;p.charge=p.attack=p.chain=p.cool=0;this.sound('backcut')
   }
   if(p.block){if(down.sword)p.queue=.23;return}
   if(p.streak&&p.spin>0&&keys.down&&keys.sword&&!down.sword)return;
@@ -162,14 +162,27 @@ class Maru {
   p.cutting=active&&elapsed>=start&&elapsed<=end;
   p.guarding=p.block>0||active&&elapsed<.201;
   p.blade=null;
-  if(p.block){
-   p.motion={pose:[17,-9,-1.12,0,-3,5],weight:1,dir,kind:'guard',elapsed:0,strength:1};
-   p.blade={x:p.x+14*dir,y:p.y-82,span:48,angle:-1.12,dir};p.cutting=false
+  // Guard protection starts on the press. The forearm travels to the
+  // guard position over 76 ms, then keeps the guard until recovery.
+  const guardTime=.49-p.parryWait;
+  if((p.block||p.guardFrom&&guardTime<.345)&&!active&&!charging&&!p.hurt){
+   const lift=smooth(guardTime/.076),settle=smooth((guardTime-.235)/.11);
+   const guard=[17,-9,-1.12,0,-3,5],from=p.guardFrom;
+   const prior=from?.weight&&from.dir===dir?from.weight:0;
+   const hold=(prior+(1-prior)*lift)*(1-settle);
+   if(prior)for(let i=0;i<guard.length;i++)guard[i]=from.pose[i]+(guard[i]-from.pose[i])*lift;
+   const angle=guard[2],x=p.x+dir*(guard[0]+guard[3]+guard[4]),y=p.y-78+guard[1]+guard[5];
+   p.motion={pose:guard,weight:hold,dir,kind:'guard',elapsed:guardTime,strength:1};
+   p.blade={x,y,tx:x+dir*48*Math.cos(angle),ty:y+48*Math.sin(angle),span:48,angle,dir};p.cutting=false
   }else if(weight>.001){
    const [hx,hy,angle,shift,pitch,sink]=pose;
    const spin=p.swing?0:k==='spin'?smooth(elapsed/.293):0;
    const rot=dir*spin*Math.PI*2+(p.swing?-p.swing.a:0);
-   const pivot=p.swing?-58:-54,rx=dir*(shift+pitch+hx-3)-(p.swing?10*p.face:0),ry=(p.swing?-89:-78)+hy+sink-pivot;
+   const pivot=p.swing?-58:-54;
+   // A hanging fighter rotates around the grip. Remove the ground
+   // lunge from the weapon arc so the edge and wrist stay together.
+   const rx=p.swing?-17*p.turn+2*p.joints.hips-5*p.joints.pump+dir*(hx+pitch*.45):dir*(shift+pitch+hx-3);
+   const ry=p.swing?-88+hy-4*p.joints.stretch-pivot:-78+hy+sink-pivot;
    const x=p.x+rx*Math.cos(rot)-ry*Math.sin(rot),y=p.y+pivot+rx*Math.sin(rot)+ry*Math.cos(rot);
    const length=k==='flare'?62:k==='spin'?58:k==='finish'?55:k==='counter'?54:50;
    const yaw=['flare','spin','dive','rise'].includes(k)?0:.59*Math.sin(14*(elapsed-.145))*phase;
@@ -198,11 +211,18 @@ class Maru {
  get surfaces(){return this.practice?yardRoofs:this.trial||this.arena?[]:this.shop?benches:balconies}
  get rings(){return this.practice?yardRings:this.trial?[]:this.shop?shopRings:streetRings}
  get floor(){return this.shop?SHOP:STREET}
- get atDoor(){return !this.shop&&!this.arena&&this.p.x<336&&this.p.y>812}
- get atMarket(){return !this.shop&&this.p.x>1560&&this.p.y>810&&this.street.people[13].alpha>.5&&!this.street.people[13].reaction}
+ get atStreet(){
+  const p=this.p;
+  return !(this.shop||this.arena||this.practice||this.trial||p.cast||p.swing||p.zip)&&p.on&&p.y===this.floor
+ }
+ get atDoor(){return this.atStreet&&this.p.x<336}
+ get atMarket(){
+  const seller=this.street.people[13];
+  return this.atStreet&&Math.abs(seller.x-this.p.x)<100&&seller.alpha>=.98&&!seller.entering&&!seller.reaction
+ }
  enter(shop){
   this.arena=this.story=this.trial=null;this.seals=[0];this.spectral=this.ghost=0;this.freeze=0;this.shop=shop; this.boss=null; this.mode='play';this.ambience=0;this.effects=[];this.waves=[];this.impulses=[];
-  this.p={x:shop?320:this.intro?533:362,y:this.floor,dx:0,dy:0,face:shop?1:-1,on:true,
+  this.p={takeoff:this.floor,x:shop?320:this.intro?533:362,y:this.floor,dx:0,dy:0,face:shop?1:-1,on:true,
    grace:.11,buffer:0,skip:0,swing:null,attack:0,cool:0,combo:0,chain:0,charge:0,riposte:0,ribbon:[],lastSpark:-1,inv:0,hurt:0,walk:0,
    hp:this.maxHP,oil:1,lit:false,raise:0,echo:0,lock:0};
   Object.assign(this.p,{turn:this.p.face,gait:0,pace:0,sprint:0,stepLength:56,load:0,strike:0,stagger:0,brace:0,lean:0,air:0,land:0,
@@ -211,7 +231,7 @@ class Maru {
   this.p.joints={hips:0,feet:0,grasp:0,lamp:0,silk:0,glide:0,wall:0,dash:0,
    recoil:0,fall:0,lower:0,rest:0,beat:0};
   this.lights=balconies.map(()=>0);this.wickLight=[0,0,0];this.trail=Array(31).fill(0);
-  this.zoom=1;this.lookAhead=0;
+  this.zoom=1;
   Object.assign(this.p,{roll:0,rollSide:1,recover:0,exert:0,mud:0,climbing:0,launch:0,feetWet:0});
   Object.assign(this.p.joints,{brake:0,twist:0,reach:0,pump:0,drag:0,bend:0,roll:0,push:0,slope:0,look:0,heave:0,stretch:0});
   this.camX=0;this.camY=shop?0:192;this.shake=0;this.flare=0;this.note='';this.noteTime=0;
@@ -285,17 +305,26 @@ class Maru {
   this.sound('hurt');this.shake=8;this.flare=.22;this.burst(p.x,p.y-43,'#ff6743');
   if(!p.hp){this.mode='lost';this.sound('lost')}
  }
+ // This gates only traversal. Encounter-specific rope interactions read
+ // the original buttons directly, including the bowl and ground knots.
+ get canGrapple(){
+  const p=this.p;
+  return !p.on&&!p.hurt&&!p.mantle&&!p.zip&&!this.trial&&this.boss?.phase!=='bowl'&&p.takeoff-p.y>=65
+ }
  // The 580-unit line starts at the outstretched hand, 34 units beyond
  // the shoulder. Both the cursor and the cast use this same query.
  ringTarget(axis=0,aim=null){
   const p=this.p;
-  if(this.boss?.phase==='bowl'||p.hurt||p.mantle)return null;
+  if(!this.canGrapple)return null;
   const direction=axis||(!p.on&&Math.abs(p.dx)>75?Math.sign(p.dx):0);
   const cone=direction*Math.PI/4;
   let best=null;
   for(const [x,y] of this.rings){
    const dx=x-p.x,up=p.y-96-y,len=Math.hypot(dx,up);
-   if(up<16||len-34>580||Math.hypot(dx,up+38)<129||p.swing?.x===x)continue;
+   // High transfers may be nearly level with the next ring. Keep it
+   // above the hips and in front, even if it is now below the shoulder.
+   const chaining=p.lastHook!=null&&direction*dx>0&&p.lastHook!==x;
+   if(up<(chaining?-21:16)||len-34>580||Math.hypot(dx,up+38)<129||p.swing?.x===x)continue;
    const error=aim?Math.hypot(aim.x-x,aim.y-y):Infinity;
    const pointed=error<43;
    const reverse=axis&&axis===-p.depart&&axis*dx>8;
@@ -312,11 +341,24 @@ class Maru {
  ropeInput(dt,keys,down,axis){
   const p=this.p;
   p.rehook=Math.max(0,(p.rehook||0)-dt);
-  if(p.on&&!p.swing&&!p.cast&&!p.zip){p.lastHook=null;p.rehook=0;p.depart=0}
-  if(p.hurt||this.boss?.phase==='bowl'||this.trial){
-   p.request=p.cast=p.zip=null;p.chainGrip=0;return
+  if(p.on||p.hurt||this.boss?.phase==='bowl'||this.trial){
+   if(p.on){
+    p.lastHook=null;p.rehook=0;p.depart=0;
+    if(down.rope&&!this.arena&&!this.trial&&this.boss?.phase!=='bowl')
+     this.say('Jump first, then cast toward a glowing ring.',.88)
+   }
+   p.request=p.cast=p.zip=p.focus=null;p.chainGrip=0;return
   }
-  if(!keys.rope)p.chainGrip=0;
+  // Latching on the descent must meet the same height and range checks
+  // as the initial throw. A missed throw winds back to the belt.
+  if(p.cast&&(!this.canGrapple||Math.hypot(p.x-p.cast.x,p.y-96-p.cast.y)>614)){
+   p.cast=p.request=null;p.chainGrip=0
+  }
+  if(!keys.rope){
+   p.chainGrip=0;
+   if(p.release)p.release.ahead=null
+  }
+  if(p.release?.ahead&&!p.cast&&axis!==p.depart)p.release.ahead=null;
   if(p.chainGrip&&keys.rope&&(p.chainGrip-=dt)<=0){
    p.chainGrip=0;
    if(axis===p.depart)p.request={left:.15,auto:true}
@@ -375,16 +417,16 @@ class Maru {
   if(p.cast&&(p.cast.t+=dt)>=p.cast.duration){
    const {x,y,tap,dir}=p.cast;p.cast=null;
    const distance=Math.hypot(p.x-x,p.y-58-y);
-   if(tap||distance<132||p.y-y<75||Math.abs(Math.atan2(p.x-x,p.y-58-y))>=1.44){
+   if(tap||distance<110||p.y-y<75||Math.abs(Math.atan2(p.x-x,p.y-58-y))>=1.44){
     p.zip={x,y,dir,t:0,sx:p.x,sy:p.y,vx:p.dx,vy:p.dy,duration:clamp(distance/1010,.135,.65)};
-    p.grace=p.buffer=p.spin=p.dash=p.wall=0;
+    p.takeoff=this.floor;p.grace=p.buffer=p.spin=p.dash=p.wall=0;
     this.impact(x,y,1,'hook');this.sound('snap');
     this.burst(x,y,'#94f1db',6,78);this.zipStep(dt);return
    }
    // Integrate the pendulum at the pelvis. The grip occupies the top of
    // the body, 55–64 units closer to the ring along the same radius.
    const a=Math.atan2(p.x-x,p.y-58-y),len=Math.hypot(p.x-x,p.y-58-y);
-   if(Math.abs(a)<1.44&&len>=132){
+   if(Math.abs(a)<1.44&&len>=110){
     p.roll=0;
     const tangent=p.dx*Math.cos(a)-p.dy*Math.sin(a);
     const push=(axis||Math.sign(x-p.x)||0)*Math.max(0,186-.42*Math.abs(tangent));
@@ -396,7 +438,7 @@ class Maru {
      target:Math.min(len,this.shop?251:342),assisted:true};
     this.impact(x,y,clamp(Math.abs(tangent)/565,.55,1.65),'hook');this.sound('snap');
     this.burst(x,y,'#ffc66b',8,105);p.on=false;p.glide=false;p.mantle=null;
-    p.ground=null;p.grace=p.spin=p.dash=p.wall=p.buffer=0;p.lastHook=x;
+    p.ground=null;p.takeoff=this.floor;p.grace=p.spin=p.dash=p.wall=p.buffer=0;p.lastHook=x;
     p.face=axis||Math.sign(x-p.x)||p.face
    }
   }
@@ -415,9 +457,11 @@ class Maru {
      // From a high release the hand can overtake the target before
      // the second throw. Cast earlier and direct lift into forward travel.
      p.chainGrip=headroom<224?.017:.095;
+     if(next&&headroom<224)p.release.ahead={x:next.x,y:next.y,
+      duration:p.chainGrip+clamp((next.len-120)/1350,.054,.145)};
      if(headroom<224){
       const before=p.dy;
-      p.dy=Math.max(p.dy,-Math.max(120,(headroom-93)*6));
+      p.dy=Math.max(p.dy,-Math.max(48,(headroom-98)*6));
       p.dx+=axis*Math.min(140,(p.dy-before)*.28)
      }
     }
@@ -431,13 +475,13 @@ class Maru {
   if(climb)r.assisted=false;
   // A slanted rope may be longer than the vertical distance to the
   // floor. Keep that length at attachment instead of teleporting the hip.
-  const top=Math.min(834,(this.floor-r.y-58)/Math.max(.06,Math.cos(r.a)));
+  const top=Math.min(834,(this.floor-r.y-58-52)/Math.max(.06,Math.cos(r.a)));
   // Ease the first pull taut, then allow hand-over-hand length control.
   // Braking distance limits reel speed so the last step never jerks.
   const remaining=old-r.target;
   const desired=r.assisted?-Math.min(740,Math.sqrt(Math.max(0,remaining)*9800)):-climb*232;
   r.reel=approach(r.reel,desired,dt*(r.assisted?6100:2400));
-  r.len=clamp(old+dt*r.reel,132,top);
+  r.len=clamp(old+dt*r.reel,Math.min(old,132),top);
   if(r.assisted&&r.len<=r.target)r.len=Math.min(top,r.target);
   if(r.len===old)r.reel=0;
   const radial=(r.len-old)/dt;
@@ -459,7 +503,7 @@ class Maru {
   const hi=Math.asin(clamp((bounds[1]-r.x)/r.len,0,1));
   if(r.a<lo||r.a>hi){r.a=clamp(r.a,lo,hi);r.v=0}
   const sx=Math.sin(r.a),cy=Math.cos(r.a);
-  r.len=Math.min(r.len,(this.floor-r.y-58)/Math.max(.06,cy));
+  r.len=Math.min(r.len,(this.floor-r.y-58-52)/Math.max(.06,cy));
   p.x=r.x+sx*r.len;p.y=r.y+cy*r.len+58;
   p.dx=r.v*r.len*cy+radial*sx;p.dy=-r.v*r.len*sx+radial*cy;
   if(axis&&axis*p.dx>80)p.face=axis;
@@ -483,10 +527,13 @@ class Maru {
   const sn=r?Math.sin(r.a):0;
   const effort=r?sn*.45+along*.64:0;
   damp('reach',r?1:p.cast?smooth(p.cast.t/p.cast.duration):0,28);
+  damp('listen',this.story||p.speaking?.speakingUntil>this.street.clock&&p.on&&!p.dx?1:0,12);
+  damp('fingers',r||p.zip?1:p.cutting||p.block ? .94 : p.dash ? .54 : p.air?0:.24+.33*p.sprint,27);
+  damp('lanternGrip',p.cast||p.swing||p.zip||p.motion?.weight>.27||p.wall||p.mantle||p.dash||p.spin||p.idleWeight>.24&&!['lamp','warm'].includes(p.idleKind)?1:0,27);
   damp('pump',r?clamp(along*.8+sn*.6,-1,1):0,17,.72);
   damp('drag',r?clamp(along-sn*.72,-1,1):0,7.8,.65);
   damp('stretch',r?clamp((r.v*r.v*r.len/2200)+Math.cos(r.a)-.9,-.45,1.25):0,19,.64);
-  damp('brake',clamp((p.prevV-p.dx)*.038,-1,1),22,.76);
+  damp('brake',clamp((p.prevV-p.dx)*.026,-1,1),19,.98);
   const turn=p.turn,twist=p.attack?Math.sin(Math.PI*clamp(p.motion.elapsed/.3,0,1)):0;
   damp('twist',clamp(turn*.8+turn*(.2*Math.cos(p.gait-.24)*p.pace-.65*twist)+p.lean*.16,-1,1),20);
   damp('shoulders',Math.cos(p.gait-.14)*p.pace*(1-p.air),32,.83);
@@ -509,7 +556,7 @@ class Maru {
   // Let the free hand trail on the backswing and reach again before
   // loading the rope. Hand changes are timed independently of facing.
   const forward=r?along*p.face:0;
-  damp('grasp',r&&!p.attack&&!p.block?Math.min(1,smooth((forward+.27)/.72)+r.climb*2+Math.max(0,1-r.t*2.5)):0,24);
+  damp('grasp',r&&!p.attack&&!p.block?Math.min(1,smooth((forward+.27)/.72)+r.climb*2+Math.max(0,1-r.t*2.5)):0,17,.96);
   damp('lamp',clamp(-p.dx*.00062-(p.dx-p.prevV)*.003+Math.sin(this.time*3)*.045,-1,1),14,.5);
   damp('silk',clamp((this.shop?0:this.arena?210*this.arena.wind:this.street.wind)*.0028-p.dx*.0026,-1,1),12,.65);
   damp('glide',p.glide?1:0,22);
@@ -529,16 +576,60 @@ class Maru {
   }
   if(this.shop||this.arena)return;
   this.spectral=approach(this.spectral,p.lit?1:0,dt*(p.lit?(this.has(6)?.68:.40):.84));
-  const radius=735*this.spectral;
-  const expose=(x,y,old)=>{
-   const strength=clamp((radius-Math.hypot(x-p.x,y-p.y+53))/175,0,1);
-   return approach(old,strength,dt*(strength>old?1.2:1.05))
+  // Warm light stays close to the lamp. A stone is discovered from its
+  // nearest edge, and remembers contact briefly while a jump resolves.
+  const radius=p.lit?204*smooth(Math.min(1,this.spectral*1.75)):0;
+  const expose=(x,y,old,ledge=false)=>{
+   const d=Math.hypot(x-p.x,y-p.y+53);
+   const strength=smooth((radius-d)/(ledge?52:79));
+   const landing=ledge&&!p.on&&p.dy>180&&p.y<y&&p.y+dt*p.dy>=y-135;
+   return approach(old,strength,dt*(strength>old?(landing?13:1.9):ledge?1.18:2.4))
   };
   balconies.forEach(([x,r,y,ghost],i)=>{
-   if(ghost)this.lights[i]=expose((x+r)*.5,y,this.lights[i])
+   if(ghost)this.lights[i]=expose(clamp(p.x,x,r),y,this.lights[i],true)
   });
   wicks.forEach(([x,y],i)=>this.wickLight[i]=expose(x,y,this.wickLight[i]));
   this.trail.forEach((v,i)=>this.trail[i]=expose(315+i*42,865,v))
+ }
+ // A stopping step is a pair of world-space footfalls. The contact
+ // shoe bears the weight first and the other steps past it. Never blend
+ // the two soles through one another into an arbitrary idle stance.
+ footfalls(dt,axis,oldX){
+  const p=this.p,dir=p.face;
+  const moving=axis||!p.on||p.dash||p.roll||p.hurt||p.mantle||p.attack||p.block||p.charge||p.air>.13;
+  if(moving)p.stop=null;
+  else if(!p.stop&&Math.abs(p.prevV)>35&&Math.abs(p.turn)>.92){
+   const v=Math.abs(p.prevV),ticks=Math.ceil(v/(3550*dt));
+   const distance=(ticks-1)*dt*(v-.5*3550*dt*ticks);
+   const end=oldX+Math.sign(p.prevV)*distance;
+   const feet=[0,1].map(i=>{
+    const q=(p.gait/(Math.PI*2)+i*.5)%1,step=footPose(q,p.sprint,p.stepLength);
+    const a=p.pace*(1-p.air);
+    const x=oldX+dir*((2*i-1)*10*(1-a)+a*step.x);
+    return {x,h:step.lift*a,angle:step.pitch*a,plant:step.plant}
+   });
+   const left=feet[0],right=feet[1];
+   const plant=left.plant&&!right.plant?0:right.plant&&!left.plant?1:
+    left.h+.08*Math.abs(left.x-end)<right.h+.08*Math.abs(right.x-end)?0:1;
+   const anchor=feet[plant],free=feet[1-plant];
+   const toward=Math.sign(end-anchor.x)||dir;
+   anchor.target=end+clamp(anchor.x-end,-20,20);
+   free.target=end+toward*clamp(23-Math.abs(anchor.target-end),8,16);
+   p.stop={feet,plant,t:0}
+  }
+  if(p.stop){
+   const stop=p.stop;
+   stop.t=Math.min(.23,stop.t+dt);
+   p.soles=stop.feet.map((s,i)=>{
+    const planted=i===stop.plant;
+    // For a long stride the other shoe lands first, freeing the rear
+    // heel for a short recovery step. At normal stops the anchor stays.
+    const lift=planted?Math.min(8,Math.abs(s.x-s.target)*.7):Math.min(9,Math.abs(s.x-s.target)*.32);
+    const u=clamp(planted&&lift>.5?(stop.t-.072)/.15:stop.t/(planted?.078:.125),0,1);
+    const k=smooth(u);
+    return {x:s.x+(s.target-s.x)*k-p.x,h:s.h*(1-k)+lift*Math.sin(Math.PI*k),angle:s.angle*(1-k)}
+   })
+  }else p.soles=null;
  }
  // Distance-driven gait and independent body rotation keep the feet in phase.
  pose(dt){
@@ -551,7 +642,7 @@ class Maru {
   p.strike*=Math.exp(-dt*14);p.stagger*=Math.exp(-dt*10);
   p.brace=Math.max(0,p.brace-4.5*dt);
   p.air=blend(p.air,p.on?0:1,22);
-  p.lean=blend(p.lean,clamp((p.dx-p.prevV)*.038,-1,1),13);
+  p.lean=blend(p.lean,clamp((p.dx-p.prevV)*.028,-1,1),14);
   p.grip=blend(p.grip,p.lit?1:0,7);
   if(p.on){
    const old=Math.floor(p.gait/Math.PI);
@@ -563,8 +654,9 @@ class Maru {
   }
  }
  advancePlayer(dt,keys,down){
-  const p=this.p,axis=Number(!!keys.right)-Number(!!keys.left);
+  const p=this.p,axis=Number(!!keys.right)-Number(!!keys.left),oldX=p.x;
   p.prevV=p.dx;
+  if(p.on)p.takeoff=p.y;
   if(p.on&&p.dx*axis<=0&&Math.abs(p.dx)>72)p.brace=Math.max(p.brace,Math.min(1,Math.abs(p.dx)/325));
   for(const key of ['roll','launch','climbing','nova','spin','block','parryWait','dash','dashWait','land','kick','queue','inv','hurt','cool','attack','skip','buffer','grace','raise','echo','lock'])p[key]=Math.max(0,p[key]-dt);
   if(down.lamp){
@@ -597,6 +689,7 @@ class Maru {
   }
   this.attackInput(dt,keys,down,axis);
   if(p.mantle){
+   p.stop=p.soles=null;
    const m=p.mantle;m.t+=dt;
    const u=Math.min(1,m.t/.205);
    p.x=m.x+(m.tx-m.x)*u*u*(3-2*u);
@@ -606,7 +699,7 @@ class Maru {
   }
   const zipping=p.zip;
   this.ropeStep(dt,keys,down,axis);
-  if(zipping||p.zip)return;
+  if(zipping||p.zip){p.stop=p.soles=null;return}
   const oldY=p.y;
   if(!p.swing){
    if(!p.hurt){
@@ -659,6 +752,7 @@ class Maru {
    if(lip&&!hit&&!p.cast&&p.y<this.floor-10){p.mantle=lip;p.attack=p.charge=0;p.dx=p.dy=0;return}
    p.on=!!hit||p.y>=this.floor;p.ground=hit;
    if(p.on){
+    p.focus=p.request=p.cast=null;p.chainGrip=0;p.takeoff=surface;
     p.climbing=0;p.glide=false;
     if(p.dy>865&&Math.abs(p.dx)>303&&!p.hurt&&!p.attack&&!p.block&&!p.cast&&!p.spin){
      p.roll=.31;p.rollSide=Math.sign(p.dx)
@@ -675,6 +769,7 @@ class Maru {
    }
   }
   p.x=clamp(p.x,45,this.shop?1395:1815);if(p.y<(this.shop?108:-55)){p.y=this.shop?108:-55;p.dy=Math.max(0,p.dy)}
+  this.footfalls(dt,axis,oldX);
   if(!this.practice&&!this.shop&&!this.arena&&!this.trial&&p.lit)wicks.forEach(([x,y],i)=>{
    if(!this.found[i]&&this.wickLight[i]>.62&&Math.hypot(x-p.x,y-p.y+40)<79){
     this.found[i]=true;this.burst(x,y,'#79ffed',35);p.oil=1;p.hp=this.maxHP;
@@ -841,6 +936,7 @@ class Maru {
   for(const k of ['time','camX','camY','zoom'])view[k]=mix(old[k],this[k]);
   const p=view.p=blend(prev,now,['x','y','turn','pace','sprint','stepLength','air','gait','grip','lean','reveal','idleWeight','coil','feetWet','mud']);
   p.joints=blend(prev.joints,now.joints,Object.keys(now.joints));
+  if(prev.soles&&now.soles)p.soles=now.soles.map((s,i)=>blend(prev.soles[i],s,['x','h','angle']));
   if(prev.fabric&&now.fabric)p.fabric={...now.fabric,
    links:now.fabric.links.map((l,i)=>blend(prev.fabric.links[i],l,['angle','z']))};
   for(const k of ['spin','roll'])if(now[k]&&prev[k])p[k]=mix(prev[k],now[k]);
@@ -855,26 +951,48 @@ class Maru {
  lens(dt){
   const p=this.p,staticRoom=this.shop||this.arena||this.trial;
   const ease=k=>1-Math.exp(-k*dt);
-  const near=this.story||!this.practice&&this.street.speech?.until>this.street.clock&&Math.abs(this.street.speech.a.x-p.x)<180&&p.on&&Math.abs(p.dx)<35;
-  const target=!this.camera||staticRoom?1:p.swing||p.cast||p.zip||p.release?1.008:near?1.19:p.lit?1.04:p.y>800?1.055:1.09;
-  this.zoom+=(target-this.zoom)*ease(3.8);
+  const onLine=p.swing||p.cast||p.zip||p.release;
+  // NPC chatter used to zoom in on passing bystanders just as Nayan
+  // stopped. Reserve the close framing for actual conversations.
+  const talking=this.story||this.street.speech?.until>this.street.clock&&this.street.speech.a===p.speaking;
+  const near=talking&&p.on&&!p.dx&&!this.practice;
+  // Keep both hooks in the screen during transfers even on the close lens.
+  const target=staticRoom||onLine?1:this.closeView?(near?1.83:1.53):!this.camera?1:near?1.57:1.045;
+  this.zoom+=(target-this.zoom)*ease(near?2.55:3.8);
   if(staticRoom)return;
-  const lead=this.camera?clamp(p.dx*(p.swing ? .185 : .21),-168,168):0;
-  this.lookAhead+=(lead-this.lookAhead)*ease(6);
   const margin=720*(1-1/this.zoom);
-  this.camX+=(clamp(p.x-720+this.lookAhead,-margin,420+margin)-this.camX)*ease(7);
-  const y=clamp(p.y-438+(this.camera?clamp(p.dy*.092,-64,89):0),-197,192+102*(1-1/this.zoom));
-  this.camY+=(y-this.camY)*ease(6);
-  this.camX=clamp(this.camX,-margin,420+margin)
+  const centre=near?(p.x+(this.story?this.street.people[18].x:p.speaking.x))*.5:p.x;
+  // An exponential tracker already creates a small lead-in. During
+  // travel never chase a point past the actor's stopping position.
+  const focus=clamp(centre-720,-margin,420+margin);
+  this.camX=clamp(this.camX+(focus-this.camX)*ease(onLine?10:8),-margin,420+margin);
+  const y=clamp(p.y-438+(this.camera?clamp(p.dy*.065,-48,62):0),-197,191+303*clamp(1-1.045/this.zoom,0,1));
+  this.camY+=(y-this.camY)*ease(7)
  }
  step(dt,keys={},down={}){
   if(this.mode!=='play')return;
-  if(this.story||this.trial?.result){if(this.story)this.lens(dt);if(down.use)this.useAction();return}
+  if(this.story||this.trial?.result){
+   if(this.story){
+    // Time in the market and active encounters remain paused while
+    // Nayan settles facing Aju. Cloth, expression and breathing continue.
+    this.time+=dt;
+    const p=this.p;
+    p.prevV=p.dx=0;p.charge=p.block=p.attack=p.idle=p.idleWeight=0;
+    p.roll=p.dash=p.launch=p.land=0;
+    this.pose(dt);this.animate(dt);this.followThrough(dt);this.textiles(dt);this.lens(dt)
+   }
+   if(down.use)this.useAction();
+   return
+  }
   if(this.freeze>0){this.freeze-=dt;if(!Object.values(down).some(Boolean))return}
   if(Object.values(down).some(Boolean)||keys.left||keys.right)this.intro=false;
   this.time+=dt;this.shake=Math.max(0,this.shake-26*dt);this.noteTime-=dt;
   this.flare=Math.max(0,this.flare-dt);this.fade=Math.max(0,this.fade-dt);
-  if(down.use&&this.useAction())return;
+  if(down.use){
+   const u=this.interaction;
+   this.p.speaking=u?.kind==='chat'?u.actor:null;
+   if(this.useAction())return
+  }
   if(this.impulses.length)this.impulses=this.impulses.filter(v=>(v.t+=dt)<.7);
   this.advancePlayer(dt,keys,down);this.pose(dt);this.animate(dt);this.flourish(dt,keys,down);this.followThrough(dt);
   this.streetTime+=dt;

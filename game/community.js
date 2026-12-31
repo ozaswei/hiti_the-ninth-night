@@ -19,7 +19,7 @@ function move(a,x,dt,speed=107){
  a.action=Math.abs(d)<4?'wait':speed>148?'run':'walk';
  return Math.abs(d)<4
 }
-const busy=a=>a.reaction||a.job||a.homeTime||a.alpha<.58||a.calm>0;
+const busy=a=>a.reaction||a.job||a.homeTime||a.entering||a.indoors||a.alpha<.58||a.calm>0;
 const safe=a=>!['elder','seller','smith','water'].includes(a.role);
 Object.assign(window.Street.prototype,{
  initializeCommunity(){
@@ -29,11 +29,9 @@ Object.assign(window.Street.prototype,{
   for(const a of this.people){
    Object.assign(a,{name:names[a.id],memory:{scared:0,helped:0,apologies:0,seen:0},
     temper:['gentle','proud','shy','stern'][a.id%4],emotion:'calm',moodUntil:0,
-    home:a.id%2?1636+a.id*2:248-a.id*2,job:null,homeTime:0,carry:false,greeted:0,
+    home:a.x<930?224:1562,job:null,homeTime:0,carry:false,greeted:0,
     vessel:a.id===16?'clay':a.id===17?'copper':null,refill:0,absent:false,
     family:[7,14].includes(a.id)?8:a.id===8?7:null,wet:0,resumeJob:null});
-   if(a.id===18)a.scale=.84;
-   if(a.role==='water')a.scale=.87;
   }
  },
  waitFor(period){
@@ -49,7 +47,7 @@ Object.assign(window.Street.prototype,{
  },
  destination(a){
   if(a.refill)return 553;
-  if(a.carry&&this.period===3)return a.target===a.a?410+a.id*12:1448-a.id*9;
+  if(a.carry&&this.period===3)return a.target===a.a?408+(a.id===2?85:a.id*12):1448-(a.id===2?88:a.id*9);
   if(a.child&&this.wet>.23)return 648+a.id*6;
   if(this.period===0&&a.role==='shop')return 1332+12*a.id;
   if(this.period===2&&a.role==='shop')return 408+22*a.id;
@@ -94,7 +92,7 @@ Object.assign(window.Street.prototype,{
  drop(g,a,kind,player,outcome){
   const r=a.reaction={time:0,stage:0,state:'flinch',duck:0,scare:1,dir:a.face,
    origin:a.x,cart:false,spill:false,goods:[],collected:0,x:a.x+a.face*17,y:a.y-45,
-   vy:-84,vx:a.face*88,rotation:0,ground:Math.min(875,a.y+13)};
+   vy:-84,vx:a.face*88,rotation:0,ground:Math.min(884,a.y+13)};
   const random=this.random();
   r.outcome=outcome||(kind==='clay'?'broken':kind==='copper'?'dented':
    random<.25?'broken':this.wet>.4?'wet':random<.69?'out':'lit');
@@ -106,7 +104,7 @@ Object.assign(window.Street.prototype,{
   r.scare=clamp(1-r.time);a.v=0;a.action='startled';
   const change=state=>{r.state=state;r.stage=0;r.duck=0};
   if(r.state==='flinch'){
-   r.y+=r.vy*dt;r.vy+=660*dt;r.x+=r.vx*dt;r.rotation+=r.dir*dt*4.3;
+   r.y+=r.vy*dt;r.vy+=660*dt;r.x=a.y<870?clamp(r.x+r.vx*dt,416,1369):clamp(r.x+r.vx*dt,181,1670);r.rotation+=r.dir*dt*4.3;
    if(r.y<r.ground)return;
    r.y=r.ground;r.flame=r.outcome==='lit';
    if(!g.away)g.sound(r.broken?'break':r.kind==='copper'?'dent':'land');
@@ -156,13 +154,14 @@ Object.assign(window.Street.prototype,{
  },
  witness(r){
   const a=r.owner,unsafe=r.broken||r.kind==='lantern';
-  const near=this.people.filter(b=>b!==a&&b.alpha>.55&&!b.homeTime&&Math.abs(b.x-r.at)<450)
-   .sort((x,y)=>Math.abs(x.x-r.at)-Math.abs(y.x-r.at));
+  const distance=b=>Math.hypot(b.x-r.at,2*(b.y-a.y));
+  const near=this.people.filter(b=>b!==a&&!b.entering&&!b.indoors&&b.alpha>.55&&!b.homeTime&&distance(b)<450)
+   .sort((x,y)=>distance(x)-distance(y));
   let helpers=0,child=false;
   for(const b of near){
    b.memory.seen++;
    if(b.job?.type==='chore'&&safe(b)&&!b.child&&Math.abs(b.x-r.at)<177){b.resumeJob=b.job;b.job=null}
-   if(b.job||!safe(b)||b.reaction?.kind||b.calm||b.carry&&r.kind!=='lantern')continue;
+   if(b.job||!safe(b)||b.reaction?.kind||b.calm||b.speakingUntil>this.clock||b.carry&&r.kind!=='lantern')continue;
    if(b.reaction&&b.child&&r.player)continue;
    const help=helpers<2&&(!b.child||!child);
    if(b.reaction)continue;
@@ -180,22 +179,18 @@ Object.assign(window.Street.prototype,{
   }
  },
  onDuty(g,a,dt){
-  if(a.homeTime>0){
-   a.carry=false;
-   if(move(a,a.home,dt,205)){a.alpha=Math.max(0,a.alpha-dt*2);a.homeTime=Math.max(0,a.homeTime-dt)}
-   if(!a.homeTime){a.absent=false;a.target=a.a}
-   return true
-  }
   const j=a.job;if(!j)return false;
   j.time+=dt;
   if(j.type==='escort'){
    const kid=j.child;
    if(j.time>8||kid.alpha<.25||!this.closed(kid)){a.job=null;return false}
-   if(move(a,kid.x+27,dt,184))a.action='greet';
+   a.walkY=884;
+   if(move(a,kid.x+(kid.home===224?49:-49),dt,184))a.action='greet';
    return true
   }
   if(j.type==='smith'){
-   if(move(a,238,dt)){
+   a.walkY=884;
+   if(move(a,272,dt)){
     a.action='repair';j.work=(j.work||0)+dt;
     if(j.work>2.4){a.job=null;a.refill=2}
    }
@@ -208,7 +203,8 @@ Object.assign(window.Street.prototype,{
     j.to=j.what==='hide'?(a.id===7?374:n<4?892:423):983-348*Math.cos(n*.9)
    }
    if(j.time>j.duration||this.closed(a)||this.storm>.65){a.job=null;return false}
-   if(move(a,j.to,dt,a.child?202:96)){
+   a.walkY=j.to<395||j.to>1390?884:j.what==='prayer'?766:a.child?824:808;
+   if(move(a,j.to,dt,a.child?202:96)&&Math.abs(a.y-a.walkY)<18){
     a.action=j.what;a.face=j.face;
     if(!j.begun){
      j.begun=true;this.seen[j.what]=(this.seen[j.what]||0)+1;
@@ -222,14 +218,15 @@ Object.assign(window.Street.prototype,{
    a.job=a.resumeJob;a.resumeJob=null;return false
   }
   if(j.duty==='fetch'&&j.time<1.2){
-   move(a,a.x<930?332:1520,dt,208);return true
+   a.walkY=884;move(a,a.x<930?332:1520,dt,208);return true
   }
   const at=r.x??r.at;
   if(j.duty==='look'||j.time<.35+j.slot*.19){
    a.face=Math.sign(at-a.x)||1;a.action='watch';a.v=0;return true
   }
-  const to=at+[-36,34,66][j.slot];
-  if(!move(a,clamp(to,178,1682),dt,a.child?212:158))return true;
+  const to=at+[-43,48,85][j.slot];
+  a.walkY=clamp(r.owner.y-(j.slot===2?24:11),757,884);
+  if(!move(a,clamp(to,178,1682),dt,a.child?212:158)||Math.abs(a.y-r.owner.y)>29)return true;
   a.face=Math.sign(at-a.x)||1;
   j.work+=dt;a.action=j.duty;
   if(j.work>.64&&!j.worked){
@@ -280,7 +277,7 @@ Object.assign(window.Street.prototype,{
  chore(){
   const work=chores[this.workIndex++%chores.length];
   const job=(id,what,x,face,line='',duration=8)=>{
-   const a=this.people[id];if(busy(a)||this.closed(a)||a.carry||a.refill)return;
+   const a=this.people[id];if(busy(a)||this.closed(a)||a.carry||a.refill||a.greeted||a.speakingUntil>this.clock)return;
    a.job={type:'chore',what,to:x,face,line,time:0,duration}
   };
   if(this.night>.7){
@@ -321,11 +318,11 @@ Object.assign(window.Street.prototype,{
   }
   this.omens=Math.max(0,(this.omens||0)-dt);
   for(const a of this.people){
-   a.wet=clamp(a.wet+dt*(this.wet>.4&&a.cover<.5?.32:-.07));
+   a.wet=clamp(a.wet+dt*(!a.indoors&&this.wet>.4&&a.cover<.5?.32:-.07));
    if(a.shakeOff>0)a.shakeOff-=dt;
    if(!a.reaction&&a.moodUntil<this.clock)a.emotion='calm';
-   if(a.greeted>0)a.greeted-=dt;
-   if(!a.reaction&&!a.homeTime)a.carry=this.night>.45&&[1,2,8,10,15].includes(a.id);
+   if(a.greeted>0)a.greeted=Math.max(0,a.greeted-dt);
+   if(!a.reaction&&!a.homeTime)a.carry=!a.indoors&&this.night>.45&&[1,2,8,10,15].includes(a.id);
   }
   this.events=this.events.filter(r=>!r.done);
   for(const r of this.events){
@@ -334,7 +331,7 @@ Object.assign(window.Street.prototype,{
    }
    if(r.time>1.9&&!r.recruited&&r.player&&!g.p.cutting&&r.goods.length>1){
     r.recruited=true;
-    const c=this.people.find(a=>a.child&&a.alpha>.7&&!a.job&&!a.reaction&&Math.abs(a.x-r.at)<478);
+    const c=this.people.find(a=>a.child&&!a.entering&&a.alpha>.7&&!a.job&&!a.reaction&&Math.abs(a.x-r.at)<478);
     if(c&&!this.closed(c)){
      const j=c.job={type:'witness',event:r,duty:r.broken?'fetch':'collect',time:0,work:0,worked:false,slot:2};
      r.witnesses.push(j)
@@ -377,10 +374,20 @@ Object.assign(window.Street.prototype,{
    otherCat.target=clamp(otherCat.x+Math.sign(otherCat.x-dog.x)*206,169,1680)
   }
   for(const animal of this.animals){
-   const prowling=animal.kind==='cat'&&this.light>.65&&!animal.panic&&(animal.x<336||animal.x>1596);
-   animal.climb=clamp((animal.climb||0)+dt*(prowling?1.3:-1.65));
-   if(animal.kind==='cat')animal.y=animal===this.animals[1]?874:859;
-   if(animal.climb)animal.y-=Math.sin(animal.climb*1.57)*(animal.x<930?166:134)
+   animal.streetY??=animal.y;
+   const edge=clamp(Math.max(515-animal.x,animal.x-1270)/120);
+   const ground=animal.streetY+(876-animal.streetY)*edge*edge*(3-2*edge);
+   if(animal.kind!=='cat'){animal.y=ground;continue}
+   // A cat heads for an actual eave. Its jump carries through the apex
+   // before the next request to flee or shelter can turn it back.
+   const left=animal.x<930;
+   const toward=left?animal.x<434&&animal.target<367:animal.x>1360&&animal.target>1430;
+   if(!animal.climb&&toward&&this.light>.65&&!animal.panic&&this.wet<.35)animal.rising=true;
+   const up=animal.rising||toward&&this.light>.56&&!animal.panic&&this.wet<.4&&animal.climb===1;
+   const t=animal.climb=clamp((animal.climb||0)+dt*(up?2.08:-1.92));
+   if(t===1)animal.rising=false;
+   const eave=window.Maru.heightAt(window.Maru.balconies[left?11:5],animal.x);
+   animal.y=ground-(ground-eave)*(t+1.19*t*(1-t))
   }
   if(pool&&pool.age>2&&pool.age<11&&!dog.panic){
    dog.target=pool.x-16;dog.drinking=Math.abs(dog.x-dog.target)<17
@@ -389,7 +396,7 @@ Object.assign(window.Street.prototype,{
    cat.target=rat.x;rat.target=clamp(rat.x+Math.sign(rat.x-cat.x)*182,151,1680);rat.panic=.32
   }
   if(this.omens&&this.night>.55){dog.face=dog.x<1040?1:-1;dog.target=dog.x}
-  const feeder=this.people.find(a=>a.action==='feed');
+  const feeder=this.people.find(a=>a.action==='feed'&&!a.entering);
   for(const b of this.birds)if(b.kind==='pigeon'&&!b.flight&&feeder)b.perch=feeder.x+13*b.i;
  }
 })

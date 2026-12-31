@@ -9,7 +9,7 @@ step(g,36,{jump:1});step(g,1);step(g,20,{jump:1});
 assert.equal(g.p.airJumps,0);assert(g.p.spin>0);assert(g.p.y<596);
 step(g,4,{dash:1,right:1});assert.equal(g.p.dashes,0);assert(g.p.dx>900);
 step(g,130);assert(!g.blessed.some(Boolean));
-g.enter(false);step(g,4,{rope:1});assert(g.p.cast&&!g.p.swing);
+g.enter(false);step(g,12,{jump:1});step(g,4,{rope:1});assert(g.p.cast&&!g.p.swing);
 step(g,52,{rope:1,right:1},{});assert(g.p.swing);
 step(g,1,{dash:1,right:1,rope:1},{dash:1});assert(!g.p.swing&&g.p.dx>900);
 const b=new Maru();step(b,132,{right:1});step(b,30);
@@ -33,7 +33,7 @@ for(const id of [1,2,3,4,5,6,10,7,8,9]){
   const k=navigate(a.target||875,p);
   if([4,6,7,8,10].includes(id)&&!!p.lit===!!a.safe)k.lamp=1;
   if(id===1){
-   if(a.progress&&!a.vault&&!p.swing)k.rope=1;
+   if(a.progress&&!a.vault&&!p.swing){if(p.on)k.jump=1;else if(game.canGrapple)k.rope=1}
    if(!p.swing&&Math.abs(p.x-a.target)<55&&p.on)k.jump=1
   }
   if(p.hp<3&&p.embers>=2)k.heal=1;

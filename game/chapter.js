@@ -159,10 +159,10 @@ Object.assign(Maru.prototype,{
  },
  welcome(dt){
   const s=this.street,p=this.p;
-  if(!this.clears.length||p.y<808||p.cutting||s.events.some(r=>!r.done&&r.player))return;
-  const crowd=s.people.filter(a=>a.alpha>.55&&!a.reaction&&!a.job&&!a.homeTime&&!a.vessel&&a.id!==9&&
+  if(!this.clears.length||!this.atStreet||p.cutting||s.events.some(r=>!r.done&&r.player))return;
+  const crowd=s.people.filter(a=>a.alpha>.98&&!a.entering&&!a.indoors&&!a.reaction&&!a.job&&!a.homeTime&&!a.vessel&&a.id!==9&&
    !['elder','smith','seller'].includes(a.role)&&(!a.child||s.night<.45&&s.wet<.5))
-   .sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x));
+   .sort((a,b)=>Math.hypot(a.x-p.x,2*(a.y-p.y))-Math.hypot(b.x-p.x,2*(b.y-p.y)));
   if(!crowd.length)return;
   if(this.welcomeTime&&this.welcomeTime>7.99)this.say('Word reaches Maru   ·   '+book[this.latest][0],2.15);
   if(!this.welcomeTime){
@@ -181,12 +181,8 @@ Object.assign(Maru.prototype,{
    const i=crowd.indexOf(a);
    if(!a.child&&i>=min(8,3+this.clears.length))continue;
    const goal=p.x+(a.child?sin(t*3+a.id)*116:(a.id%2?1:-1)*(76+24*(a.id%5)));
-   const dx=clamp(goal,115,1750)-a.x;
-   a.face=Math.sign(dx)||1;
-   if(abs(dx)>14){
-    a.action=a.child?'run':'walk';a.v=a.face*(a.child?302:157);
-    a.x+=a.v*dt;a.stride+=abs(a.v)*dt*.036
-   }else{a.v=0;a.face=Math.sign(p.x-a.x)||1;a.action=a.carry?'greet':'clap'}
+   // Route cheering through the same paths as errands and conversations.
+   a.welcomeGoal={x:clamp(goal,287,1501),y:a.child?854:884-16*(i%3),until:s.clock+.04};
    if(a.child)a.cheerUntil=s.clock+.05
   }
   if(!this.welcomeTime)this.nextPraise=s.clock+22

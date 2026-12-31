@@ -21,7 +21,7 @@ assert.equal(pose(plain),'air');
 plain.recordWin(1);plain.enter(false);assert.equal(pose(plain),'spin');
 assert(plain.p.blade.span>50);run(plain,78);plain.enter(false);
 run(plain,14,{jump:1});run(plain,18,{down:1,sword:1});assert.equal(plain.p.motion.kind,'dive');
-const rope=new Maru();run(rope,52,{rope:1,right:1});
+const rope=new Maru();run(rope,12,{jump:1});run(rope,52,{rope:1,right:1});
 assert(rope.p.swing);run(rope,1,{rope:1,dash:1,right:1},{dash:1});
 assert(rope.p.swing);rope.recordWin(2);run(rope,1,{rope:1,dash:1,left:1},{dash:1});
 assert(!rope.p.swing&&rope.p.dx<-900);
@@ -47,7 +47,7 @@ assert(g.street.drops.length>0);
 g.street.skyChoice=0;run(g,1000);
 assert(g.p.fabric.wet<.22);
 g.resetYard();g.p.x=597;g.aim={x:1040,y:198};
-let samples=0;
+run(g,12,{jump:1});let samples=0;
 for(let i=0;i<435;i++){
  const prev=g.viewState();
  run(g,1,{rope:1,right:i<50},i?{}:{rope:1});
