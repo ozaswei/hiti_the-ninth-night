@@ -347,5 +347,5 @@ async function boot(){
  if(window.ResizeObserver)new ResizeObserver(fitDisplay).observe(canvas);
  el('veil').hidden=true;draw(game,labels[current()]);requestAnimationFrame(update)
 }
-boot().catch(error=>{el('veil').hidden=false;el('title').textContent='Maru could not load';el('hint').textContent='Open the complete HTML file in your browser. '+error.message});
+boot().catch(error=>{el('veil').hidden=false;el('title').textContent='Maru could not load';el('hint').textContent='Startup error · '+error.message});
 })();

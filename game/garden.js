@@ -77,8 +77,8 @@ function pottery(){
    c.fillRect(grain(i)*110-55,grain(i+21)*100-100,1+grain(83*i)*3,.8)
   }
   for(const y of [-86,-79,-74,-58,-51,-23,-17,-12]){
-   c.beginPath();c.ellipse(0,y,56,11,0,PI);c.lineWidth=2.6;c.strokeStyle='#3213108f';c.stroke();
-   c.beginPath();c.ellipse(0,y-2,56,11,0,PI);c.lineWidth=1.2;c.strokeStyle='#f9b367a0';c.stroke()
+   c.beginPath();c.ellipse(0,y,56,11,0,0,PI);c.lineWidth=2.6;c.strokeStyle='#3213108f';c.stroke();
+   c.beginPath();c.ellipse(0,y-2,56,11,0,0,PI);c.lineWidth=1.2;c.strokeStyle='#f9b367a0';c.stroke()
   }
   for(let i=-7;i<=7;i++){
    const x=50*sin(i*.2),y=-65+10*cos(i*.2);

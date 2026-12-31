@@ -5,7 +5,23 @@ const assets=[...text.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+
 assert.equal(assets.length,files.length);
 assets.forEach((buf,i)=>assert(buf.equals(fs.readFileSync('game/art/'+files[i]))));
 const grad=()=>({addColorStop(){}});
-const ctx=new Proxy({createLinearGradient:grad,createRadialGradient:grad,measureText:t=>({width:t.length*10})},{get:(o,k)=>o[k]||(()=>{})});
+// Require real Canvas argument counts during startup, including baked
+// artwork. A no-op context used to let malformed offscreen ellipses pass.
+let offscreenEllipses=0;
+const noop=()=>{};
+function context2D(offscreen=false){
+ return new Proxy({
+  globalAlpha:1,createLinearGradient:grad,createRadialGradient:grad,
+  measureText:t=>({width:t.length*10}),
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  ellipse(x,y,rx,ry,rotation,start,end){
+   if(arguments.length<7)throw new TypeError('ellipse requires 7 arguments, got '+arguments.length);
+   if(rx<0||ry<0)throw new RangeError('Negative ellipse radius');
+   if(offscreen)offscreenEllipses++
+  }
+ },{get:(o,k)=>o[k]??noop})
+}
+const ctx=context2D();
 class Node {
  getBoundingClientRect(){return {left:0,top:0,width:1440,height:810}}style={};data={};tagName='DIV';classes=new Set();blur(){}setPointerCapture(){}
  classList={contains:k=>this.classes.has(k),toggle:(k,v)=>v?this.classes.add(k):this.classes.delete(k),add:k=>this.classes.add(k),remove:k=>this.classes.delete(k)};
@@ -15,7 +31,11 @@ let velocity,raf,stamp=0,handlers={},events={},pad=null;
 const ids=Object.fromEntries([...text.matchAll(/id="(\w+)"/g)].map(m=>[m[1],new Node()]));
 const btn=Object.fromEntries([...text.matchAll(/data-key="(\w+)"/g)].map(m=>[m[1],Object.assign(new Node(),{dataset:{key:m[1]}})]));
 const surface=new Node();
-let document={body:new Node(),querySelector:()=>surface,getElementById:id=>ids[id],querySelectorAll:()=>Object.values(btn),addEventListener:(k,f)=>events[k]=f};
+let document={createElement(tag){
+ if(tag!=='canvas')return new Node();
+ const tile=context2D(true);
+ return {getContext:()=>tile}
+},body:new Node(),querySelector:()=>surface,getElementById:id=>ids[id],querySelectorAll:()=>Object.values(btn),addEventListener:(k,f)=>events[k]=f};
 const world={window:null,document,navigator:{getGamepads:()=>[pad]},matchMedia:()=>({matches:false}),requestAnimationFrame:f=>raf=f,addEventListener:(k,f)=>handlers[k]=f,Image:class {decode(){assert(/^data:image\/(png|webp);base64,/.test(this.src));return Promise.resolve()}}};
 world.window=world;
 const scripts=[...text.matchAll(/<script>([\s\S]+?)<\/script>/g)];
@@ -28,7 +48,9 @@ const frame=(n)=>{for(let j=0;j<n;j++)raf(stamp+=1000/60)};
 const key=(code,up=false)=>handlers[up?'keyup':'keydown']({code,target:document.body,preventDefault(){}});
 const hold=(k,n)=>{key(k);frame(n);key(k,true)};
 setImmediate(()=>{
- const g=velocity;assert(g&&ids.veil.hidden);frame(1);hold('KeyA',52);hold('KeyE',13);assert(g.shop);
+ const g=velocity;assert(g&&ids.veil.hidden,ids.hint.textContent);
+ assert(offscreenEllipses>0,'Boot should draw cached artwork');
+ frame(1);hold('KeyA',52);hold('KeyE',13);assert(g.shop);
  hold('KeyQ',2);assert(g.p.lit);hold('KeyV',2);assert(g.p.attack);
  hold('Escape',20);assert.equal(ids.title.textContent,'Paused');const at=g.time;frame(20);assert.equal(at,g.time);
  ids.exit.onclick();frame(3);assert(!g.shop);
