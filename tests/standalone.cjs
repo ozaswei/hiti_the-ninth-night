@@ -66,7 +66,7 @@ setImmediate(()=>{
  const g=velocity;g.enter(false);
  const mouse=button=>surface.onmousedown({button,clientX:940,clientY:50,preventDefault(){}});
  mouse(0);frame(7);assert(g.p.attack);handlers.mouseup({button:0});
- frame(50);mouse(2);frame(15);assert.equal(g.p.swing.x,943);
+ frame(50);g.p.x=810;mouse(2);frame(15);assert.equal(g.p.swing.x,943);
  handlers.mouseup({button:2});frame(2);assert(!g.p.swing);
  g.enter(false);mouse(1);frame(5);assert.equal(g.p.embers,1);assert.equal(g.p.motion.kind,'flare');
  handlers.mouseup({button:1});
@@ -80,6 +80,23 @@ setImmediate(()=>{
  assert.equal(surface.width,3840);assert.equal(surface.height,2160);
  frame(3);
  console.log('Physical display resolution, logical coordinates and 4K cap passed')
+});
+setImmediate(()=>{
+ // Reproduce the report using canvas coordinates, simulated DOM events,
+ // variable camera framing, a jump, and a neutral click between rings.
+ const g=velocity;
+ const click=(x,y)=>surface.onmousedown({button:2,clientX:x,clientY:y,preventDefault(){}});
+ for(const camera of [false,true]){
+  g.practice=false;g.enter(false);g.camera=camera;
+  const p=g.p;Object.assign(p,{x:675,turn:1,face:1});frame(12);
+  key('KeyD');click(720+(943-g.camX-720)*g.zoom,405+(237-g.camY-405)*g.zoom);
+  frame(46);assert.equal(p.swing?.x,943);
+  handlers.mouseup({button:2});key('Space');frame(5);key('Space',true);
+  click(720,405);frame(2);assert.equal(p.cast?.x??p.swing?.x,1358);
+  frame(12);assert.equal(p.swing?.x,1358);
+  handlers.mouseup({button:2});key('KeyD',true);frame(4)
+ }
+ console.log('Packaged right-click jump transfers passed with both camera settings')
 });
 setImmediate(()=>{
  const original=velocity;

@@ -2,7 +2,7 @@
 'use strict';
 const el=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 let audio,quiet=false,shake=!matchMedia('(prefers-reduced-motion: reduce)').matches,paused=false,game,draw,usingPad=false;
-const sounds={break:[1300,139,.14,.08],dent:[1043,586,.49,.06],brush:[178,43,.18,.04],step:[118,58,.065,.038],jump:[220,580,.125,.05],land:[180,48,.11,.062],gate:[175,87,.64,.088],
+const sounds={wood:[202,81,.105,.044],splash:[273,39,.139,.041],thud:[94,28,.18,.115],snap:[890,161,.093,.06],break:[1300,139,.14,.08],dent:[1043,586,.49,.06],brush:[178,43,.18,.04],step:[118,58,.065,.038],jump:[220,580,.125,.05],land:[180,48,.11,.062],gate:[175,87,.64,.088],
  backcut:[780,112,.18,.05],heavy:[650,43,.24,.08],spill:[275,70,.23,.073],pickup:[380,450,.072,.03],blade:[1170,91,.148,.05],lit:[456,904,.34,.042],off:[501,266,.2,.03],hook:[173,485,.15,.06],hurt:[179,48,.38,.09],
  warn:[810,630,.23,.08],slam:[113,29,.65,.15],wick:[740,1210,.49,.045],cut:[1380,775,.26,.066],parry:[880,1730,.33,.054],
  lost:[260,64,1.13,.08],win:[350,700,1.1,.057]};
@@ -61,7 +61,7 @@ function change(type){
  usingPad=type==='pad';document.body.classList.toggle('touch',type==='touch')
 }
 change(touch?'touch':'kb');
-function clear(){held.clear();down={};if(game)game.aim=null;buttons.forEach(b=>b.classList.remove('active'))}
+function clear(){held.clear();down={};if(game)game.aim=game.pointer=game.cursor=null;buttons.forEach(b=>b.classList.remove('active'))}
 function press(id,action){
  if(!game||paused||game.mode!=='play'||!action)return;
  if(!held.has(id))down[action]=true;held.set(id,action);
@@ -116,7 +116,7 @@ function menu(){
   el('hint').textContent=rebind?'Press a new key for '+rebind+'. Escape cancels.':'Choose a keyboard binding to change it. Mouse buttons always attack and cast.';
   el('list').innerHTML=Object.keys(bindings).map(x=>'<button data-bind="'+x+'">'+x+'<kbd>'+display(bindings[x])+'</kbd></button>').join('')+
    '<p>'+Maru.lessons.map(([name,how],i)=>(game.has(i)?'✓ '+name+' — '+how:name+' · Earn in '+Maru.book[i][1])).join('<br>')+'</p>'+
-   '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Aim with the mouse or steer toward an anchor. Hold rope to swing, up or down to adjust length. Release to coast, jump to leap or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
+   '<p>Hold attack to chain three cuts. Down + attack charges on the ground and dives in the air. Down + jump drops through a ledge. Hold down on the street, then jump for extra height. Hold up to glide or run up a wall. Jump away to kick off.</p><p>Steer toward the bright ring or point directly at it. Tap rope to pull past it. Hold to swing. Up and down change length. Hold a direction and rope as you jump to chain the next ring. Release to coast, or dash to launch. On a controller use RT for dash and LB for parry.</p><p>Rebounds, parries and workshop cuts build embers. Spend one on a flare, two to heal or five on a protective burst. Scroll to choose one and middle-click to use it. On gamepad use LT, left stick click or right stick click. Press Tab for encounters, I for shops or M for clues.</p>'
  }
  el('hour').selectedIndex=game.street.fast&&game.street.timeChoice<0?5:game.street.timeChoice+1;
  el('sky').selectedIndex=game.street.skyChoice+1;
@@ -222,7 +222,7 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(k==='Enter'&&(paused||game.mode!=='play')){primary();return}
- if(action==="rope")game.aim=null;
+ if(action==='rope')game.aim=game.pointer=game.cursor=null;
  press(k,action)
 });
 window.addEventListener('keyup',e=>held.delete(e.code));
@@ -243,13 +243,22 @@ canvas.onwheel=e=>{
  e.preventDefault();tool=(tool+Math.sign(e.deltaY)+3)%3;
  game.say('Middle click   ·   '+['Flare   /   1 ember','Heal   /   2 embers','Burst   /   5 embers'][tool],1.25)
 };
+function cursorWorld(){
+ const a=game.cursor;
+ return a&&{x:game.camX+720+(a.x-720)/game.zoom,y:game.camY+405+(a.y-405)/game.zoom}
+}
+canvas.onmousemove=e=>{
+ if(!game||paused)return;
+ const b=canvas.getBoundingClientRect();
+ game.cursor={x:1440*(e.clientX-b.left)/b.width,y:810*(e.clientY-b.top)/b.height}
+};
+canvas.onmouseleave=()=>{if(game)game.pointer=game.cursor=null};
 canvas.onmousedown=e=>{
  if(!game||paused||game.mode!=='play')return;
  e.preventDefault();change('kb');unlock();
  if(e.button===2){
-  const box=canvas.getBoundingClientRect();
-  game.aim={x:game.camX+720+(1440*(e.clientX-box.left)/box.width-720)/game.zoom,
-   y:game.camY+405+(810*(e.clientY-box.top)/box.height-405)/game.zoom}
+  canvas.onmousemove(e);
+  game.aim=cursorWorld();down.point=game.aim
  }
  press('mouse'+e.button,['sword',tools[tool],'rope','dash','parry'][e.button])
 };
@@ -287,6 +296,7 @@ function update(now){
  controller();
  const dt=last?Math.min(.085,(now-last)/1000):0;last=now;
  if(!paused&&game.mode==='play'){
+  game.pointer=current()==='kb'?cursorWorld():null;
   const keys={};for(const k of held.values())keys[k]=true;
   if(down.use&&game.interaction?.kind==='store'){tab='market';pause();requestAnimationFrame(update);return}
   const frozen=game.practice&&!game.speed;

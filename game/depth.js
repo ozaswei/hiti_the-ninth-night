@@ -126,8 +126,13 @@ function depth(kit){
  function roofs(g){
   view(g);
   if(g.shop||g.trial||g.arena)return;
+  const beamWithLoad=(s,practice)=>{
+   let offset=0;
+   for(const wave of g.impulses)if(wave.roof===s)offset+=3*wave.power*sin(wave.t*27)*Math.exp(-wave.t*7);
+   c.save();c.translate(0,offset);eave(s,practice);c.restore()
+  };
   if(g.practice){
-   for(const s of g.surfaces)eave(s,true);
+   for(const s of g.surfaces)beamWithLoad(s,true);
    for(const [x,y] of g.rings){
     const pt=project(x,y-101,-87);
     line([project(x,-247,-87),pt],'#4b2115',3);
@@ -135,7 +140,7 @@ function depth(kit){
    }
    for(const h of g.targets){
     const {x,y}=h,age=g.time-(h.hit??-9);
-    const u=(h.dir||1)*sin(age*19)*Math.exp(-age*4);
+    const u=(h.dir||1)*(h.force||1)*sin(age*19)*Math.exp(-age*4);
     const floor=y===634?693:g.floor;
     beam(x-6,x+6,y,0,floor-y,-2,15,'#521c1c','#b96244','#321c21');
     beam(x-29,x+29,floor-9,0,9,0,29,'#391c21','#79413a','#170d19');
@@ -148,7 +153,7 @@ function depth(kit){
     c.restore()
    }
   }else{
-   for(const i of [0,1,2,3,4,5,6,7,11,14])eave(g.surfaces[i],false)
+   for(const i of [0,1,2,3,4,5,6,7,11,14])beamWithLoad(g.surfaces[i],false)
   }
  }
  function foreground(g){

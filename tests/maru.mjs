@@ -77,7 +77,7 @@ for(const frames of [86,101,94,67]){
 assert.equal(route.count,3);
 assert.equal(route.p.hp,6);
 assert.equal(route.p.y,380);
-const stroll=new Maru();run(stroll,90,{walk:true,right:true});assert.equal(stroll.p.dx,178);
+const stroll=new Maru();run(stroll,90,{walk:true,right:true});assert.equal(stroll.p.dx,112);
 
 // A player can finish without parrying or taking damage.
 const dodge=new Maru();

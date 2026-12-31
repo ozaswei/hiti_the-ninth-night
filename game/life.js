@@ -175,6 +175,12 @@ class Street {
    const moving=Math.abs(dx)>2.5,run=a.role==='run'||retreat||this.wet>.4&&a.cover<.3;
    let action=moving?(run?'run':'walk'):a.role;
    let v=moving?Math.sign(dx)*Math.min(Math.abs(dx)*4,(run?174:53+a.id%4*8)*a.scale*1.54):0;
+   if(moving&&!retreat){
+    if(a.vessel)v*=.75;
+    else if(a.id===9)v*=.84;
+    if(a.role==='elder')v*=.7;
+    if(this.damp>.5&&!run)v*=.89
+   }
    if(!moving){
     if(after||retreat)action='shelter';
     else if(!local){
@@ -201,6 +207,59 @@ class Street {
    this.dailyAction(a,after,retreat,dt);
    a.alpha=lerp(a.alpha,(after||retreat&&!local&&a.id%3!==0)&&Math.abs(home-a.x)<15?0:1,dt*1.6)
   }
+ }
+ // The task chooses the destination. The actual travelled distance,
+ // turn and carried mass drive footfalls, elbow follow-through and prop lag.
+ bodies(g,dt){
+  for(const a of this.people){
+   const k=a.action,elder=a.role==='elder',child=a.child;
+   const basket=(a.id===9||a.role==='shop')&&!a.job&&!a.reaction;
+   const m=a.body??={x:a.x,v:0,pace:0,phase:a.id*.39,turn:a.face,load:0,
+    carry:0,tilt:0,tiltV:0,brace:0,drop:0,scare:0,bow:0,reach:0,job:k,change:1,
+    arm:0,twist:0,hammer:0,push:0,balance:0,work:0,run:0,step:42};
+   const speed=clamp((a.x-m.x)/dt,-300,300),v=Math.abs(speed)/a.scale;
+   const accel=clamp((speed-m.v)*.022,-1,1)*a.face;
+   const mass=a.vessel?1:basket?.82:a.carry?.28:0;
+   m.x=a.x;m.v=lerp(m.v,speed,dt*15);
+   m.load=lerp(m.load,mass,dt*9);
+   m.pace=lerp(m.pace,clamp(v/58),dt*14);
+   m.run=lerp(m.run,ease((v-132)/105),dt*12);
+   m.turn=lerp(m.turn,a.face,dt*13);
+   m.step=(elder?35:47)-m.load*4+29*m.run;
+   const old=m.phase;
+   m.phase+=dt*Math.PI*Math.min(child?4.1:3.45,v/m.step);
+   if(Math.floor(m.phase/Math.PI)!==Math.floor(old/Math.PI)&&!g.away&&a.alpha>.48&&this.damp>.35)
+    this.splash(a.x,a.y,child?2:4,'foot',speed);
+   m.arm=lerp(m.arm,Math.cos(m.phase)*m.pace,dt*25);
+   m.twist=lerp(m.twist,m.arm*.9+accel*.14,dt*15);
+   m.brace=lerp(m.brace,accel,dt*21);
+   const caught=a.reaction?.scare||0;
+   m.scare=lerp(m.scare,caught,dt*24);
+   const crouch=a.reaction?.duck||(['sweep','collect','marbles','drain','fill','hide','cards','repair'].includes(k)?.55+.27*Math.sin(this.clock*4.3):0);
+   m.drop=lerp(m.drop,crouch,dt*17);
+   m.bow=lerp(m.bow,['pray','prayer','listen'].includes(k)?1:0,dt*5);
+   if(m.job!==k){m.job=k;m.change=0;m.work=0}
+   m.work+=dt;m.change=clamp(m.change+dt*6.4);
+   const beat=(m.work/1.06)%1;
+   const strike=ease(beat/.56)-ease((beat-.56)/.126);
+   const ring=beat>.687?Math.sin((beat-.687)*39)*Math.exp(-13*(beat-.687)):0;
+   m.hammer=k==='smith'||k==='repair'?(strike+.16*ring)*m.change:0;
+   if(k==='smith'&&beat>=.687&&beat<.687+dt/1.06&&!g.away&&a.alpha>.5){
+    if(Math.abs(g.p.x-a.x)<267&&g.p.y>632)g.sound('dent');
+    g.burst(a.x+a.face*26,a.y-41,'#ffc260',4,70)
+   }
+   const push=k==='wheel'?ease(beat/.56)-ease((beat-.62)/.38):0;
+   m.push=lerp(m.push,push,dt*12);
+   m.balance=lerp(m.balance,(m.load*4.3+m.pace*(2.6+5*m.run)+m.brace*6+
+    (elder?6:0)+m.push*8+5*m.bow-m.scare*9+m.drop*15-5*m.hammer),dt*17);
+   const goal=.21*m.brace+.095*m.arm+this.wind*a.face*.00029;
+   m.tiltV+=dt*((goal-m.tilt)*92-(6+m.load*5)*m.tiltV);
+   m.tilt+=m.tiltV*dt;
+   m.carry=lerp(m.carry,(Math.cos(m.phase*2)*2.6*m.pace+4*m.load+6*m.brace),dt*10)
+  }
+  const seller=this.people[13].body;
+  this.cartV=(this.cartV||0)+dt*((-17*seller.push-(this.cart||0))*108-13*(this.cartV||0));
+  this.cart=(this.cart||0)+this.cartV*dt
  }
  updateAnimals(p,dt){
   const t=this.clock;
@@ -230,7 +289,7 @@ class Street {
     if((Math.abs(a.x-p.x)<124&&Math.abs(a.y-p.y)<122)||active<.2)a.flight=3.2;
     else a.flight=Math.max(0,a.flight-dt);
     const home=a.perch+37*Math.sin(t*.83+a.i*8);
-    if(a.flight>2.85)a.v=132*Math.sign(a.x-p.x||1);
+    if(a.flight>2.85)a.v=132*(a.flee||Math.sign(a.x-p.x||1));else a.flee=0;
     const dest=a.flight?a.x+a.v:home;
     a.x=clamp(a.x+clamp((dest-a.x)*1.35,-198,198)*dt,100,1750);
     if(!a.flight&&Math.abs(dest-a.x)>8)a.v=Math.sign(dest-a.x)*132;
@@ -244,11 +303,11 @@ class Street {
    a.phase+=dt*(a.kind==='kite'?2.6:bat?20:13)
   }
  }
- splash(x,y,n,kind='floor'){
+ splash(x,y,n,kind='floor',velocity=0){
   this.splashCount[kind]=(this.splashCount[kind]||0)+1;
   for(let i=0;i<n&&this.spray.length<215;i++){
    const life=.12+this.random()*.18;
-   this.spray.push({x,y,dx:(this.random()-.5)*144+this.wind*.09,dy:-45-this.random()*88,life});
+   this.spray.push({x,y,dx:(this.random()-.5)*144+this.wind*.09+velocity*.31,dy:-45-this.random()*88,life});
   }
   if((kind==='floor'||kind==='foot')&&this.ripple.length<90)this.ripple.push({x,y,age:0})
  }
@@ -309,7 +368,7 @@ class Street {
   const p=g.p,t=g.streetTime;
   this.updateSky(t,dt);
   if(!g.practice){
-   this.community(g,dt);this.startle(g);this.updatePeople(p,dt,g);this.updateAnimals(p,dt)
+   this.community(g,dt);this.startle(g);this.updatePeople(p,dt,g);this.bodies(g,dt);this.updateAnimals(p,dt)
   }
   this.wildlife(g,dt);
   if(this.wet>.005||this.drops.length||this.spray.length||this.ripple.length)this.updateRain(g,dt);

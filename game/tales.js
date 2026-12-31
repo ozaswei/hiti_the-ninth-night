@@ -119,6 +119,13 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
  trialStep(dt){
   const t=this.trial,p=this.p;if(!t||t.result)return;
   t.time+=dt;t.clock+=dt;
+  // Follow the dancer's support foot with a damped change of direction.
+  const dancer=t.dancer??={x:t.phase==='trail'?Math.max(354,t.runner-214):1126,v:0,step:0};
+  const dest=t.phase==='trail'?Math.max(354,t.runner-214):552;
+  const hz=t.phase==='ready'?3.35:10;
+  dancer.v+=dt*((dest-dancer.x)*hz*hz-1.89*hz*dancer.v);
+  dancer.x+=dt*dancer.v;
+  dancer.step+=dt*(2.1+Math.min(1,Math.abs(dancer.v)/180)*7);
   const i=t.i;
   const phase=name=>{t.phase=name;t.time=0;t.focus=0;t.success=false;t.action='';t.beacon=0};
   const result=won=>{
@@ -163,6 +170,8 @@ Object.defineProperties(window.Maru.prototype,Object.getOwnPropertyDescriptors({
   if(!t.secret&&t.time>=hit-.46&&t.time-dt<hit-.46)this.sound('warn');
   if(t.time>=hit&&t.time-dt<hit){
    if(!t.success&&(action==='jump'&&p.y<814||action==='parry'&&p.guarding))point();
+   this.impact(dancer.x,879,t.secret?1.51:1.08,'slam');
+   if(t.success&&action==='parry')this.contact(p.x,p.y-52,'parry');
    this.sound(t.success?'parry':'slam');this.shake=t.success?2:5;
   }
   if(t.time>=period){

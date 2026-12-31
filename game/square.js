@@ -96,8 +96,14 @@ function square(kit,body){
   if(a.emotion==='relieved')oval(0,-103+3*m,4,4,gold);
   if(a.shakeOff>0)for(let i=0;i<5;i++)oval(8*i-21,-57+((5*t+i/5)%1)*51,1,3,'#96d5f2');
   if(k==='wary')line([[6,-84],[10,-82]],dark,1.8);
-  if(a.carry)handLight(20,-37+2*m,true,.7);
-  else if(a.vessel)pot(16,-40+m,a.vessel,1.15);
+  const bob=a.body?.carry||0,tilt=a.body?.tilt||0;
+  if(a.carry)handLight(20+tilt*10,-37+bob,true,.7,tilt*1.8);
+  else if(a.vessel){
+   pot(16,-42+bob,a.vessel,1.15,tilt);
+   c.save();c.translate(16+tilt*19,-61.5+bob);
+   c.rotate(-tilt*.63);oval(0,0,7,1.4,'#8cdadd');
+   line([[-5,0],[.8,-.5]],'#d9fffc',.84);c.restore()
+  }
   if(a.job?.type==='smith')pot(17,-40,'copper');
   if(['sweep','fetch','drain'].includes(k))broom(24+13*m,-2,.28-.4*m);
   if(k==='collect'||k==='garland')goods(18,-34+8*m,a.id%3,k==='garland'||a.job?.event?.cart);
@@ -154,12 +160,12 @@ function square(kit,body){
  }
  function stall(s){
   const seller=s.people[13],r=seller.reaction;
-  c.save();c.globalAlpha=seller.alpha;c.translate(1584+(seller.action==='wheel'?7*sin(5*s.clock):0),855);
+  c.save();c.globalAlpha=seller.alpha;c.translate(1584+(s.cart||0),855);
   c.rotate(r?.spill?.078*sin(r.time*25)*Math.exp(-r.time*3):0);
   oval(0,5,62,6,'#110a1b66');
   for(const x of [-37,37]){
    oval(x,-11,17,17,'#3d2027','#241520',3);
-   for(let j=0;j<8;j++)line([[x,-11],[x+15*cos(j*.785),-11+15*sin(j*.785)]],'#cd8646',1.8);
+   for(let j=0;j<8;j++)line([[x,-11],[x+15*cos(j*.785+(s.cart||0)/17),-11+15*sin(j*.785+(s.cart||0)/17)]],'#cd8646',1.8);
    oval(x,-11,4,4,gold);oval(x,-11,15,15,null,'#a85e26',2)
   }
   box(-56,-39,112,18,'#5e2e24');
@@ -191,20 +197,23 @@ function square(kit,body){
  }
  function villager(a,s){
   if(a.alpha<.025)return;
-  const t=s.clock,id=a.id,q=a.stride,k=a.action,speed=clamp(abs(a.v)/55),f=a.face;
+  const b=a.body,t=s.clock,id=a.id,q=b?.phase??a.stride,k=a.action,speed=b?.pace??clamp(abs(a.v)/55),f=a.face;
   const dancing=k==='dance',talk=['talk','shop','seller','bargain','story','share','music','perform','garland','count','watch','weigh','wheel','drain'].includes(k),bow=['pray','prayer','listen'].includes(k),run=k==='run';
   const skirt=[0,2,4,5,6,8,10,13,15].includes(id),angle=t*(dancing?4.5:2.35)+id;
-  const r=a.reaction,duck=r?.duck||(['sweep','collect','marbles','drain','fill','hide','cards','repair'].includes(k)?.54+.32*sin(t*6):0),fear=r?.scare||0,porter=id===9;
-  const lean=run?8:bow?6+6*sin(angle):k==='smith'?9:talk?3+sin(angle):2;
-  const y=-40+duck*19-fear*3+2*cos(2*q)*speed+sin(angle)*(dancing?4:1),x=lean+duck*15-fear*10;
+  const r=a.reaction,duck=b?.drop||0,fear=b?.scare||0,porter=id===9;
+  const pray=b?.bow??Number(bow),shift=b?.balance??(run?8:talk?3:1);
+  const turn=b?abs(b.turn):1;
+  const step=dancing?sin(angle):b?.arm??sin(q)*speed;
+  const danceBeat=.5-.5*cos(angle*2),downbeat=dancing?4*danceBeat:0;
+  const y=-40+duck*18-fear*4+(b?.load||0)*2+2.2*sin(2*q+.52)*speed+sin(angle)+downbeat+5*pray;
+  const x=shift+pray*5*sin(angle)+2.8*(b?.twist||0)+1.5+(talk?1.2*sin(angle):0);
   const color=dye[id],trim=id%2?'#ffba5c':'#eddab5';
   const pants=skirt?'#412534':id%2?'#d7b588':'#e7d7bc';
-  const step=dancing?sin(angle):sin(q)*speed;
   const soak=a.fabric?.wet||0,cloud=s.night*.26+soak*.36;
   const sweep=a.fabric?sin(a.fabric.links.at(-1).angle)*f:sin(t*3+id)*.29;
   const billow=sweep*(8-3*soak)+step*2+(dancing?5*cos(angle):0);
   const coat=color;
-  c.save();c.globalAlpha=a.alpha;c.translate(a.x,a.y);c.scale(a.scale*f,a.scale);
+  c.save();c.globalAlpha=a.alpha;c.translate(a.x,a.y);c.scale(a.scale*f*(.84+.16*turn),a.scale);
   c.lineJoin='round';c.lineCap='round';
   oval(0,0,25,4,'#1514245e');
   if(s.damp>.12){
@@ -218,8 +227,11 @@ function square(kit,body){
   }
 
   for(const j of [-1,1]){
-   const len=(run?22:14)*step;
-   legs([j*2,y],[j*(6+len),-4-(dancing?max(0,cos(angle)*j)*13:max(0,j*cos(q))*speed*(run?17:8))],1,1,'#955c45',j===1,0,pants)
+   const cycle=(q/tau+(j>0?.5:0))%1;
+   const foot=Maru.footPose(cycle,b?.run||0,b?.step||42);
+   const reach=dancing?j*(5+step*17):j*7*(1-speed)+foot.x*speed;
+   const lift=dancing?max(0,cos(angle)*j)*15:foot.lift*speed*.81;
+   legs([j*2,y],[reach,-4-lift],1,1,'#955c45',j===1,foot.pitch*speed,pants)
   }
   if(skirt){
    const w=17+abs(step)*6+(dancing?10:0);
@@ -234,7 +246,10 @@ function square(kit,body){
   const headY=y-29+duck*14+(bow?5+sin(angle)*3:0);
   const clap=k==='clap'?sin(16*t+id):0;
   const handY=k==='clap'?-66+clap*3:duck?(-40+duck*37):fear?-85:dancing?-86+sin(angle)*11:bow?-72:talk?-54+cos(angle)*9:-45+8*step;
-  arm([x+5,y-22],[x+(k==="clap"?16+6*(1-clap):bow?15:21),handY],-1,false,coat,skin);
+  const loaded=b?.load>.37&&!r;
+  const back=k==='clap'?[x+16+6*(1-clap),handY]:loaded?[20,-44+b.carry]:
+   speed>.18&&!talk&&!dancing&&!bow?[x+7-15*step,-43-abs(step)*5]:[x+(bow?15:21),handY];
+  arm([x+5,y-22],back,-1,false,coat,skin);
   path([[-12,y+5],[x-11,y-22],[x+2,headY-2],[x+10,y-23],[13,y+5]],coat,dark,1.7);
   path([[x-10,y-21],[x+2,headY],[x+10,y-23],[13,y+5],[-12,y+5]],'rgba(21,25,56,'+cloud+')');
   path([[x-10,y-21],[x-1,y-10],[1,y+5],[-12,y+5]],'#2213224f');
@@ -263,20 +278,25 @@ function square(kit,body){
    path([[x-10,headY-12],[x-10,headY-22],[x+5,headY-25],[x+10,headY-14]],id%3?'#231e2a':'#8d4c3d',dark,1.6);
    line([[x-8,headY-14],[x+8,headY-16]],'#8e664a',1.3)
   }
-  oval(x+6,headY-7,1.2,1.7,dark);
+  const blink=(t+id*.754)%4.5<.12;
+  oval(x+6*turn,headY-7,1.25,blink?.34:1.75,dark);
+  if(turn<.48)oval(x-5,headY-7,1.15,blink?.34:1.6,dark);
+  line([[x+2,headY-10-fear],[x+7,headY-10+Number(a.emotion==='angry')*2]],dark,1.25);
+  if(!fear&&!talk)line([[x+4,headY-1],[x+7,headY-(a.emotion==='sad'?0:1.4)]],'#883629',1);
   if(fear||talk&&sin(angle*4)>.1)oval(x+6,headY-1,1.5,1.2,'#612529');
   if(a.child)c.restore();
-  let hand=[x-6-18*step,-40-speed*7];
+  const hammer=b?.hammer||0;
+  let hand=[x-2+17*step,-39-speed*3-abs(step)*6];
   if(dancing)hand=[x-22+sin(angle)*7,-77-cos(angle)*14];
   else if(bow)hand=[x+14,-71];
   else if(k==='greet')hand=[x+11+cos(8*t)*6,-87];
   else if(talk)hand=[x+11+sin(angle)*6,-57+sin(angle*2)*7];
-  else if(k==='smith')hand=[x+12,-54+sin(6*t)*14];
-  if(a.carry||a.vessel||k==='torch')hand=[20,-49];
+  else if(k==='smith'||k==='repair')hand=[x+12-15*hammer,-47-34*hammer];
+  if(a.carry||a.vessel||k==='torch')hand=[a.vessel?10:20,-48+(b?.carry||0)];
   if(k==='drink')hand=[14,-45-26*clamp((q-1)*2)*clamp((3-q)*2)];
   if(k==='wary')hand=[-10,-51];
   if(k==='copy')hand=[22*cos(t*5),-54+26*sin(t*5)];
-  if(k==='wheel')hand=[24,-53];
+  if(k==='wheel')hand=[21+9*(b?.push||0),-48+6*(b?.push||0)];
   if(fear)hand=[x+8,-72-12*fear];
   if(duck)hand=[16,-39+duck*44];
   const umbrella=k==='shareCover'||a.cover>.04&&!r&&!porter&&!a.job&&!a.carry&&!a.vessel;
@@ -293,10 +313,10 @@ function square(kit,body){
    for(let j=-1;j<=1;j++)line([[0,-13],[j*16,-4],[j*21.5,9]],'#ffe2a8aa',1.4);
    oval(0,-14,2,3,gold);c.restore()
   }else if((porter||a.role==='shop')&&!a.job){
-   if(!r)hand=[18,-47+step*2];
+   if(!r)hand=[17+(b?.tilt||0)*9,-47+(b?.carry||0)];
    const bx=r||k==='wary'?-12:hand[0],by=r?y-6:hand[1];
    const count=r?.spill?r.collected:4;
-   c.save();c.translate(bx,by);c.rotate(fear*-.77);
+   c.save();c.translate(bx,by);c.rotate(fear*-.77+(b?.tilt||0)*.86);
    oval(0,-2,14,16,null,'#663117',3);
    for(let z=0;z<count;z++)goods(-11+z*7,-4+sin(z*4)*3,z,false,.94);
    path([[-20,-2],[20,-2],[14,16],[-14,16]],'#be8037',dark,1.6);
@@ -304,13 +324,18 @@ function square(kit,body){
    for(let z=0;z<4;z++)line([[-19+z,4*z],[19-z,4*z]],'#79401e',1.5);
    c.restore()
   }else if(k==='smith'||k==='repair'){
-   line([hand,[hand[0]+7,hand[1]-14]],dark,3);
-   line([[hand[0]+1,hand[1]-16],[hand[0]+14,hand[1]-12]],'#ac7540',6)
+   c.save();c.translate(...hand);c.rotate(1.53-hammer*2.09);
+   line([[0,0],[6,-15]],dark,3);
+   line([[0,-17],[14,-12]],'#ac7540',6);c.restore()
   }
   activity(a,s);
   if(k==='clap'){
    hand=[x+14-6*(1-clap),-66+clap*3];
    if(clap>.65)for(const i of [-1,0,1])line([[x+23,-70+i*6],[x+31,-73+i*11]],gold,2)
+  }
+  if(b&&b.change<1&&!a.vessel&&!a.carry&&!porter&&!r){
+   const u=b.change*b.change*(3-2*b.change);
+   hand=[(1-u)*(x-2)+u*hand[0],(1-u)*(-40)+u*hand[1]]
   }
   arm([x-6,y-22],hand,-1,true,coat,skin);
   if(bow)line([[x+14,-72],[x+14,-80]],skin,4);

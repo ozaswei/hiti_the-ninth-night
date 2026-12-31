@@ -95,14 +95,19 @@ function makeFestival(kit,town,body,uiKit){
    attendant(g.street,j%4,930+side*(430+j%4*48+11*sin(j+time)),828,'talk',time,-side,.72)
   }
   {
-   const chase=t.phase==='trail',x=chase?Math.max(354,t.runner-214):t.phase==='ready'?mix(1126,552,t.time/2.1):552;
-   const leap=abs(sin(time*5.4)),q=t.phase==='test'?cap((t.time-(t.hit-.48))/.48):0;
-   const action=t.phase==='test'&&abs(t.time-t.hit)<.36;
-   const y=879-(chase?leap*25:action?82*sin(q*PI):3*sin(time*4));
-   glow(x,747,189,'#bd2916',.59);oval(x,880,100,10,'#00091b9f');
+   const chase=t.phase==='trail',x=t.dancer?.x??552;
+   const step=t.dancer?.step||0,leap=abs(sin(step));
+   const testing=t.phase==='test'&&t.action;
+   const q=testing?cap((t.time-t.hit+.5)/.5):0;
+   const recovery=testing?cap((t.time-t.hit)/.4):0;
+   const rise=4*q*(1-q),brace=sin(PI*recovery);
+   const y=877-(testing?rise*(t.action==='jump'?110:64):leap*23);
+   glow(x,747,189,'#bd2916',.59);oval(x,880,100-rise*42,10,'#00091b9f');
    body.streamer(t.fabric,x-19,y-93,128,10,'#af2719','#ffb957',-.29,-1,881,g.street.night);
    body.streamer(t.fabric,x-14,y-95,99,7,'#391b32','#eead4d',-.13,-.55,881,g.street.night);
-   figure(t.result?0:chase?1+(leap>.77):action?2:leap>.61?1:0,x,y,234,1,sin(time*4)*.049);
+   const accent=testing?rise:leap;
+   const frame=t.result?0:accent>.73?2:accent>.31?1:0;
+   figure(frame,x+rise*39,y,234,1,sin(step)*.049+.14*rise-.16*brace);
    const boy=chase?Math.max(491,t.runner):1434;
    figure(chase&&abs(t.runner-route[0][t.steps])>4?1+6+(sin(time*17)>0):6,boy,874-abs(sin(time*9))*10,112,chase?1:-1);
    if(t.action==='guard')circle(t.beacon,time,t.focus/.26);

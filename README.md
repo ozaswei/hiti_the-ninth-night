@@ -50,7 +50,7 @@ Existing saves use recorded victories to grant techniques. The retired trial, cl
 | Rising cut on the ground or rebound in the air | S + attack | Down + X |
 | Charged cut on the ground | Hold S + attack, release | Hold down + X, release |
 | Copper lamp | Q | Y |
-| Aim and throw rope | Hold right mouse or G | Hold RB |
+| Quick pull or swing | Tap or hold right mouse or G | Tap or hold RB |
 | Flare, heal or protective burst | R, C, X or wheel and middle click | LT, left stick click, right stick click |
 | Enter, help, talk or shop | E | B |
 | Pause, rebind keys, sound and fullscreen | Esc or P | Start |
@@ -89,7 +89,11 @@ Maru uses a side-on 2.5D presentation. Painted buildings sit behind perspective-
 
 Nayan can wear Workshop, Festival or Indigo colours. Copper fittings change with purchases, his breathing follows exertion and his shoes collect mud on wet streets. Chains of damped links carry wind, momentum and nearby gusts along his sash, residents’ clothing, Lakhey’s costume and the cords, roots, fins and cloth attached to each memory. Soaked strips hang heavier and gradually dry. Clothing, ground and lantern light respond to the time of day.
 
-Try a running catch from the square. Aim at the middle ring, hold the right mouse button and press D as Nayan passes the bottom. Relax the direction key to let gravity take him back. Use W and S to climb and descend. Time your release for the rising part of the arc to reach another ring. Space adds lift. After Itum Bahal, Shift launches a faster exit.
+To cross the three street rings, hold D and the right mouse button or G. As Nayan passes the bottom of the swing and starts to rise, tap Space. Keep both direction and rope held to reach for the next lit ring. Repeat on the second swing. Reverse direction with A if you want to catch the previous ring again. Release the rope to coast, or tap it for a quick pull. W and S adjust rope length. After Itum Bahal, Shift launches a faster exit.
+
+The ring glow and throw use the same range check. The rope reaches 580 units from the extended hand. Automatic targeting covers a 110° cone. An early press stays active for 150 ms. After a release the old ring is guarded for 450 ms unless you turn back deliberately.
+
+At a steady pace, Nayan walks at two steps per second with Ctrl held and runs at about 3.5. His feet follow distance travelled, while his shoulders and hands follow the load of the lamp and rope.
 
 The animation uses a fixed 120 Hz simulation. The pelvis follows a pendulum, the hands meet the line and the legs, cloth and lamp trail the movement. A faster display can show more of the intervening poses without changing swing speed.
 
@@ -166,6 +170,8 @@ Use Node.js 18 or newer to check the preview and make a portable copy. There are
 
 ```sh
 node tests/maru.mjs
+node tests/transfer.mjs
+node tests/weight.mjs
 node tests/life.mjs
 node tests/sword.mjs
 node tests/community.mjs

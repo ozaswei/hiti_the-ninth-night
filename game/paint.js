@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const {sin,cos}=Math;
+const {sin,cos,abs}=Math;
 const tau=Math.PI*2, gold='#ffcc78',white='#fff1d0',ink='#071425',teal='#89fff1';
 const handFrames=[[380,3,810,504],[293,518,863,504]];
 const cap=x=>Math.max(0,Math.min(1,x));
@@ -95,12 +95,24 @@ function painter(cv,art){
  const body=window.makeRig(kit),town=window.makeSquare(kit,body);
  const geometry=window.makeDepth(kit);
  const festival=window.makeFestival(kit,town,body,{label,mark,panel,meter,tag});
- function ring(x,y,t,active){
-  const col=active?teal:gold;
-  glow(x,y,35,active?'#42ffef':'#ffbd47',.55+.17*Math.sin(t*4));
-  oval(x,y,15,15,'#170e1ccc','#35190a',7);oval(x,y,15,15,null,col,3);
-  oval(x,y,10,10,null,'#da8730',1.8);mark(x,y,4,col,col);mark(x,y-19,5,ink,col);
-  for(let i=-1;i<2;i++)line([[x+i*3,y+15],[x+i*4+3*Math.cos(3*t),y+27-Math.abs(i)*4]],'#ed6044',2)
+ function ring(x,y,t,p){
+  const active=p.swing?.x===x||p.zip?.x===x;
+  const chosen=p.focus===x&&!active;
+  const recent=p.lastHook===x&&p.rehook>0&&!active&&!chosen;
+  const col=active?'#fffbdc':chosen?teal:recent?'#796455':'#d49957';
+  c.save();c.translate(x,y);
+  if(active)c.rotate(.115*sin(22*t+x)*Math.exp(-4*(p.swing?.t||0))+.11*(p.swing?.a||0));
+  if(chosen||active)glow(0,0,43,'#42ffef',.48+.14*sin(t*5));
+  oval(0,0,15,15,'#170e1ccc','#35190a',7);oval(0,0,15,15,null,col,3);
+  oval(0,0,10,10,null,chosen?'#c0ffff':'#da8730',1.8);mark(0,0,4,col,col);mark(0,-19,5,ink,col);
+  if(chosen){
+   for(let i=0;i<3;i++){
+    const u=t*2.5+i*tau/3;
+    mark(23*cos(u),23*sin(u),2.8,'#f4fff4',teal,1)
+   }
+  }
+  for(let i=-1;i<2;i++)line([[i*3,15],[i*4+3*cos(3*t)+5*(p.swing?.x===x?p.swing.a:0),27-Math.abs(i)*4]],'#ed6044',2);
+  c.restore()
  }
  function street(g,ui){
   const p=g.p,t=g.time;
@@ -112,7 +124,7 @@ function painter(cv,art){
     halo.addColorStop(0,'#ffba5520');halo.addColorStop(1,'#05152c87');
     c.save();c.globalAlpha=p.reveal;box(0,-240,1860,1330,halo);c.restore()
    }
-   for(const [x,y] of g.rings)ring(x,y,t,p.swing?.x===x);
+   for(const [x,y] of g.rings)ring(x,y,t,p);
    return
   }
   if(g.trial){festival.signs(g,ui);return}
@@ -145,10 +157,12 @@ function painter(cv,art){
   oval(0,6,30,8,'#b5541c',gold,3);oval(0,5,22,4,'#542417');mark(0,28,10,'#642616',gold);c.restore();
   for(const [x,y] of g.rings){
    const yy=y-52;
-   c.save();c.translate(x,yy);c.rotate(Math.sin(t*2+x)*.07-g.street.wind*.00034);
+   const twitch=g.impulses.find(v=>v.kind==='hook'&&v.x===x);
+   c.save();c.translate(x,yy);c.rotate(Math.sin(t*2+x)*.07-g.street.wind*.00034+
+    (twitch?.power||0)*.21*sin(24*(twitch?.t||0))*Math.exp(-5*(twitch?.t||0)));
    line([[-25,0],[25,0]],'#44220e',10);line([[-25,-3],[25,-3]],gold,2);
    line([[-19,2],[0,40],[19,2]],'#f0b964',2);
-   lantern(0,12,1.1);c.restore();ring(x,y,t,p.swing?.x===x)
+   lantern(0,12,1.1);c.restore();ring(x,y,t,p)
   }
   Maru.wicks.forEach(([x,y],i)=>{
    if(g.found[i])return;
@@ -195,7 +209,7 @@ function painter(cv,art){
    if(rain)line([[x,y],[x-3,y+16]],'rgba(200,237,255,'+a.wet*.58+')',1.5);
    else oval(x,y,1.3,1.3,'#ffcc7e7d')
   }
-  for(const [x,y] of g.rings)ring(x,y,t,p.swing?.x===x);
+  for(const [x,y] of g.rings)ring(x,y,t,p);
   const sprite=(i,x,y,size,alpha=1,rot=0)=>{
    const cellW=362,cellH=i<4?352:i<8?354:370;
    c.save();c.globalAlpha*=alpha;c.translate(x,y);c.rotate(rot);
@@ -215,12 +229,68 @@ function painter(cv,art){
    [.03,-.04,129,7,'#a42f1e','#ffc068'],[-.19,-.02,124,12,'#751425','#f2a455'],
    [.18,-.25,181,6,'#141828','#51627d'],[-.13,-.04,164,14,'#811824','#ff9b4c']
   ];
-  const size=(id===10?364:293)+12*cos(t*3),rotation=.057*sin(t*2)+.09*sin(t*5)*a.flash;
+  const actor=a.body||{},pre=actor.load||0,drive=actor.hit||0;
+  const size=(id===10?355:284)+(index===11?53:7)*drive-6*pre;
+  const rotation=actor.angle||0;
+  const shadow=cap((a.y-338)/392);
+  oval(a.x,877,59+shadow*64,5+shadow*9,'rgba(12,6,22,'+(.12+.3*shadow)+')');
+  if(pre>.04){
+   const hot=a.hidden?'#ff6554':'#ffce71';
+   glow(a.x,a.y,189,hot,.21*pre);
+   for(let j=0;j<9;j++){
+    const q=t*1.8+j*tau/9;
+    const reach=size*(.68-.23*pre);
+    mark(a.x+reach*cos(q),a.y+reach*sin(q),3.7*pre,hot,hot)
+   }
+  }
   const [u,v,len,width,dye,trim]=fittings[index];
   const anchorX=a.x+size*(u*cos(rotation)-v*sin(rotation)),anchorY=a.y+size*(u*sin(rotation)+v*cos(rotation));
   const side=id===1||id===5||id===10?-1:1;
   body.streamer(a.fabric,anchorX,anchorY,len*1.26,width,dye,trim,.34*side,side*.8,880,a.light);
   sprite(index,a.x,a.y,size,.96,rotation);
+  // Small props and trailing parts have their own trajectories.
+  c.save();c.translate(a.x,a.y);c.rotate(rotation);c.scale(size/290,size/290);
+  const ripple=(x,y,n,bias,col)=>{
+   for(let i=0;i<n;i++){
+    const u=(t*1.43+i/n)%1,dx=bias*u+9*sin(4*u+i);
+    oval(x+dx,y+u*(65+91*drive),3*(1-u)+.45,4.1*(1-u)+.74,col)
+   }
+  };
+  if(index===0){
+   const tail=sin(6*t)*15;
+   for(let j=0;j<3;j++){
+    const silk=Array.from({length:14},(_,i)=>[-103+i*8, -51+j*7+sin(i*.27)*31+tail*i/12+8*sin(t*5-i*.53+j)]);
+    line(silk,'#174749',3);line(silk,'#b4efd0',1)
+   }
+   ripple(83,56,9,63,'#9cedfaad')
+  }else if(index===1){
+   for(let i=0;i<5;i++){
+    const u=(t*.88+i/5)%1;
+    const x=-87+56*cos(i*5)-35*u*drive,y=-117+220*u*u;
+    oval(x,y,2.7+6*abs(sin(i+t*7)),7,'#b37326',gold,1.7)
+   }
+  }else if(index===2){
+   for(let j=0;j<8;j++){
+    const x=-79+22*j,y=23+20*cos(j*.84);
+    path([[x,y],[x+7,y-9-pre*15+4*sin(j+t*3)],[x+12,y+2]],'#caaa76','#39261a',1.65)
+   }
+  }else if(index===3){
+   for(let j=0;j<4;j++)glow(88-28*j,-32-25*j,19+16*pre,'#ff8939',.36+.32*sin(t*4+j))
+  }else if(index===4)ripple(-91,94,17,-68,'#8ee8ffbe');
+  else if(index===5){
+   const x=33-42*pre+54*drive;
+   line([[35,15],[x,76]],'#452120',4);line([[35,15],[x,76]],gold,1);
+   oval(x,80,9,10,'#b86b2b',gold,2)
+  }else if(index===6)ripple(-90,-52,11,-72*drive,'#0d1024');
+  else if(index===7)for(const d of [-1,1])glow(56*d,5+33*sin(t*5+d),47,'#92ffd1',.45+.4*d*sin(t*5));
+  else if(index===8)ripple(32,-49,8,81,'#ffa750af');
+  else if(index===9)oval(-24,83,19+19*pre,3+4*pre,null,'#ffe58d',1.5);
+  else if(index===10)ripple(-62,-35,13,-53,'#c4f6ff9e');
+  else if(!a.safe){
+   for(let j=0;j<4;j++)line([[5+11*j,85],[8+10*j+17*sin(t*3+j),104],[72*cos(t+j),151]],'#fb5d587a',1.2);
+   glow(19,70,37+39*drive,'#ff4039',pre*.76)
+  }
+  c.restore();
   body.streamer(a.fabric,anchorX,anchorY,len,width*.83,dye,trim,.19*side,.36*side,880,a.light);
   if(a.wet>.1){
    c.save();c.globalAlpha*=a.wet*.8;
@@ -286,7 +356,7 @@ function painter(cv,art){
   glow(1335,536,108,'#ff6c17',.45+.13*Math.sin(t*14));glow(532,280,80,'#7fbdff',.19);
 
   workshopRain(g);
-  for(const [x,y] of g.rings)ring(x,y,t,p.swing?.x===x);
+  for(const [x,y] of g.rings)ring(x,y,t,p);
   if(k==='intro'){
    c.save();c.globalAlpha=cap((b.limit-b.t)*2);
    label('M A R U   /   T A M R A K A R   W O R K S H O P',720,215,17,gold);
@@ -324,7 +394,11 @@ function painter(cv,art){
    }
    body.streamer(h.fabric,x+(i?-1:1)*width*.28,y-32,105,6,'#922918','#ffd170',i?-.1:.1,0,617,g.ambience);
    const [sx,sy,w,hg]=handFrames[open?1:0];
-   c.save();c.translate(x,y);
+   const since=Math.max(0,g.time-(h.crash??-10)),strike=Math.max(0,g.time-(h.lastCut??-10));
+   const snap=(h.punch||0)*Math.exp(-strike*11)*sin(strike*30);
+   const settle=sin(since*29)*Math.exp(-since*9);
+   c.save();c.translate(x+snap*15*(h.side||1),y-Math.abs(settle)*13-6*snap);
+   c.rotate(.13*snap+.05*settle);
    if(!i)c.scale(-1,1);
    if(!open)c.rotate(.09*Math.sin(t*3.2+i));
    if(!b.left)c.globalAlpha=.28;
@@ -430,7 +504,7 @@ function painter(cv,art){
   if(p.charge)return p.charge>=.42?'Release for a charged cut':'Keep holding for a charged cut';
   if(!g.shop&&g.street.people[13].reaction&&g.p.x>1500)return 'Give the seller a moment.';
   if(!b){
-   if(p.swing)return 'Steer the swing. Release '+ui.rope+' to coast, jump for lift.';
+   if(p.swing)return 'Jump + steer to chain. Release '+ui.rope+' to coast, jump for lift.';
    if(p.y>715&&Math.abs(p.x-958)<126)return 'Practice bell    ·    Jump, then hold ↓ + '+ui.sword+' to rebound.';
    const u=g.interaction,button=ui.touch?'Tap':ui.use;
    if(u?.kind==='store')return button+'  ·  Browse '+(p.x<930?'the coppersmith’s goods':'Tara’s stock');
@@ -444,7 +518,7 @@ function painter(cv,art){
    if(p.wall)return 'Jump to kick off the wall.';
    if(g.count===3)return g.won?'Maru is safe.  ·  Return to the workshop for a rematch.':'All wicks found  ·  Enter the copper workshop on the left.';
    if(p.lit&&p.reveal<.8)return 'Hold the light steady…';
-   if(p.lit)return 'Collect the blue wicks  ·  Hold '+ui.rope+' below a gold ring to swing.';
+   if(p.lit)return 'Collect the blue wicks  ·  Hold '+ui.rope+' near a glowing ring to swing.';
    if(g.won)return 'The bowl is safe.  ·  Use '+ui.lamp+' to find spirit wicks.';
    if(!g.lore[0]&&p.x<975)return 'Find Aju beneath the gold diamond to hear a story.    ·    Workshop  ←';
    return '←  Enter the copper shop to fight, or raise your lamp with '+ui.lamp+' to explore.'
@@ -473,6 +547,31 @@ function painter(cv,art){
   camera();
   if(g.shop)fight(g);else street(g,ui);
   geometry.landing(g);
+  for(const v of g.impulses){
+   const u=v.t/.7,fade=(1-u)**2;
+   c.save();c.globalAlpha=fade;
+   if(['slam','land','floor'].includes(v.kind)){
+    const width=(22+114*Math.sqrt(u))*v.power;
+    oval(v.x,v.y,width,width*.099,null,g.street.damp>.26?teal:'#f6d6a192',2*fade);
+    if(v.kind==='slam')for(let j=-5;j<=5;j++){
+     const x=v.x+j*width*.22;
+     oval(x,v.y-54*v.power*u*(1-u)*(1+.35*cos(j*9)),6+11*u,6+4*u,'#efb88753')
+    }
+   }else if(v.kind==='hook'){
+    oval(v.x,v.y,17+39*u,17+39*u,null,teal,2.4*fade)
+   }else if(v.kind==='pulse'){
+    oval(v.x,v.y,17+140*u,17+140*u,null,'#e1c68d95',2.5*fade)
+   }else if(u<.36){
+    const parry=v.kind==='parry';
+    c.globalAlpha=1-u/.36;
+    glow(v.x,v.y,37*v.power,parry?teal:gold,.6);
+    for(let i=0;i<7;i++){
+     const a=i*tau/7+.4,r=v.power*(24+72*u)*(1+.28*sin(i*49));
+     line([[v.x+u*r*cos(a),v.y+u*r*sin(a)],[v.x+r*cos(a),v.y+r*sin(a)]],parry?teal:white,2.4-6*u)
+    }
+   }
+   c.restore()
+  }
   body.hero(g);
   if(g.p.nova){
    const r=255*(1-g.p.nova/.5);

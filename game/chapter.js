@@ -4,6 +4,83 @@
 const {abs,sin,cos,min,max,hypot}=Math;
 const clamp=(x,a,b)=>min(b,max(a,x));
 const Maru=window.Maru;
+// The choreography shares the projectile clock. Each beat starts with a
+// readable change in balance, peaks as the threat becomes live and settles.
+// Columns: preparation, time to contact, recovery, spring frequency, force.
+const accents=[
+ [.4,.50,.56,20,.72],[.66,.52,.86,15,1.5],[.55,.52,.82,26,1.72],
+ [.32,.50,.53,21,1.08],[.51,.52,.75,14,1.15],[.63,.50,.88,18,1.39],
+ [.34,.49,.51,26,.85],[.38,.50,.57,23,.81],[.29,.52,.34,32,1.14],
+ [.32,.50,.54,19,.75],[.56,.52,.62,16,1.12],[.55,.52,.74,23,1.57]
+];
+function choreograph(g,a,dt){
+ const n=a.id-1+(a.id===10?a.phase:0),t=a.t;
+ const [lead,peak,rest,hz,power]=accents[n];
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ const elapsed=a.beat?t-a.at:-99;
+ const pre=ease((lead-a.next+t)/lead);
+ const load=a.safe?0:pre+ease(1-max(0,elapsed)/peak*1.45)*(elapsed>=0?1:0);
+ const hit=a.safe?0:ease((elapsed/peak-.16)/.84)*ease(1-(elapsed-peak)/rest);
+ const shock=clamp(a.flash/.38,0,1)||0;
+ const side=a.beat%2?1:-1;
+ const body=a.body??={x:a.x,y:a.y,angle:0,vx:0,vy:0,va:0};
+ const plant=abs(sin(t*5)),trail=t*.72;
+ let x=930,y=690,angle=0;
+ switch(n){
+  case 0: // The fish banks on its way up, then drives through a wave.
+   x+=429*cos(t*1.16);y=483+87*sin(t*2.32)-74*load+114*hit;
+   angle=.24*sin(t*1.16)+.32*load-.54*hit;break;
+  case 1: // Weight moves between the knuckles and the rear foot.
+   x=1174+28*cos(t*.87)+24*load-63*hit;y=733+4*sin(t*2)-30*load+14*hit;
+   angle=.04*load-.089*hit;break;
+  case 2: // Buried jaw. Its pivot stays below the earth.
+   x+=7*sin(t*14)*load;y=753+8*sin(t*2.52)+44*load-83*hit;
+   angle=.032*sin(10*t)*hit;break;
+  case 3: // The stone guardian climbs in three distinct steps.
+   x=1230-47*hit+35*load;
+   y=712-29*(.5+.5*cos(t*2.3))**3-28*load+35*hit;angle=.12*(load-hit);break;
+  case 4:
+   x+=237*sin(trail);y=592-63*cos(trail*2)-82*load+91*hit;
+   angle=.15*sin(trail+.4)-.26*hit;break;
+  case 5:
+   x=1090+54*sin(t*1.44)+39*load-123*hit;y=709+15*load-32*hit+6*plant;
+   angle=.19*load-.21*hit;break;
+  case 6:
+   x+=226*sin(t*1.4)+side*148*hit;y=651+49*load-62*hit;
+   angle=.14*sin(t*3)+side*(.29*hit-.24*load);break;
+  case 7:
+   x=930+319*cos(t*1.08);y=628+51*sin(5*t)-63*load+92*hit;
+   angle=.19*cos(t*3.6);break;
+  case 8:
+   x+=495*sin(2*t);y=735-91*(1-(2*plant-1)**2)-48*load+18*hit;
+   angle=.17*cos(t*2)-.11*hit;break;
+  case 9:
+   x=1000+77*cos(.8*t);y=630+5*sin(t*2.6)-9*load+25*hit;angle=.036*sin(1.5*t);break;
+  case 10:
+   x+=396*sin(t*1.35)+side*76*hit;y=506+72*sin(2.7*t)-65*load+102*hit;
+   angle=.21*cos(1.35*t)+.22*load-.27*hit;break;
+  case 11:
+   x+=103*sin(t*.87);y=523+23*cos(t*1.8)-41*load+119*hit;
+   angle=.051*cos(t*1.9)+.12*side*hit;break
+ }
+ if(a.safe){x=930;y=546;angle=0}
+ if(elapsed>=peak&&elapsed-dt<peak&&!a.safe){
+  const ground=[1,2,3,5,7,8].includes(n);
+  g.impact(body.x,ground?879:body.y+64,power,ground?'slam':'pulse');
+  if(power>=1.3){g.sound('thud');g.shake=max(g.shake,2.7)}
+  if(ground)g.burst(body.x,873,n===7?'#95fff1':'#ffbe72',12,166)
+ }
+ const away=body.x>g.p.x?1:-1;
+ const spring=(key,velocity,goal)=>{
+  body[velocity]+=dt*((goal-body[key])*hz*hz-1.77*hz*body[velocity]);
+  body[key]+=dt*body[velocity]
+ };
+ spring('x','vx',x+away*shock*29/power);
+ spring('y','vy',y-shock*23);
+ spring('angle','va',angle+.084*away*shock);
+ a.x=body.x;a.y=body.y;
+ Object.assign(body,{load,hit,power,n})
+}
 const book=Maru.book=[
  ['The Hollow Hands','Maru','Rewind','The bowls are safe!'],
  ['The Fish Above the Roofs','Asan','Reverse rain','Look up! He brought the rain back!'],
@@ -135,7 +212,7 @@ Object.assign(Maru.prototype,{
     const {x,y}=target;
     if(this.rebound(x,y-32)||p.cutting&&!p.struck&&p.stroke.kind!=='dive'&&
        (hypot(p.blade.tx-x,p.blade.ty-y)<39||hypot(p.blade.x-x,p.blade.y-y)<34)){
-     if(!p.struck){this.gain();this.burst(x,y,'#ffe595');this.sound('dent');this.freeze=.032}
+     if(!p.struck){this.gain();this.burst(x,y,'#ffe595');this.sound('dent');target.force=this.contact(x,y)}
      p.struck=true;target.hit=this.time;target.dir=p.face;this.hits++;
     }
    }
@@ -149,7 +226,8 @@ Object.assign(Maru.prototype,{
   const bell=!this.shop&&hypot(b.tx-958,b.ty-842)<46;
   const stone=b.ty>this.floor-12;
   if(!wood&&!stone&&!bell)return;
-  p.stroke.contact=true;
+  p.stroke.contact=true;p.strike=wood?.31:bell?.69:.45;
+  this.impact(b.tx,b.ty,Math.max(.6,p.strike),bell?'bell':'floor',wood);
   if(bell)this.bellTime=this.time;
   this.sound(bell?'dent':wood?'brush':'land');
   if(stone&&!this.shop&&s.damp>.15)s.splash(b.tx,this.floor,12,'foot');
@@ -196,7 +274,7 @@ Object.assign(Maru.prototype,{
    this.mode='won';this.recordWin(id);this.sound('win')
   };
   const at=arr=>arr[min(nx,arr.length-1)];
-  a.x=1190+sin(a.t*1.32)*93;a.y=560+sin(a.t*2)*22;
+
   a.target=0;a.ty=840;a.kind='light';
   const target=(x,kind,y=840)=>{a.target=x;a.ty=y;a.kind=kind};
   const shoot=(x,y,vx,vy,kind='spark',delay=.44,r=21)=>a.shots.push({x,y,vx,vy,kind,delay,r,age:0});
@@ -204,6 +282,7 @@ Object.assign(Maru.prototype,{
   const drop=(x,kind='tile',delay=.5)=>shoot(x,359,0,484,kind,delay,27);
   const cast=a.t>=a.next;
   if(cast){a.beat++;a.hidden=late&&(a.beat%2===0||a.beat===1&&id!==10);a.next=a.t+[0,2.2,2.35,2.6,2.3,2.8,2.5,2.2,2.1,2.7,1.95][id];a.at=a.t}
+  choreograph(this,a,dt);
   const side=a.beat%2?1:-1;
   // The finale opens only after the tell and its answering attack.
   const opening=()=>!a.cool&&a.beat>nx&&a.t-a.at>.65;
@@ -211,7 +290,7 @@ Object.assign(Maru.prototype,{
   if(cast&&!(id===3&&a.hidden)&&!a.safe)this.sound('warn');
   switch(id){
    case 1:
-    a.x=930+cos(a.t*1.2)*440;a.y=480+100*sin(a.t*2.4);
+
     target(at([825,1320,527]),'pool',876);
     a.hint='Land on the three pools. Jump clear of the tiles.';
     if(cast){drop(p.x);if(a.hidden)shoot(a.target,887,0,-440,'rain',.65)}
@@ -231,12 +310,12 @@ Object.assign(Maru.prototype,{
     if(near(a.target,a.ty)&&!a.cool){if(a.carry)score();else a.carry=true}
     break;
    case 3:
-    a.x=930;a.y=745;
+
     target(at([648,1237,930]),'knot');
     a.hint='Stand on the knot and hold rope between tremors.';
     if(cast){wave(side,440,'crack');if(a.hidden)wave(-side,466,'crack',1.28)}
     if(near(a.target)&&k.rope){
-     p.cast=p.swing=null;
+     p.zip=p.request=p.cast=p.swing=null;
      if(a.beat>nx&&a.t-a.at>.94){a.hold+=dt;if(a.hold>.38)score()}
     }else a.hold=0;
     if(a.beat<=nx||a.t-a.at<.94)a.hint='Jump the tremor. Wait for the knot to glow.';
@@ -251,7 +330,7 @@ Object.assign(Maru.prototype,{
     target(a.carry?581:1270,a.carry?'give':'loop',810);
     a.hint=a.carry?'Parry a returning sweep.':'Jump the sweep. Cast the rope beside the trapped shadow.';
     if(cast){wave(side,467,'tide');if(a.hidden)wave(-side,508,'tide',1.65,795)}
-    if(!a.carry&&!a.cool&&near(a.target)&&k.rope){p.cast=p.swing=null;a.carry=true}
+    if(!a.carry&&!a.cool&&near(a.target)&&k.rope){p.zip=p.request=p.cast=p.swing=null;a.carry=true}
     break;
    case 6:
     target(a.carry?at([1348,591,1122]):at([644,1078,501]),a.carry?'give':'parcel');
@@ -272,7 +351,7 @@ Object.assign(Maru.prototype,{
     break;
    case 9:
     target(at([779,1265,595]),'rest');
-    a.x=930+sin(a.t*2)*510;a.y=725-abs(cos(a.t*2))*108;
+
     a.hint='Stop inside each drum circle. Let the stray shadow rush past.';
     if(cast)wave(side,a.hidden?712:504,'runner',a.hidden?.85:.46);
     if(near(a.target)&&p.on&&abs(p.dx)<5){a.hold+=dt;if(a.hold>.58)score()}else a.hold=0;
@@ -286,17 +365,17 @@ Object.assign(Maru.prototype,{
      target(at([790,1210]),'wick',815);
      a.hint='I   ·   Dodge the twin taps. Light the lamp and strike both false wicks.';
      if(cast){drop(p.x,'knife');drop(p.x+side*143,'knife',.83);if(a.hidden)wave(-side,349,'ink')}
-     if(see&&opening()&&cut(a.target,815)){p.struck=true;score()}
+     if(see&&opening()&&cut(a.target,815)){p.struck=true;this.contact(a.target,815);score()}
     }else if(stage===1){
      target(at([1320,565,1060]),'loop',at([695,646,719]));
      a.hint='II   ·   Jump to each neighbour and cast the rope. Watch the tide.';
      if(cast){wave(-side,577,'tide');if(a.hidden)wave(side,531,'tide',1.36)}
-     if(near(a.target,a.ty,109)&&k.rope){p.cast=p.swing=null;if(opening())score()}
+     if(near(a.target,a.ty,109)&&k.rope){p.zip=p.request=p.cast=p.swing=null;if(opening())score()}
     }else{
      target(at([648,1281]),'thread',812);
      a.hint='III   ·   Cut the two flickering red threads. Spare the steady light.';
      if(cast){wave(side,497,'blot');drop(p.x,'knife',.93);if(a.hidden)wave(-side,437,'ink',1.56)}
-     if(opening()&&cut(a.target,812)){p.struck=true;score()}
+     if(opening()&&cut(a.target,812)){p.struck=true;this.contact(a.target,812);score()}
     }
   }
   a.sealed=!a.safe&&(id===10&&!opening()||id===3&&(a.beat<=nx||a.t-a.at<.94)||a.cool>.03);
@@ -311,7 +390,7 @@ Object.assign(Maru.prototype,{
    if(this.rebound(q.x,q.y-q.r)){q.dead=true;continue}
    if(hypot(p.x-q.x,p.y-43-q.y)>q.r+34)continue;
    if(p.guarding){
-    q.dead=true;this.gain();this.sound('parry');if(this.has(5))p.riposte=.54;p.inv=this.blessed[0]?1.25:.38;
+    q.dead=true;this.contact(q.x,q.y,'parry');this.gain();this.sound('parry');if(this.has(5))p.riposte=.54;p.inv=this.blessed[0]?1.25:.38;
     if(this.gear.includes(2))p.hp=min(this.maxHP,p.hp+1);
     this.burst(q.x,q.y,'#8afcfb');
     if(id===7&&see&&q.kind==='ink'||id===5&&a.carry)score()
