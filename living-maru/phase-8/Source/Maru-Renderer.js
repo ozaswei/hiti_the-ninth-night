@@ -225,7 +225,8 @@ export function create(canvas,force){
  flowTex.minFilter=flowTex.magFilter=T.LinearFilter;flowTex.needsUpdate=true;
  const wetSurface=new T.MeshStandardMaterial({color:0x344758,roughness:.26,metalness:.12,transparent:true,depthWrite:false,normalMap:flowTex,normalScale:new T.Vector2(.16,.21)});
  const fg=new T.BufferGeometry(),verts=[],coords=[],uv=[];
- for(const [a,b,c,d,y0,y1,p]of [[160,160+span,160,160+span,535,755,0],[477,587,456,609,512,543,1]]){
+ const streetWest=typeof WEST==='number'?WEST:160;
+ for(const [a,b,c,d,y0,y1,p]of [[streetWest,streetWest+span,streetWest,streetWest+span,535,755,0],[477,587,456,609,512,543,1]]){
   for(const [x,y]of [[a,y0],[c,y1],[b,y0],[b,y0],[c,y1],[d,y1]]){
    verts.push(x,-y,0);coords.push(x,y,p);uv.push(x/128,y/34)
   }
@@ -235,7 +236,7 @@ export function create(canvas,force){
  const facade=surface(1024,512);
  const cityTex=new T.CanvasTexture(facade);cityTex.colorSpace=T.SRGBColorSpace;
  const mirrorTex=new T.CanvasTexture(floorMaps().mirror);mirrorTex.colorSpace=T.SRGBColorSpace;
- facade.getContext('2d').drawImage(backdrop.plate,0,0,1024,512);cityTex.needsUpdate=true;
+ facade.getContext('2d').drawImage(floorMaps().facade||backdrop.plate,0,0,1024,512);cityTex.needsUpdate=true;
  const live=new T.CanvasTexture(floorMaps().pass.canvas);
  live.generateMipmaps=false;live.minFilter=live.magFilter=T.LinearFilter;live.colorSpace=T.SRGBColorSpace;
  const impacts=Array.from({length:8},()=>new T.Vector4());
@@ -250,7 +251,7 @@ uniform vec4 impacts[8];
 uniform float silver,diverted;
 varying vec3 paving;
 vec3 cityRadiance(vec2 p){
-  vec3 c=texture2D(townView,vec2((p.x-160.)/roadSpan,1.-clamp((p.y+544.)/1294.,0.,1.))).rgb;
+  vec3 c=texture2D(townView,vec2((p.x-(${streetWest}.))/roadSpan,1.-clamp((p.y+544.)/1294.,0.,1.))).rgb;
   return c;
 }
 // Positive entry distance for an axis aligned piece of a facade.
@@ -267,13 +268,14 @@ vec3 traceStreet(vec2 p,vec3 n,vec3 fallback,bool pool){
   vec3 incident=normalize(vec3(.000016*(p.x-1450.),-1.34,-1.));
   vec3 dir=reflect(incident,n);
   vec3 inv=1./(dir+vec3(.000001));
-  float t=hitBox(origin,inv,vec3(155.,0.,378.),vec3(2810.,585.,pool?493.:519.));
+  float t=hitBox(origin,inv,vec3(${streetWest-5}.,0.,378.),vec3(2810.,585.,pool?493.:519.));
   if(!pool){
    // Bound the horizontal sweep by the ray's entry into the back facade.
    // Rays under the same shop normally visit just one foreground box.
    float endX=origin.x+dir.x*min(t,630.);
    float leftX=min(origin.x,endX),rightX=max(origin.x,endX);
-   if(leftX<378.)t=min(t,hitBox(origin,inv,vec3(165.,0.,503.),vec3(378.,454.,537.)));
+   ${streetWest<160?'if(leftX<-776.)t=min(t,hitBox(origin,inv,vec3(-1120.,0.,494.),vec3(-776.,539.,532.)));':''}
+   if(leftX<378.&&rightX>${streetWest<160?-65:165}.)t=min(t,hitBox(origin,inv,vec3(${streetWest<160?-65:165}.,0.,503.),vec3(378.,454.,537.)));
    if(rightX>832.&&leftX<1394.)t=min(t,hitBox(origin,inv,vec3(832.,0.,505.),vec3(1394.,538.,540.)));
    if(rightX>1440.&&leftX<1658.)t=min(t,hitBox(origin,inv,vec3(1440.,0.,509.),vec3(1658.,496.,536.)));
    if(rightX>1665.&&leftX<2224.)t=min(t,hitBox(origin,inv,vec3(1665.,0.,493.),vec3(2224.,240.,531.)));
@@ -285,7 +287,7 @@ vec3 traceStreet(vec2 p,vec3 n,vec3 fallback,bool pool){
 `+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 vec2 p=paving.xy;
 bool pool=paving.z>.5;
-vec2 address=vec2((p.x-160.)/roadSpan,1.-(p.y-535.)/220.);
+vec2 address=vec2((p.x-(${streetWest}.))/roadSpan,1.-(p.y-535.)/220.);
 vec2 noiseUv=p*vec2(.011,.046);
 vec2 slope=texture2D(flowMap,noiseUv+vec2(timeFlow*.041,timeFlow*.12)).rg-.5;
 slope+=.57*(texture2D(flowMap,noiseUv.yx*1.38+vec2(-timeFlow*.11,timeFlow*.037)).gr-.5);
@@ -386,13 +388,13 @@ diffuseColor.a=pool?(.24+.19*fresnel):(.039+.48*edge+.086*ribbon+.159*figureAlph
     float radius=3.7,brightness=.0;
     glow=vec4(1.,.79,.36,1.);
     if(k<3.){
-     transformed.xy=vec2(160.+mod(streetLength*u+start*(4.+v*7.),streetLength)+12.*sin(start+a*9.),-v*640.+12.*cos(b+start*.53));
+     transformed.xy=vec2(${streetWest}.+mod(streetLength*u+start*(4.+v*7.),streetLength)+12.*sin(start+a*9.),-v*640.+12.*cos(b+start*.53));
      brightness=(1.-rainAmount)*(.23+.32*sin(3.*start+v*370.))*(1.-dark*.44);
      radius=2.4+a*3.6;
     }else if(k<5.){
      vec3 base=lamps[int(floor(v*9.))];age=fract(u+start*(.6+b*.66));
      transformed.xy=vec2(base.x+sin(age*6.+a*9.)*age*11.,-base.y+age*(21.+b*23.));
-     brightness=base.z*(1.-age)*.92;
+     brightness=${streetWest===160?"base.z":"0."}*(1.-age)*.92;
      glow.rgb=vec3(1.,.545,.17);radius=3.+2.*a;
     }else if(k<6.){
      age=fract(start*.88)-.06*a;
@@ -404,7 +406,7 @@ diffuseColor.a=pool?(.24+.19*fresnel):(.039+.48*edge+.086*ribbon+.159*figureAlph
      glow.rgb=vec3(.69,.87,.96);brightness=sourceFlow*(1.-age)*.46;radius=1.71+a;brightness*=.66;
     }else{
      age=fract(start*(1.3+a)+b);
-     float px=160.+streetLength*fract(u+floor(start*(1.3+a)+b)*.38197);
+     float px=${streetWest}.+streetLength*fract(u+floor(start*(1.3+a)+b)*.38197);
      transformed.xy=vec2(px+age*(a-.63)*43.,-556.-v*153.+age*(64.+98.*a-550.*age));
      brightness=rainAmount*(1.-smoothstep(.015,.25,age))*.73;
      glow.rgb=vec3(.63,.81,1.);radius=2.7+1.9*b;

@@ -28,7 +28,7 @@ const wrap=(tag,code)=>{
  new Script(code,{filename:tag+'.js'});
  return '/* BEGIN MARU '+tag+' */'+code.replaceAll('</script','<\\/script')+'/* END MARU '+tag+' */';
 };
-let game=read('Maru-Game.js');
+let game=read('Maru-Game.js')+read('Maru-Street.js');
 if(process.argv.includes('--rig')){
  const data=readFileSync(join(source,'rig.wasm'));
  new WebAssembly.Module(data);

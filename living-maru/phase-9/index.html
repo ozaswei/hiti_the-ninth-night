@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111723"><title>HITI · The Ninth Night — Living Maru · Phase 9</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#101419;color:#fff2d6;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;overscroll-behavior:none}button,a,input{font:inherit;color:inherit}button,a{cursor:pointer;touch-action:manipulation}button{background:none;border:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffe3a2}button:active{filter:brightness(1.5)}svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}h1,h2,h3,p{margin:0}#player{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#222939,#090e16);touch-action:none}#frame{width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;--u:min(1vw,1.77778dvh);font-size:clamp(12px,1.37 * var(--u),22px)}#square{display:block;width:100%;height:100%;touch-action:none}#frame:after{position:absolute;inset:0;content:'';pointer-events:none;background:linear-gradient(#100b194d,transparent 18%,transparent 79%,#0e0c1c99)}.hud{position:absolute;z-index:1;display:flex;align-items:center;gap:.7em}.plaque{box-shadow:inset 0 0 0 3px #101420e8,inset 0 0 0 4px #dbad5b5c,0 4px 18px #09091255;border:1px solid #f2bb68c7;border-radius:5px;background:linear-gradient(118deg,#161b2af7,#191621ee);color:#fff2d6}.title{left:1.5%;top:2.5%;font-family:Georgia,serif;padding:.58em 1.2em .55em .84em}.minor{font:600 .62em system-ui;letter-spacing:.19em;text-transform:uppercase;color:#edc68b}.title strong{display:block;font:normal 1.28em Georgia,serif;letter-spacing:.025em}.logo{font-size:1.72em;color:#f2bf63}.tools{right:1.5%;top:2.5%;gap:.55em}.tools button{height:3em;min-width:3em;display:flex;align-items:center;justify-content:center;gap:.6em;font-size:.93em;padding:0 .9em}.tools svg{color:#ecc98d}.tools .help{padding:0}
+#pad{left:2.1%;bottom:4.5%;width:clamp(96px,11.5 * var(--u),176px);aspect-ratio:1;justify-content:center;border-radius:50%;border:1px solid #ffd98bad;background:#0d182580;box-shadow:inset 0 0 0 5px #10182588,inset 0 0 0 6px #b89b6f80;touch-action:none}#pad b{border-radius:50%;border:1.6px solid #eeb96c;background:radial-gradient(ellipse at 43% 28%,#524744,#191a25 77%);width:43%;height:43%;box-shadow:0 4px 5px #0005;display:grid;place-items:center;color:#f7d098}#pad svg{position:absolute;width:15%;height:15%;color:#ffe0a8;stroke-width:2.6}#pad b svg{position:static;width:46%;height:46%;stroke-width:1.4}#act,#drop{right:2.4%;bottom:5%;flex-direction:column;justify-content:center;gap:.3em;width:clamp(78px,9.4 * var(--u),152px);aspect-ratio:1;border:1.4px solid #ffe3aa;background:radial-gradient(circle at 50% 18%,#bb6527,#782d20 70%,#391b24);border-radius:50%;box-shadow:inset 0 0 0 4px #542525, inset 0 0 0 5px #efbd66a6,0 3px 10px #0007;font-weight:600;text-shadow:0 1px 3px #401}#act svg{width:2em;height:2em}#drop{background:#161a25e6;width:clamp(64px,7.3 * var(--u),102px);right:max(14%,118px);font-size:.82em;bottom:4.1%;box-shadow:inset 0 0 0 3px #161720,inset 0 0 0 4px #efd5826b}#drop svg{width:1.6em;height:1.6em}
+#task{left:50%;transform:translateX(-50%);bottom:3.5%;text-align:center;flex-direction:column;gap:.23em;width:max-content;max-width:50%;padding:.55em 1.5em .74em;min-width:23%}#task .main{font-family:Georgia,serif;font-size:1.19em;color:#fff2cb}#task .hint{font-size:.82em;color:#e6dccb}#task .minor{font-size:.58em}#status{top:18%;left:50%;transform:translateX(-50%);padding:.71em 1.4em;text-align:center;max-width:68%;font-size:.87em;pointer-events:none}
+#boot,.shade{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#10131deb;backdrop-filter:blur(6px)}#boot{color:#edcd92;font:1.4em Georgia,serif;text-align:center}#boot progress{display:block;margin:1em auto;width:180px;height:5px;accent-color:#edb760}
+[hidden]{display:none!important}.shade{padding:1em;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}.guide{width:min(600px,97vw);max-height:92dvh;overflow:auto;padding:1.5em;font-size:clamp(14px,1.2vw,18px)}.guide h2,.book h2,.detail h2{font:400 2em Georgia,serif;margin:.15em 0 .38em}.guide p{line-height:1.55;color:#d7d6de;margin:.58em 0 1.2em}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.cta{padding:.75em 1.3em;background:#e8bb79;color:#261822;font-weight:620;border-radius:3px;font-size:.92em}.quiet{color:#f2c78a;border:1px solid #f5c88b65;padding:.68em 1.1em;border-radius:4px}#archive{padding:0}.book{width:100%;height:100dvh;display:flex;flex-direction:column;padding:clamp(12px,2.3vw,36px) 4vw;background:linear-gradient(120deg,#14212a,#121421 72%);font-size:clamp(13px,1.28vw,19px)}
+.book .line{flex-shrink:0}.book h2{margin:.06em 0 .24em}.filters{display:flex;gap:.6em;overflow-x:auto;padding:5px 0 .9em;flex-shrink:0}.filters button{white-space:nowrap;color:#cdcccf;background:#2b2c39;padding:.6em .95em;border:1px solid #66697880;border-radius:5px;font-size:.83em}.filters .on{color:#ffdea5;background:#634332a6;border-color:#f2bc67}.grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(135px,15vw,240px),1fr));gap:.9em;overflow:auto;align-content:start;min-height:0;padding:2px 6px 1.5em;scrollbar-color:#b38850 #161826;overscroll-behavior:contain}.card{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;gap:.3em;border-radius:6px;overflow:hidden;border:1px solid #90735761;background:#1e2330}.card img{width:100%;aspect-ratio:1;display:block;object-fit:contain;background:radial-gradient(ellipse at 46% 62%,#70645b,#31313a)}.card span{padding:.46em .8em 0;font-family:Georgia,serif;font-size:1.05em}.card small{padding:0 1em .86em;color:#d7b88a;font-size:.77em}.card:hover{border-color:#edc285}.close{font-size:1.55em;color:#edcea3;padding:.46em}.book input{width:min(30vw,310px);background:#090e1966;border:1px solid #a994714f;color:#eee;font-size:.87em;padding:.68em;border-radius:4px}.book input::placeholder{color:#c3c1bd}.detail{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1.6em;width:min(830px,94vw);overflow:auto;max-height:94dvh;padding:1.7em}.detail .close{position:absolute;right:5px;top:0}.detail img{width:100%;background:radial-gradient(ellipse,#907963,#373339);border-radius:5px}.detail .minor{font-size:.72em}.detail p,.detail a{margin:1em 0;color:#dcd8d3;line-height:1.5;font-size:.94em}.detail a{color:#eec785;display:block}.detail .cta{margin-top:.5em}.detail .cta:disabled{opacity:.65}
+@media(max-aspect-ratio:6/5){#frame{width:100vw;font-size:clamp(12px,1.8vw,20px)}.title,.tools{top:-4.6em}#act,#pad{bottom:max(-28vw,-175px);width:clamp(82px,21vw,146px)}#drop{bottom:max(-23vw,-159px);right:25%}#task{bottom:2%;max-width:90%}#frame:after{background:linear-gradient(transparent 70%,#0004)}.title{padding:.42em 1em}.tools{top:-4em}#status{top:4%}}
+@media(max-aspect-ratio:6/5) and (min-aspect-ratio:1/1){#pad,#act{bottom:-17vw;width:15vw}#drop{bottom:-15vw;right:21%}}
+@media(max-width:580px){.detail{grid-template-columns:1fr;gap:1em}.detail img{max-width:25vh;margin:auto}.book h2{font-size:1.36em}.book .minor{font-size:.57em}.tools button{padding:0 .7em}#task{font-size:.9em}}@media(max-height:460px) and (orientation:landscape){.title{font-size:.9em}#frame{font-size:12px}#task{padding:.45em 1em}#act{width:76px}#pad{width:87px}.book h2{font-size:1.4em}.book .minor{display:none}.book{padding-top:5px}.detail{font-size:13px}.detail img{max-height:67vh;object-fit:contain}#drop{right:106px;width:64px}}
+#task{bottom:1.3%;pointer-events:none;gap:.14em;padding:.49em 1.4em .61em}#status{pointer-events:none}.detail img{aspect-ratio:1;object-fit:contain}#pad{touch-action:none}.grid{touch-action:pan-y}
+@media(min-aspect-ratio:6/5){#drop{bottom:21%;right:3.6%}}
+@media(max-aspect-ratio:6/5){#frame{--u:1vw}#task{bottom:-7.3em;min-width:62%;max-width:82%}#act,#pad{bottom:max(-35vw,-31dvh);width:clamp(84px,18vw,160px)}#drop{bottom:max(-32vw,-28dvh);right:25%}}
+@media(max-aspect-ratio:6/5) and (min-aspect-ratio:3/4){#task{bottom:-6em;min-width:36%;max-width:48%;font-size:.84em}#pad,#act{bottom:-12vw;width:14vw}#drop{right:17%;width:9vw;bottom:-11vw}}
+@media(max-aspect-ratio:3/4){#pad,#act{bottom:-39vw}#drop{bottom:-37vw}}
+@media(max-width:540px) and (orientation:portrait){#task{bottom:-6.8em}#act,#pad{bottom:-48vw}#drop{bottom:-46vw;right:29%}.tools{font-size:.88em}.title{font-size:.85em}.book input{width:27vw}.tools button{min-width:2.6em;padding:0 .5em}.title,.tools{top:-5em}}
+@media(max-height:470px) and (orientation:landscape){#drop{right:3%;bottom:28%;width:57px}#task{font-size:.87em;padding:.45em 1em}.tools button{font-size:.95em}}
+.grid{grid-auto-rows:max-content}.card>*{flex:none}.card{align-self:stretch;min-height:max-content}.filters{touch-action:pan-x}.filters button{touch-action:pan-x}.guide,.detail{overscroll-behavior:contain}
+.buttons{display:flex;gap:.52em;align-items:center;flex-wrap:wrap}.buttons .cta,.buttons .quiet{margin:0;font-size:.9em}
+#editor{left:50%;transform:translateX(-50%);top:3%;flex-direction:column;padding:.8em 1.2em;gap:.37em;width:max-content}
+.editing #frame .hud:not(#editor){display:none!important}
+#controlbar{display:flex;align-items:center;gap:.45em;justify-content:center}#controlbar button{font-size:.95em;border:1px solid #a58860;border-radius:4px;min-width:2.5em;height:2.5em;padding:0 .83em}#controlbar span{font-size:.85em;min-width:3em;text-align:center}.edhint{font-size:.79em;color:#e6dccb}
+@media(max-aspect-ratio:1/1){#editor{top:101%}}
+@media(max-width:560px){.tools{gap:.35em}.tools button{padding:.22em}.tools .plaque svg:not(.help svg){display:none}.title .minor{font-size:.57em}.title{padding:.33em .5em}#editor{font-size:11px}.buttons{font-size:.9em}}
+#pad{display:none}#goL,#goR,#down,#jump,#fast,#act,#drop{width:7.25%;aspect-ratio:1;display:flex;justify-content:center;align-items:center;border:1.5px solid #f6cc88db;border-radius:50%;background:radial-gradient(circle at 42% 26%,#30384bdc,#101421ee);box-shadow:inset 0 0 0 3px #151623,inset 0 0 0 4px #b990598c,0 3px 15px #0006;bottom:3.7%;touch-action:none;font-size:clamp(10px,1.28 * var(--u),22px);gap:.15em;flex-direction:column;font-weight:550}
+#goL{left:2.2%}#goR{left:10.4%}#goL svg,#goR svg{width:42%;height:42%;stroke:#ffdb9d}#goL svg{transform:rotate(-90deg)}#goR svg{transform:rotate(90deg)}#jump{right:2.1%;background:radial-gradient(circle at 42% 26%,#ac5427,#682316)}#fast{right:10.4%}#act,#drop{right:18.7%;font-size:clamp(9px,1.1 * var(--u),20px)}#drop{right:27%}#act svg,#drop svg,#down svg,#jump svg,#fast svg{width:31%;height:31%;stroke:#ffdf99}#task{bottom:3.5%;max-width:37%;left:46%;font-size:.94em;gap:.2em}#frame button[hidden]{display:none!important}#status{top:15%}
+@media(max-aspect-ratio:6/5){#goL,#goR,#down,#jump,#fast,#act,#drop{width:12%;bottom:-16vw;font-size:1.65vw}#goR{left:16%}#fast{right:16%}#act{right:30%}#drop{right:44%}#task{bottom:1%;left:50%;font-size:1.45vw;max-width:76%;min-width:38%}}
+@media(max-aspect-ratio:1){#goL,#goR,#down,#jump,#fast,#act,#drop{bottom:-29vw;width:14.3%;font-size:1.94vw}#goR{left:18.5%}#fast{right:18.5%}#act{right:34.4%}#drop{right:50.3%}#task{bottom:-6em;max-width:92%;font-size:2vw}#task .minor{font-size:.7em}}
+@media(max-height:470px) and (orientation:landscape){#task{font-size:1.15vw;padding:.39em .53em}#act,#drop{font-size:1.12vw}}
+.study #frame .hud:not(#studyBar):not(#scene){display:none!important}
+#studyBar{top:3%;padding:.3em;right:1.6%;gap:.21em}#studyBar button{font-size:.95em;min-height:2.45em;padding:0 .83em;border-radius:3px}#studyBar .selected{background:#884027;color:#fff1be;box-shadow:inset 0 0 0 1px #efbc7e}#studyBar #speed{font-variant-numeric:tabular-nums;color:#ffd28f;min-width:3.25em}#scene{top:3%;left:1.8%;padding:.65em 1.1em;color:#fff0c8;font-family:Georgia,serif;font-size:1.13em}
+@media(max-width:770px){#scene{font-size:1.6vw;top:3.1%}#studyBar{font-size:1.66vw;gap:.1em}#studyBar button{padding:0 .68em}.tools #visits{padding:0 .5em}}
+@media(max-aspect-ratio:1){#studyBar{font-size:2.9vw;top:104%;left:50%;right:auto;transform:translateX(-50%);min-width:82%;justify-content:space-around}#scene{top:-15%;left:50%;transform:translateX(-50%);font-size:2.75vw}.tools .plaque{padding:0 .38em;min-width:2.3em}}
+#down{right:18.7%}#down svg{transform:rotate(180deg)}
+@media(max-aspect-ratio:6/5){#down{right:30%}}
+@media(max-aspect-ratio:1){#down{right:34.4%}}
+#conditions{font:inherit;background:#291b18;color:#ffe9b9;padding:.32em .6em;border:1px solid #95674c;border-radius:4px;margin:.55em}#guidepanel{width:min(780px,96vw);padding:1.2em 1.5em}#guidepanel h2{font-size:1.72em}#guidepanel h3{font:1.29em Georgia,serif;margin-top:.78em;color:#ffdda4}#guidepanel p{font-size:.93em;margin:.4em 0}#mapcount{margin-left:auto;color:#ffcf76}#guidepanel details{margin:1em 0;padding:.65em 0;border-block:1px solid #9e715657}#guidepanel summary{cursor:pointer;color:#efcd95}
+</style><style>
+#climb{right:2.25%;bottom:20%;height:7.6%;padding:0 1.3%;font-size:1.2em;color:#ffda9f;touch-action:none}#pace{min-width:3.1em}#pace,#climb{cursor:pointer}
+.study #climb,.study #pace{display:none!important}
+</style><style>
+#ending{top:18%;left:50%;transform:translateX(-50%);padding:1.1em 1.7em;flex-wrap:wrap;justify-content:center}#ending span{font:1.58em Georgia;color:#ffdb99;width:100%;text-align:center}#ending button{color:#ffda98;background:#31282d;padding:.55em 1em;border:1px solid #a9794d;border-radius:.25em}
+.hud button,button.hud,#square{touch-action:none;user-select:none;-webkit-user-select:none}button.hud{transition:scale .08s ease-out}button.pressed{scale:.91;filter:brightness(1.23)}
+#sound svg{display:inline;width:1.34em;min-width:1.34em}#sound{padding:.45em .8em}#pace{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:980px){.tools{font-size:1.3vw;gap:.42em}.tools .plaque{padding:.24em .62em}}
+@media(max-width:600px){.tools{font-size:2.03vw}.title{font-size:1.7vw}.tools .plaque{padding:.24em .39em}.tools svg{width:1.12em}#sound{padding:.2em .35em}}
+</style><!--
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<style>
+.tools .cycle{display:flex;align-self:stretch;align-items:stretch;border:1px solid #927547;background:#181622ef;border-radius:.32em;position:relative;overflow:hidden}
+.tools .cycle:after{content:'';background:#ecc779;bottom:0;position:absolute;width:1.6em;left:calc((100% - 1.6em)*var(--clock,0));height:2px}
+.tools .cycle button{padding:0 .68em;display:flex;align-items:center;gap:.38em;font-size:.95em;color:#fae4c3}
+.tools .cycle button[aria-pressed=true]{background:#674225;color:#fff0bf}
+.tools .cycle #night[aria-pressed=true]{background:#394474;color:#eeeaff}
+.tools .cycle svg{width:1.25em;height:1.25em;stroke:currentColor;stroke-width:1.55;fill:none}
+.tools .cycle button:hover{background:#3d3144}
+@media(max-width:1130px){.tools .cycle span{display:none}.tools .cycle button{padding:0 .54em}}
+@media(max-width:680px){.tools{gap:.28em;font-size:1.82vw}.tools .cycle button{padding:0 .4em}.title{max-width:29%}.tools .plaque{padding:0 .38em}}
+@media(max-height:470px) and (orientation:landscape){.tools{font-size:1.5vw}}
+</style><style>#weather svg{display:block;width:1.38em;height:1.38em}#weather[data-mode=Clear] #drops{display:none}#weather[data-mode=Rain]{color:#bcdfff;background:#203248}#weather{padding:0 .72em} @media(max-width:710px){#weather{padding:0 .33em}.tools{gap:.24em}.tools .cycle button{padding-inline:.29em}}</style></head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="temple" viewBox="0 0 40 40"><path d="M20 1v5l-8 5 8 1 8-1-8-5M15 12v3L7 20l13 1 13-1-8-5v-3M12 21v3l-9 5 17 1 17-1-9-5v-3M9 30v6m7-6v6m8-6v6m7-6v6M5 37h30"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2l10 5.5v10L12 23 2 17.5v-10L12 2zM2 7.5l10 5.8 10-5.8M12 13.3V23M7 5l10 5.5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="rose" viewBox="0 0 24 24"><path d="m12 2 3.5 6.5L22 12l-6.5 3.5L12 22l-3.5-6.5L2 12l6.5-3.5L12 2z"/></symbol>
+<symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.6 9a3.4 3.4 0 1 1 5.6 2.65C13 12.5 12 13 12 14.5M12 18v-.4"/></symbol>
+<symbol id="lift" viewBox="0 0 24 24"><path d="M3 14v5c0 1.5.5 2 2 2h14c1.5 0 2-.5 2-2v-5M6 9l6-6 6 6M12 3v13"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M3 16v4h18v-4M6 10l6 6 6-6M12 16V3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="talk" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-6 4v-4H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 8h10M7 12h6"/></symbol>
+</defs></svg>
+<main id="player"><div id="frame"><canvas id="square" width="1600" height="900" aria-label="Maru Square. Move sideways with arrows, jump with Space and dash with Shift. E picks up and places goods."></canvas>
+<div class="hud plaque title"><svg class="logo"><use href="#temple"/></svg><div><div class="minor">Hiti &nbsp; / &nbsp; The Ninth Night</div><strong id="placeName">Maru Square</strong></div></div>
+<div class="hud tools"><button class="plaque" id="edit" hidden>Edit</button><button class="plaque" id="resume" hidden>Resume</button><button class="plaque" id="open"><svg><use href="#cube"/></svg>Models</button><button id="visits" class="plaque">Hiti</button><div class="cycle" role="group" aria-label="Time of day"><button id="day" aria-pressed="true" title="Day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg><span>Day</span></button><button id="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24"><path d="M19 16A9 9 0 0 1 8 4a9.1 9.1 0 1 0 11 12Z"/></svg><span>Night</span></button></div><button class="plaque" id="weather" data-mode="Auto" title="Weather · Auto" aria-label="Weather Auto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M6 15C0 15 1 7 6 7C9 -1 18 3 18 8C24 8 23 15 19 15Z"/><path id="drops" d="M8 18L7 21M13 18L12 21M18 18L17 21"/></svg></button><button class="plaque" id="sound" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/><path id="slash" style="display:none" d="M3 2L22 22"/></svg></button><button id="pace" class="plaque" aria-label="Simulation speed">1×</button><button id="how" class="plaque help" aria-label="Map and help"><svg><use href="#ask"/></svg></button></div>
+<div class="hud plaque" id="studyBar" hidden><button id="gita">Gita</button><button id="sita">Sita</button><button id="run">Kayan</button><button id="dance">Dance</button><button id="speed" aria-label="Playback speed">1×</button><button id="exitScene">Back ×</button></div><div class="hud plaque" id="scene" hidden><span id="stage"></span></div><div id="pad" class="hud" aria-label="Drag to move"><svg style="top:4%"><use href="#arrow"/></svg><svg style="bottom:4%;transform:rotate(180deg)"><use href="#arrow"/></svg><svg style="left:4%;transform:rotate(-90deg)"><use href="#arrow"/></svg><svg style="right:4%;transform:rotate(90deg)"><use href="#arrow"/></svg><b id="nub"><svg><use href="#rose"/></svg></b></div>
+<div class="plaque hud" id="editor" hidden><div class="minor" id="edtitle">Model</div><div id="controlbar"><button id="shrink" aria-label="Shrink model">−</button><span id="percent"></span><button id="grow" aria-label="Enlarge model">+</button><button id="flip">Flip</button><button id="wipe">Clear</button><button id="endEdit" class="cta">Done</button></div><div class="edhint">Tap or drag to position the model</div></div>
+<button id="goL" class="hud" aria-label="Move left"><svg><use href="#arrow"/></svg></button><button id="goR" class="hud" aria-label="Move right"><svg><use href="#arrow"/></svg></button><button id="down" class="hud" hidden aria-label="Drop from ledge"><svg><use href="#arrow"/></svg>Drop</button><button id="fast" class="hud"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7m8-14 7 7-7 7"/></svg>Dash</button><button class="hud plaque" id="climb" hidden>Climb</button><button id="jump" class="hud"><svg><use href="#arrow"/></svg>Jump</button><button id="act" class="hud"><svg><use id="glyph" href="#lift"/></svg><span id="verb">Pick up</span></button><button id="drop" class="hud" hidden><svg><use href="#return"/></svg>Set down</button><div id="status" class="plaque hud" role="status" hidden></div>
+</div></main>
+<div id="monitor" hidden class="plaque" style="position:fixed;top:12%;left:2%;padding:.42em .78em;color:#fff4d7;background:#131826e8;z-index:8;font:12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none">Measuring…</div><div id="help" class="shade" hidden><section id="guidepanel" class="plaque guide"><div class="line"><span class="minor">HITI · Living Maru · Phase 9</span><button class="close" aria-label="Close help">×</button></div><h2>Maru Tole</h2>
+<h3>Explore Maru</h3><p>Walk east from Kayan’s house, past Kasthamandap and the hiti, to the market and falcha. Look up for neighbours at the shutters. Time passes automatically. Use Day or Night to change direction. Tap the cloud to cycle through Auto, Rain and Clear. Dusk and dawn each take about 45 seconds at normal speed.</p>
+<label for="conditions">Sky and weather</label>
+<select id="conditions">
+ <option value="">Live cycle</option>
+ <option value="mist">Morning mist</option>
+ <option value="sun">Sunny day</option>
+ <option value="cloud">Cloudy day</option>
+ <option value="wind">Windy sunset</option>
+ <option value="light">Light rain</option>
+ <option value="steady">Steady rain</option>
+ <option value="heavy">Heavy rain</option>
+ <option value="storm">Thunderstorm</option>
+ <option value="moon">Moonlit night</option>
+</select>
+<h3>Above the square</h3><p>Follow the soft amber glow at the tile tips. Jump near a ledge and keep holding toward it to pull up. Use Climb or F to climb deliberately. To scale a wall, hold toward it and tap Jump again after each contact. Hold Dash to sprint after the burst.</p><h3>Neighbours</h3><p>Look for Bhakundo, Chungi and Guccha near the tree. At dusk, follow the lamplighters to the paired paalcha. Watch the moon slip behind clouds and look for the lanterns reflected in the wet paving. Watch the shops open, rest at the falcha or follow the cat across the roofs. Use Help or E for a dropped basket, flowers or a lantern. Leave broken pottery to the carrier and street cleaner. Watch the eaves as dusk ends. A Khyāh will vanish if you climb too close or bring a lantern near it.</p>
+<h3>Up close</h3><p>Open Hiti to see the water carriers, Kayan’s motion study or the group dance. Models lets you practise carrying individual objects. Time pauses in Maru while you view the studies.</p>
+<details><summary>Frame rate</summary><p>Press F3 or tap below to check frame times. High graphics are always on. WebGL 2 adds selective ray reflections in the hiti and deeper puddles.</p><button id="meter" class="quiet" aria-pressed="false">Show frame rate</button></details><details><summary>Keyboard and model tools</summary><p>Move with A and D or the arrows. Use Space to jump, Shift to dash, Down or S to drop, E to interact and Q to set down a load. M opens Models. Escape closes a panel.</p><p>Try a carryable in Models. Use Resume to return to the courtyard. Place a model, drag it into position, resize or flip it, then tap Done. Edit lets you change or remove it.</p></details>
+<div class="line"><button class="quiet" id="restart">Reset square</button><button class="cta" id="back">Back to Maru</button></div></section></div>
+<div id="archive" class="shade" hidden><section class="book"><div class="line"><div><div class="minor">HITI &nbsp; / &nbsp; Maru Square</div><h2>Model collection</h2></div><div class="line"><input id="search" type="search" placeholder="Find a model" aria-label="Find a model"><button class="close" aria-label="Close models">×</button></div></div><div class="filters" id="tabs"></div><div id="cards" class="grid"></div></section></div>
+<div id="inspect" class="shade" hidden><section class="detail plaque"><button class="close" aria-label="Back to models">×</button><img id="portrait" alt=""><div><div class="minor" id="category"></div><h2 id="modelName"></h2><p id="descr"></p><a id="ref" target="_blank" rel="noopener noreferrer"></a><div class="buttons"><button id="try" class="cta">Try carrying</button><button class="quiet" id="place">Place model</button></div></div></section></div>
+<div id="boot"><div>Opening Maru<progress id="load" max="100"></progress></div></div>
+<script src="../phase-8/Runtime/renderer.js"></script>
+<script src="../phase-8/Runtime/sprites-1.js"></script>
+<script src="../phase-8/Runtime/sprites-2.js"></script>
+<script src="../phase-8/Runtime/sprites-3.js"></script>
+<script src="../phase-8/Runtime/sprites-4.js"></script>
+<script src="../phase-8/Runtime/bindings.js"></script>
+<script src="../phase-8/Runtime/meshes-1.js"></script>
+<script src="../phase-8/Runtime/meshes-2.js"></script>
+<script src="../phase-8/Runtime/water.js"></script>
+<script src="../phase-8/Source/Maru-Game.js"></script>
+<script src="Source/Landmarks.js"></script>
+<script src="Source/StreetLife.js"></script>
+<script src="Source/Maru-Street.js"></script></body></html>
