@@ -13,9 +13,57 @@ const StreetLight=(()=>{
   for(const a of people){
    if(a.hidden||a.inside||!(a.lamp||a.load==='lamp'))continue;
    const grip=a.hand?.[1]||[.22,.93];
-   emit(a.x+(a.dx||0)+a.u*grip[0],a.y+(a.dy||0)-a.u*grip[1]+6,66,smooth((night-.2)/.46)*(1-(a.placed||0)))
+   const depth=a.alley?a.u/54:1;
+   const strength=a.alley?laneLamp(a):smooth((night-.2)/.46);
+   emit(a.x+(a.dx||0)+a.u*grip[0],a.y+(a.dy||0)-a.u*grip[1]+6*depth,66*depth,
+    strength*(1-(a.placed||0))*depth)
   }
   for(const h of hooks)for(const p of h.bowls)emit(p.wx,p.wy,59,wickPower(p)*.82)
+ }
+ function laneLamp(a){
+  return (a.lamp||0)*smooth((night-.2)/.46)*smooth((a.u-6)/22)*smooth(((a.appear??1)-.4)/.6)
+ }
+ // The houses at the far end of Market galli are painted into the street.
+ // Follow the two brick reveals and fade out across the bottom steps. The
+ // same depth function shades residents as they emerge onto the square.
+ function laneDepth(x,y){
+  if(x<1388||x>1468||y<146||y>550)return 0;
+  const width=smooth((x-1388-5*smooth((y-325)/40))/14)*smooth((1468-x)/23);
+  return width*smooth((y-146)/66)*(1-.59*smooth((y-310)/146))*smooth((550-y)/91)
+ }
+ let laneShadow;
+ function galli(){
+  if(cam>1490||cam+W<1380||liftView>620)return;
+  if(!laneShadow){
+   // Reuse the matte for all sun angles, camera positions and weather.
+   const sheet=mistSheet(80,404),mask=sheet.createImageData(80,404),p=mask.data;
+   for(let y=146,i=0;y<550;y++)for(let x=1388;x<1468;x++,i+=4){
+    p[i]=5;p[i+1]=13;p[i+2]=28;p[i+3]=Math.round(255*laneDepth(x+.5,y+.5))
+   }
+   sheet.putImageData(mask,0,0);laneShadow=sheet.canvas
+  }
+  const x=1437,y=383,n=smooth((night-.15)/.81);
+  const flame=smooth((night-.3)/.49)*(1-.14*rain.cover)*(.96+.024*sin(9*t)+.016*cos(14*t));
+  c.save();
+  c.globalAlpha=.12+.61*n+.06*rain.cover;
+  c.drawImage(laneShadow,1388,146);
+  // A small lantern under the right-hand return of the shop roof.
+  c.globalAlpha=.89-.22*rain.cover-.27*night;
+  c.fillStyle='#342021';c.fillRect(x-.6,y-12,1.2,8);
+  c.drawImage(images['g3-lantern'],x-6,y-6,12,12);
+  if(flame>.002){
+   c.globalCompositeOperation='screen';
+   c.save();c.translate(x+6,y+6);c.scale(.49,1);
+   halo(0,0,60,.22*flame,'#fc8436');c.restore();
+   halo(x,y,16,.41*flame,'#ff9430');halo(x,y+1,6,.88*flame,'#ffc255');
+   c.globalAlpha=flame;c.fillStyle='#ffefb4';c.fillRect(x-1.55,y-.5,3.1,3.1);
+   c.save();c.translate(1429,453);c.scale(.57,1);
+   halo(0,0,49,.22*flame,'#ff9f4c');c.restore();
+   poolLight(1429,454,23,.15*flame);
+   emit(x,y,75,.88*flame);
+   emit(1429,453,42,.26*flame)
+  }
+  c.restore()
  }
  function coverAt(x,y){
   // Project the crown onto the apron and the paving. The open space below
@@ -28,7 +76,7 @@ const StreetLight=(()=>{
     cover=Math.max(cover,smooth((Math.min(x-l,r-x)+20)/43)*smooth((end+21-y)/54)*smooth((y-top)/32))
    }
   }
-  return cover
+  return Math.max(cover,laneDepth(x,y))
  }
  // The same contrast and blue-grey skylight used for masonry in stormPlate.
  function overcast(sky,amount=1){
@@ -139,5 +187,5 @@ const StreetLight=(()=>{
   data.coat.color.copy(source.color);
   return data.coat
  }
- return {begin,emit,stormPixel,coverAt,sample,raster,material,overcast,feather}
+ return {begin,galli,laneLamp,emit,stormPixel,coverAt,sample,raster,material,overcast,feather}
 })();

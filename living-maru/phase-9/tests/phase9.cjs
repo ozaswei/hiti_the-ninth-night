@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 
 async function test(){
  const gpu=process.argv.includes('--gpu');
- const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.4.html':'index.html';
+ const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.5.html':'index.html';
  const url=pathToFileURL(resolve(__dirname,'..',file)).href+(gpu?'#gpu':'');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,
   args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
@@ -39,7 +39,7 @@ async function test(){
     cam=clamp(x-W*.5,WEST,camEnd);
    }
    ok(sceneWeather==='sun','weather selection');
-   ok(surfaces.length===30&&new Set(surfaces.map(s=>s.name)).size===30,'ledge list');
+   ok(surfaces.length===25&&new Set(surfaces.map(s=>s.name)).size===25,'ledge list');
    for(const edge of surfaces){
     const {l,r,y,name}=edge;
     ok(WEST<=l&&l<r&&r<=camEnd+W&&y>0&&y<G,name+' bounds');
@@ -77,12 +77,14 @@ async function test(){
     ok(hero.ground&&(hero.x-160)*sign>0,'landing '+[sign,hero.x,hero.y,hero.vy]);
     const s=surfaces.find(l=>l.name==='copper awning');
     putHero(sign>0?s.l-12:s.r+12,null,sign);
-    Object.assign(hero,{y:s.y+85,vy:180,ground:false});tryLip(hero,sign);
-    ok(hero.climb?.goal===s,'auto grip');ticks(130);
-    ok(hero.ground&&hero.ledge===s,'auto pull');
+    Object.assign(hero,{y:s.y+75,vy:180,ground:false});tryLip(hero,sign);
+    ok(hero.climb?.goal===s,'hand catch');ticks(30);
+    ok(!hero.ground&&hero.climb?.state==='hang'&&hero.y===s.y+hangLength,'neutral hang');
+    press(key);ticks(118);clearInput();
+    ok(hero.ground&&hero.ledge===s,'held direction pulls up');
    }
    putHero(105);press('f');ticks(480);
-   ok(hero.ledge?.name==='copper awning','ground climb');
+   ok(!hero.ledge&&hero.y===G&&!hero.climb&&!$('climb'),'no ground climb or button');
    // The movement contact plane, not the cap, defines the player's height.
    for(const f of [-1,1])for(const weather of ['steady','sun']){
     reset();selectWeather(weather);putHero(20,null,f);const key=f===1?'d':'a';
@@ -156,7 +158,7 @@ async function test(){
    for(const [roof,count] of [['home gallery',1],['western eave',2],['basket awning',2],['copper awning',2],['falcha eave',3],['low veranda',3]]){
     const pts=fixtures.filter(f=>f.roof===roof);
     const edge=surfaces.find(s=>s.name===roof);
-    ok(pts.length===count&&pts.every(f=>f.x>=edge.l&&f.x<=edge.r&&f.y-f.top<=16),'lamp anchoring '+roof);
+    ok(pts.length===count&&pts.every(f=>f.x>=edge.l&&f.x<=Math.min(camEnd+W,edge.r+(edge.r===max?12:0))&&f.y-f.top<=16),'lamp anchoring '+roof);
     if(count===3)ok(Math.abs(pts[1].x-(pts[2].x+pts[0].x)*.5)<1,'middle of '+roof)
    }
    selectWeather('moon');ticks(160);ok(fixtures.every(f=>hooks[f.circuit].power>.8),'all lamps light at night');
@@ -340,42 +342,34 @@ async function test(){
    selectWeather('');ticks(20);
    ok(!sceneWeather&&rain.mode===0,'auto weather');
    ok([hunt.dog,hunt.cat,play.clock,lifeAge].every(Number.isFinite)&&stalls.every(s=>s.a),'street simulation');
-   // A door, tree, gate or background wall must never offer a grab. Scan
-   // every street coordinate and simulate each positive route to completion.
+   // Street level, including all doorways and the former F-key lanes, has no grip.
    reset();selectWeather('sun');putHero(0);
-   const blocked=[[-838,-640],[-48,66],[195,344],[372,827],[845,1095],
-    [1156,1214],[1240,1361],[1387,1474],[1496,1641],[1658,2580],[2610,2755]];
    for(let x=min;x<=max;x++){
-    hero.x=x;const choice=climbSpot(hero);
-    if(blocked.some(([l,r])=>x>=l&&x<=r))ok(!choice,'no climb at '+x);
-    if(choice)ok(groundEaves.has(choice.goal.name),'ground wall '+x)
+    hero.x=x;
+    tryLip(hero,1);tryLip(hero,-1);press('f');
+    ok(!hero.wall&&!hero.climb&&!hero.squat&&hero.ground&&!hero.jump,'street grip at '+x)
    }
-   for(const x of [8,248,527,745,923,1284,1425,1565,2000,2336,2688]){
-    putHero(x);hud();press('f');
-    ok($('climb').hidden&&!hero.climb,'no door prompt or keyboard grab at '+x)
-   }
-   for(const [target,lanes] of climbs){
-    for(const [l,r] of lanes){
-     const x=(l+r)/2;
-     const source=groundEaves.has(target.name)?null:surfaces.filter(s=>s.l<=x&&s.r>=x&&s.y>target.y)
-      .sort((a,b)=>a.y-b.y).find(s=>climbs.has(s));
-     putHero(x,source);hud();
-     ok(!$('climb').hidden&&climbSpot(hero)?.goal===target,'wall to '+target.name+' at '+x);
-     press('f');
-     for(let i=0;i<850&&hero.climb;i++)climbStep(hero,1/120);
-     ok(hero.ground&&hero.ledge===target&&hero.y===target.y,'completed '+target.name)
-    }
-   }
-   for(const target of surfaces.filter(g=>!climbs.has(g))){
-    for(const dir of [-1,1]){
-     putHero(dir>0?target.l-12:target.r+12,null,dir);
-     Object.assign(hero,{y:target.y+72,vy:80,ground:false});
-     tryLip(hero,dir);ok(hero.climb?.goal!==target,'no decorative pull '+target.name)
+   // Check the hand reach envelope on both ends of each deck. Some lips are
+   // inaccessible because another deck is immediately beneath them.
+   for(const g of surfaces)for(const f of [-1,1]){
+    const x=(f===1?g.l:g.r)-f*radius;
+    if(x<min||x>max)continue;
+    const clear=!surfaces.some(s=>s.y>g.y&&s.y<g.y+hangLength&&x>=s.l&&x<=s.r);
+    for(const [dx,dy,vy]of [[0,hangLength+1,10],[10,75,10],[0,75,-30],[0,75,10]]){
+     putHero(x-f*dx,null,f);Object.assign(hero,{y:g.y+dy,ground:false,vy,grace:0});
+     tryLip(hero,f);
+     const valid=clear&&dx===0&&dy<=hangLength&&vy>=0;
+     ok(valid?hero.climb?.goal===g:hero.climb?.goal!==g,'reach '+[g.id,f,dx,dy,vy]);
+     if(valid){
+      const key=f===1?'d':'a';ticks(18);
+      ok(hero.climb.state==='hang'&&Math.abs(hero.y-g.y-hangLength)<.01,'settled hang '+g.id);
+      press(key);ticks(110);ok(hero.ground&&hero.ledge===g&&hero.y===g.y,'stand on '+g.id)
+     }
     }
    }
    putHero(-347);press(' ');let apex=0;
-   for(let j=0;j<154;j++){ticks(1);apex=Math.max(apex,G-hero.y)}
-   ok(apex>116&&apex<125&&hero.ground,'jump apex and landing '+apex);
+   for(let j=0;j<172;j++){ticks(1);apex=Math.max(apex,G-hero.y)}
+   ok(Math.abs(apex-224)<.01&&hero.ground,'jump apex and landing '+apex);
    clearInput();
    // Check the actual night layer at the same world coordinates through
    // sideways motion, the first idle frame, alley crossings and camera lifts.
@@ -432,6 +426,7 @@ async function test(){
    return {checks,apex,modelSizes,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
   });
   results.lighting=await p.evaluate(require('./lighting.cjs'));
+  results.alley=await p.evaluate(require('./galli.cjs'));
   if(gpu)assert(await p.evaluate(()=>!!graphics),'WebGL fell back during the run');
   assert(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(v=>v.id);
     return ids.length===new Set(ids).size}),'unique controls');

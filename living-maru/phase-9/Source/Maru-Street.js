@@ -6,24 +6,32 @@ const zoom=.855,W=1280/zoom,padY=584*(1/zoom-1);
 const X=p=>160+1.22*p,Y=p=>p-66, G=Y(655),min=WEST+44,max=X(2137),camEnd=X(2172)-W;
 
 const size=()=>50,reach=y=>.48296*size(y);
-// Each span is the walkable lip of a visible eave, sill, seat, cornice or ridge.
+// These are the 25 approved one-way decks. The IDs also identify routes in
+// the movement tests. The cat follows its own network of perches in runs.
 const surfaces=[
- ['home veranda',-858,-607,396],['home balcony',-846,-580,294],['home gallery',-827,-554,184],['home eave',-930,-594,84],
- ['copper awning',-101,376,393],['copper window',-96,341,305],['copper balcony',-106,340,207],['western eave',-82,371,113],
- ['peepal branch',645,754,286],['peepal seat',666,814,483],
- ['basket awning',821,1120,381],['lattice bay',915,1081,280],['basket house',810,1124,142],
- ['shop cornice',1131,1385,359],['carved sill',1155,1366,237],['triple window',1149,1370,155],['tall house',1090,1431,14],
- ['flower awning',1470,1657,390],['window box',1519,1638,278],['balcony',1489,1676,186],['gallery roof',1436,1731,76],
- ['falcha seat',1700,2200,491],['falcha eave',1643,2246,347],['falcha ridge',1888,2011,256],
- ['courtyard gate',2169,2500,258],['gate ridge',2264,2376,219],
- ['low veranda',2579,2794,304],['east balcony',2593,2792,192],['balcony rail',2596,2790,124],['eastern eave',2509,2808,8]
-].map(([name,l,r,y])=>({name,l,r,y}));
-const jumpSpeed=638;
+ ['home','home veranda',-851,-609,396],['porch','home porch',-659,-574,372],
+ ['middle','home balcony',-660,-583,290],['high','home gallery',-650,-554,158],
+ ['homeRoof','home eave',min,-601,84],
+ ['copper','copper awning',-104,373,392],['loft','copper loft',-98,3,302],
+ ['rail','copper balcony',-107,3,205],['copperRoof','western eave',-81,371,112],
+ ['seat','peepal seat',637,814,483],
+ ['basket','basket awning',821,1121,381],['basketRoof','basket house',814,1123,141],
+ ['ledge','shop cornice',1135,1389,357],['tower','tall house',1092,1430,14],
+ ['flower','flower awning',1470,1656,390],['gallery','balcony',1490,1676,186],
+ ['shopRoof','gallery roof',1439,1726,76],
+ ['bench','falcha seat',1696,2210,491],['falcha','falcha eave',1644,2246,347],
+ ['peak','falcha ridge',1889,2012,256],['gate','courtyard gate',2170,2501,258],
+ ['cap','gate ridge',2265,2377,219],['veranda','low veranda',2576,max,304],
+ ['east','east balcony',2576,max,190],['eastRoof','eastern eave',2524,max,8]
+].map(([id,name,l,r,y])=>({id,name,l,r,y,light:0}));
+const jumpHeight=224, ascentGravity=1660, fallGravity=1970;
+const jumpSpeed=Math.sqrt(2*ascentGravity*jumpHeight);
 const spawn=()=>({x:-523,y:G,f:1,rate:0,phase:.216,weight:0,vx:0,vy:0,held:null,action:null,target:null,ground:true,anchor:0,ledge:null,skip:null,jump:0,dash:0,grace:.12,cd:0,air:true,kick:0,wall:0,land:0});
 let cam=WEST,liftView=0,effects=[];
 const lerp=(a,b,f)=>a+(b-a)*f, sat=x=>clamp(x,0,1),smooth=x=>sat(x)**2*(3-2*sat(x));
 function launch(){
- if(hero.climb||hero.squat)return;
+ if(hero.climb){leaveLip(hero,true);return}
+ if(hero.squat)return;
  if(hero.held||hero.action){notify('Set down your load to jump.');return}
  hero.target=null;
  if(hero.ground&&hero.ledge&&(keys.s||keys.arrowdown)){
@@ -36,7 +44,7 @@ function boost(){
  if(a.climb||a.squat||a.held||a.action||a.cd>0||!a.air)return;
  sound.event('dash');a.interact=.58;
  a.target=null;a.dash=.155;a.cd=.44;a.dashTime=t;a.aerial=!a.ground;
- a.wall=0;a.kick=0;a.rebound=null;
+ a.wall=0;a.kick=0;
  if(a.ground)contactFX(a.x-6*(Math.sign(direction())||a.f),a.y,Math.sign(direction())||a.f,2);
  a.motion??={phase:a.phase,yaw:77*a.f,swing:1,move:0};
  {
@@ -1540,7 +1548,9 @@ function drawWalker(a){
  if(a.alley&&a.appear===0)return;
  layer(a.inside&&a.role?496:y,x,70,a.name,()=>{
   if(a.alley&&y<551){
-   c.globalAlpha*=lerp(.55,1,smooth((y-432)/119))*(a.appear??1);
+   // Distance is shaded by the lane lighting. Keep passersby opaque once
+   // they have stepped out from behind the far wall.
+   c.globalAlpha*=a.appear??1;
    c.beginPath();c.rect(1396,318,65,245);c.clip()
   }
   if(a.sit>.01)shadow(x,y-a.u*.49,14,2.9,a.sit*.8);
@@ -1572,7 +1582,7 @@ function drawWalker(a){
   const tx=lerp(hx,x+24,down),ty=lerp(hy+(lamp?u*.375:0),lamp?485:482,down);
   if(down)shadow(tx,492,13,2,.76*down);
   if(!a.inside)mirrorObject(tx,ty,u,u,lerp(y,492,down),lamp?'#562f22':'#815132');
-  if(lamp)lanternAt(tx,ty,u,night>.23?(a.alley?smooth((a.u-6)/22):1):0,lerp(y,492,down),cos(a.phase*TAU2)*.143*a.move*(1-down));
+  if(lamp)lanternAt(tx,ty,u,a.alley?StreetLight.laneLamp(a):night>.23?1:0,lerp(y,492,down),cos(a.phase*TAU2)*.143*a.move*(1-down));
   else flat(tx-28,ty-25,56,50,()=>{
    if(a.grip==='back'&&a.carryArm&&down<.94){
     const [shoulder,,,hand]=a.carryArm;
@@ -2213,7 +2223,8 @@ function worldFrame(){
  if(clockFraction!==worldFrame.last){
   worldFrame.last=clockFraction;$('day').parentElement.style.setProperty('--clock',clockFraction.toFixed(4))
  }
- if(!useBase)dusk();nightSky();Landmarks.lamps();StreetLife.windows();fixedLights();StreetLight.begin();Court.view();duskCreatures();haunt();visitorArt();scenery();wetBricks();marks();roofGlimmer();
+ if(!useBase)dusk();nightSky();Landmarks.lamps();StreetLife.windows();fixedLights();
+ StreetLight.begin();StreetLight.galli();Court.view();duskCreatures();haunt();visitorArt();scenery();wetBricks();marks();roofGlimmer();
  if(liftView<405){
   wellArt();stockDisplay();festival();StreetLife.ride();for(let a of people)drawWalker(a);spilled()
  }
@@ -2259,7 +2270,9 @@ function animateHuman(a,dt,x,old){
  let crouch=a.squat?smooth(1-a.squat.left/a.squat.dur):0;
  let impact=a.land>0?sin(pi*sat(a.land/(a.recover||.239))**1.64)*(a.impact||1):0;
  m.hard=a.landing===3?impact:0;
- m.launch=smooth((t-(a.startedJump??-1))/.205);
+ m.launch=smooth((t-(a.startedJump??-1))/.206);
+ if(a.kick>0){m.kickedAt=a.startedJump??t;m.kickSide=a.kickDir}
+ m.push=air?1-smooth((t-(m.kickedAt??-1))/.24):0;
  m.runJump=!!a.runJump;
  let below=G;
  if(air&&fall>0)for(const l of surfaces)if(l!==a.skip&&l.y>=a.y&&a.x>=l.l-5&&a.x<=l.r+5)below=Math.min(l.y,below);
@@ -2281,107 +2294,150 @@ function animateHuman(a,dt,x,old){
  damp(m,'airPose',air?1:0,air?19:28,dt);damp(m,'brace',hold?1:0,hold?39:18,dt);
  damp(m,'dashPose',a.dash?1-.12*smooth((m.dashT-.72)/.28):0,a.dash?79:21,dt);
  damp(m,'carry',smooth(stage/.38),23,dt);if(action?.kind!=='assist')damp(m,'low',low,35,dt);
- damp(m,'cling',C?1:0,23,dt);damp(m,'fall',fall,23,dt,fall);
+ damp(m,'cling',C?1:0,C?61:34,dt);damp(m,'fall',fall,32,dt,fall);
+ if(hold)m.wallX=a.face?Math.abs(a.face.x-a.x)/size():radius/size();
  let yaw=hold?90*hold:C?90*C.f:77*a.f;
- if(a.kickDir&&a.kick>0)yaw=lerp(-90*a.kickDir,77*a.kickDir,smooth(1-a.kick/.145));
- damp(m,'yaw',yaw,a.dash?70:hold?38:a.kick?48:19,dt);
+ if(a.kickDir&&m.push)yaw=lerp(-90*a.kickDir,77*a.kickDir,smooth((t-m.kickedAt)/.165));
+ damp(m,'yaw',yaw,a.dash?70:C||hold?59:m.push?48:19,dt);
 
  if(a.ground&&!paused&&a.dash<=0){
   let D=Motion.stride(m.speed);
   m.phase=(m.phase+Math.abs(a.x-x)/(D*size()))%1;
   if(m.move<.012)m.phase=.136;
  }
- if(C){m.climbPhase=C.q;m.rise=C.rise;m.lip=(C.x-a.x)*C.f/size();m.edge=(a.y-C.goal.y)/size();m.grab=C.grip}
- if(!C&&m.cling<.005)m.cling=0;
+ if(C){m.rise=C.rise;m.lip=(C.x-a.x)*C.f/size();m.edge=(a.y-C.goal.y)/size()}
+ if(!C&&m.cling<.005)m.cling=m.rise=0;
  m.item=action?.kind==='assist'?null:action&&action.time>=0?action.item.id:a.held?.id;
  a.phase=m.phase
 }
-// Physical returns of the foreground houses, measured at the masonry
-// (rather than at an overhanging roof tip). Doors have no wall contact.
-const radius=.387*size();
+// A wall is a single exposed strip of masonry with a definite approach side.
+// Its base stops above the pavement. No walkable deck implies a wall.
+const radius=.31*size();
 const faces=[
- [1396,14,526,-1,'tall house'],[1463,76,526,1,'gallery roof'],
- [369,113,391,-1,'western eave'],[-613,84,393,-1,'home eave'],
- [-67,113,391,1,'western eave'],[842,142,380,1,'basket house'],
- [2584,8,303,1,'eastern eave']
-].map(([x,top,base,f,name])=>({x,top,base,f,name}));
-// Horizontal lanes on each floor. A ledge may support a landing without
-// being a climb target. The lower lanes exclude archways, shutters and doors.
-const facadeRoutes=[
- ['home veranda',[-855,-839],[-636,-612]],['home balcony',[-838,-630]],['home gallery',[-820,-621]],['home eave',[-815,-618]],
- ['copper awning',[-79,-62],[78,105],[146,178],[351,366]],['copper window',[-74,334]],['copper balcony',[-78,331]],['western eave',[-71,333]],
- ['basket awning',[831,842],[1102,1114]],['lattice bay',[922,1074]],['basket house',[922,1074]],
- ['shop cornice',[1138,1152],[1218,1231],[1369,1381]],['carved sill',[1160,1361]],['triple window',[1162,1356]],['tall house',[1161,1356]],
- ['flower awning',[1477,1491],[1645,1653]],['window box',[1525,1631]],['balcony',[1525,1631]],['gallery roof',[1500,1660]],
- ['low veranda',[2588,2601],[2762,2784]],['east balcony',[2600,2784]],['balcony rail',[2600,2784]],['eastern eave',[2600,2784]]
-];
-const climbs=new Map(facadeRoutes.map(([name,...lanes])=>[surfaces.find(g=>g.name===name),lanes]));
-const groundEaves=new Set(['home veranda','copper awning','basket awning','shop cornice','flower awning','low veranda']);
-// Catch the actual facade, slow sharply, then let the palms feed into a controlled slide.
+ [-842,396,518,1],[-615,396,518,-1],[-672,84,396,-1],
+ [-70,392,518,1],[359,112,518,-1],[3,112,392,1],
+ [850,141,518,-1],[1119,141,381,-1],
+ [1389,14,518,-1],[1468,76,518,1],[2576,8,518,-1]
+].map(([x,top,base,f])=>({x,top,base,f}));
+// The alley is only 48 units wide after allowing for his body. Even when
+// the player steers back toward the launch wall, keep his shoulders inside.
+const alleyWalls=faces.filter(w=>w.x===1389||w.x===1468);
+function boundAlley(a,ox){
+ for(const w of alleyWalls){
+  const edge=w.x-radius*w.f;
+  if(a.y<w.top||a.y>w.base||(ox-edge)*w.f>0||(a.x-edge)*w.f<=0)continue;
+  a.x=edge;a.vx=0
+ }
+}
 function catchWall(a,ox,oy,d,dt){
- let prev=a.wall;a.wall=0;
- if(a.ground||a.kick||a.dash||a.rebound||a.vy<0)return;
- for(let w of faces){
-  let contact=w.x-radius*w.f,u=(ox-contact)*w.f,v=(a.x-contact)*w.f;
-  if(w.f!==d||oy<w.top||oy>w.base||(!(u<=2&&v>=-1.8)&&!(u>=-2&&u<radius-1&&a.vy<930)))continue;
-  if(prev!==d){a.wallAge=0;a.grabSpeed=Math.min(265,a.vy)}
-  a.wall=d;a.face=w;a.peakY=a.y;a.air=true;a.x=contact;a.vx=0;a.wallAge+=dt;
-  a.vy=lerp(a.grabSpeed,28,smooth(a.wallAge/.107))+74*smooth((a.wallAge-.106)/.275)+3*sin(a.wallAge*49);
-  a.y=oy+a.vy*dt;break
+ const prev=a.wall;a.wall=0;
+ if(!d||a.ground||a.kick||a.dash||keys.s||keys.arrowdown||a.dropGuard>t)return;
+ for(const w of faces){
+  if(w.f!==d||a.y<w.top||a.y>w.base)continue;
+  const contact=w.x-radius*d,before=(ox-contact)*d,after=(a.x-contact)*d;
+  // Keep the rising arc intact. Pushing toward a wall can stop horizontal
+  // movement but cannot change the apex or provide an extra upward impulse.
+  if(before>1||after<-.1||a.vx*d<0)continue;
+  a.x=contact;a.vx=0;
+  if(a.vy<0)return;
+  if(!prev||a.face!==w){a.wallAge=0;a.grabSpeed=Math.min(205,a.vy)}
+  a.wall=d;a.face=w;a.f=d;a.air=true;a.grace=0;a.wallAge+=dt;
+  const speed=lerp(a.grabSpeed,28,smooth(a.wallAge/.10))+44*smooth((a.wallAge-.1)/.45);
+  a.vy=speed;a.y=oy+speed*dt;
+  if(a.y>w.base)a.wall=0;
+  return
  }
 }
 function prepareJump(a){
  if(a.squat||!a.jump||(!a.grace&&!a.wall))return;
- let dur=a.wall?2/60:a.ground?.06667:0;
- a.squat={left:dur,dur,wall:a.wall,base:a.y};a.jump=a.dash=a.land=a.grace=0;
+ const dur=a.wall?2/60:a.ground?8/120:0;
+ a.squat={left:dur,dur:dur||1/120,wall:a.wall,base:a.y};
+ a.jump=a.dash=a.land=a.grace=0;
  if(a.motion)a.motion.swing=cos(a.motion.phase*2*pi-.84)>=0?-1:1
 }
 function windup(a,dt){
- let q=a.squat;if(!q)return false;
- if(q.left>1e-6){q.left-=dt;if(q.wall){a.vx=a.vy=0;a.y=q.base;return true}return false}
- if(q.wall){a.vx=-q.wall*296;a.kick=.099;a.kickDir=a.f=-q.wall;a.air=true;
-  if(direction()===q.wall)a.rebound={side:q.wall,x:a.x,start:t};
-  a.quietUntil=t+.45}
- sound.event('jump');if(q.wall)feedback(a.x+radius*q.wall,a.y-22,'kick',-q.wall);
- a.vy=q.wall?(a.rebound?-550:-608):-jumpSpeed;a.peakY=a.y;a.departed=a.ledge;a.startedJump=t;a.runJump=!!q.wall||Math.abs(a.vx)>80;
+ const q=a.squat;if(!q)return false;
+ if(q.left>1e-6){
+  q.left-=dt;
+  if(q.wall){a.vx=a.vy=0;a.y=q.base;return true}
+  return false
+ }
+ if(q.wall){
+  a.vx=-q.wall*296;a.kick=.10;a.kickDir=a.f=-q.wall;a.air=true;
+  a.quietUntil=t+.45;
+  feedback(a.x+radius*q.wall,a.y-22,'kick',-q.wall)
+ }
+ sound.event('jump');
+ a.vy=-jumpSpeed;a.peakY=a.y;a.departed=a.ledge;a.startedJump=t;
+ a.runJump=!!q.wall||Math.abs(a.vx)>80;
  a.wall=a.land=a.dash=a.jump=a.grace=0;a.ground=false;a.ledge=null;a.squat=null;
  return false
 }
-function climbSpot(a){
- if(!a.ground||a.action||a.held||a.climb||a.dash||a.squat||a.target)return null;
- let best=null;
- for(const [goal,lanes] of climbs){
-  if(groundEaves.has(goal.name)!==(a.y===G)||a.y-goal.y<52||a.y-goal.y>(a.y===G?290:156))continue;
-  if(best&&goal.y<=best.goal.y)continue;
-  const lane=lanes.find(([l,r])=>a.x>=l&&a.x<=r);
-  if(!lane)continue;
-  const f=a.x<goal.l+22?1:a.x>goal.r-22?-1:a.f;
-  best={goal,f,x:clamp(a.x+f*14,goal.l+5,goal.r-5)}
+// Split the apex step between ascent and descent. Early button release has
+// no effect. A wall jump, ledge kick and ground jump use the same launch.
+function fallStep(a,dt){
+ let dy=0;
+ if(a.vy<0){
+  const up=Math.min(dt,-a.vy/ascentGravity);
+  dy=up*(a.vy+.5*up*ascentGravity);
+  a.vy=Math.min(0,a.vy+up*ascentGravity);
+  dt-=up;
+  if(dt>0)a.vy=0
  }
- return best
+ if(dt>0){
+  const next=Math.min(964,a.vy+fallGravity*dt);
+  dy+=dt*(a.vy+next)*.5;a.vy=next
+ }
+ return dy
 }
-function climbNow(choice=null){
- let a=hero,C=choice||climbSpot(a);if(!C||!climbs.has(C.goal))return;
- a.rebound=null;a.departed=null;
- a.f=C.f;a.climb=Object.assign(C,{x0:a.x,y0:a.y,age:0,q:0,rise:0,grip:0,travel:Math.max(0,a.y-C.goal.y-1.605*size())});
- a.target=a.ledge=null;a.vx=a.vy=a.jump=a.dash=a.land=a.grace=a.kick=a.wall=0;a.ground=false;
+const hangLength=1.605*size();
+function tryLip(a,d){
+ if(!d||a.climb||a.action||a.held||a.squat||a.skip||a.dash||a.wall||a.ground||a.vy<0||
+    keys.s||keys.arrowdown||a.dropGuard>t)return;
+ let best,cost=Infinity;
+ for(const g of surfaces){
+  if(g===a.departed)continue;
+  const edge=d>0?g.l:g.r,dx=(edge-a.x)*d,dy=a.y-g.y;
+  if(dx<radius-7||dx>radius+7||dy<hangLength-18||dy>hangLength+.01)continue;
+  const hx=edge-d*radius;
+  if(hx<min||hx>max||g.y+hangLength>G)continue;
+  // A lower deck under the hanging feet would cut through the legs.
+  if(surfaces.some(s=>s.y>g.y&&s.y<g.y+hangLength&&hx>=s.l&&hx<=s.r))continue;
+  const score=Math.abs(dx-radius)+hangLength-dy;
+  if(score<cost){best={x:edge,goal:g,f:d};cost=score}
+ }
+ if(!best)return;
+ a.climb={...best,x0:a.x,y0:a.y,age:0,rise:0,grip:0,state:'hang',toward:0};
+ a.f=d;a.target=a.ledge=null;a.ground=false;
+ a.vx=a.vy=a.jump=a.dash=a.land=a.grace=a.kick=a.wall=0;
+ a.quietUntil=t+.3
+}
+function leaveLip(a,jump){
+ const b=a.climb;if(!b||b.state!=='hang')return;
+ a.climb=null;a.departed=b.goal;a.dropGuard=t+.19;
+ a.grace=a.wall=a.vx=a.vy=0;a.peakY=a.y;
+ if(jump){
+  a.squat={left:0,dur:1/120,wall:b.f,base:a.y};
+  windup(a,0)
+ }else a.vy=55
 }
 function climbStep(a,dt){
- let b=a.climb,U=size(),z=b.goal.y;
- b.age+=dt;
- let t=b.age*(b.auto?1.54:1),steps=b.travel/(.29*U),dur=steps*.344,reach=smooth(t/.189),s=clamp((t-.193)/.344,0,steps);
- b.q=s-.039*sin(4*pi*s);let pull=dur?b.travel*b.q/(steps-.039*sin(4*pi*steps)):0;
- b.grip=smooth((t-.108-dur)/.158);
- let M=b.rise=sat((t-.197-dur)/.785);
- // Catch, settle into a hang, pull the ribcage to the lip, press, then stand on the high knee.
- let dy=(1.605+.071*sin(pi*sat(M/.16))-.80*smooth((M-.1)/.43)-.51*smooth((M-.46)/.285)-.295*smooth((M-.681)/.319))*U;
- if(b.auto)dy*=lerp(clamp((b.y0-z)/(1.605*U),.55,1),1,smooth(M/.75));
- let lip=.302-.06*sin(2*pi*b.q)*(1-b.grip)-.142*smooth((M-.1)/.365)-.371*smooth((M-.421)/.481);
- a.x=lerp(b.x0,b.x-b.f*U*lip,reach);
- a.y=lerp(b.y0-pull,z+dy,smooth((t-dur)/.195));
+ const b=a.climb,U=size(),z=b.goal.y;
+ b.age+=dt;b.grip=smooth(b.age/.085);
+ if(b.state==='hang'){
+  b.toward=direction()===b.f?b.toward+dt:0;
+  if(b.toward>=.14)b.state='pull'
+ }else b.rise=sat(b.rise+dt/.75);
+ const M=b.rise;
+ // Transfer weight from hands to the raised knee, then to the planted foot.
+ const dy=(1.605+.071*sin(pi*sat(M/.16))-.80*smooth((M-.1)/.43)-.51*smooth((M-.46)/.285)-.295*smooth((M-.681)/.319))*U;
+ const lip=.31-.16*smooth((M-.1)/.365)-.43*smooth((M-.421)/.481);
+ a.x=lerp(b.x0,b.x-b.f*U*lip,b.grip);
+ a.y=lerp(b.y0,z+dy,b.grip);
  if(M===1){
-  a.y=z;a.ground=true;a.ledge=b.goal;a.grace=.12;a.anchor=Math.max(0,309-z);a.land=.16;a.impact=.56;a.recover=.2;a.landing=1;a.peakY=a.y;a.air=true;a.climb=null;
   a.x=clamp(a.x,b.goal.l+1,b.goal.r-1);
+  a.y=z;a.ground=true;a.ledge=b.goal;a.departed=null;a.grace=.12;
+  a.anchor=Math.max(0,309-z);a.land=0;a.peakY=z;a.air=true;a.climb=null;
  }
 }
 function nayan(){
@@ -2392,34 +2448,8 @@ function nayan(){
  Motion.human('Nayan',m,x,y,U,t);
 }
 
-// Each kick starts at a wall contact. Keep ordinary air steering for an
-// intentional exit. Returning input describes a short bow in world space.
-function steerKick(a,d,dt){
- const b=a.rebound;
- if(!b)return false;
- if(d!==b.side||a.dash||a.wall||a.ground){a.rebound=null;a.kick=0;return false}
- const u=sat((t-b.start)/.391);
- const aim=b.x-b.side*22*sin(pi*u);
- a.vx=(aim-a.x)/dt;
- a.f=u<.43?-d:d;
- a.kickDir=a.f;
- if(u===1){a.rebound=null;a.kick=0}
- return true
-}
-function tryLip(a,d){
- if(!d||a.climb||a.action||a.held||a.squat||a.skip||a.dash||a.rebound||a.wall||a.ground||a.vy<0||
-    keys.s||keys.arrowdown||a.dropGuard>t||a.y>G-28)return;
- let best,score=1e6;
- for(const g of climbs.keys()){
-  let x=d>0?g.l:g.r,dx=(x-a.x)*d,dy=a.y-g.y;
-  if(dx<5||dx>.51*size()||dy<1.06*size()||dy>1.76*size()||g===a.departed)continue;
-  const k=Math.abs(dy-1.54*size())+dx;
-  if(k<score){best={f:d,x:x+2*d,goal:g,auto:true};score=k}
- }
- if(best)climbNow(best)
-}
 function followKayan(a,dt){
- const locked=a.rebound||a.wall||a.squat?.wall||a.climb;
+ const locked=a.wall||a.squat?.wall||a.climb;
  if(locked)a.quietUntil=t+.28;
  const calm=t<(a.quietUntil||0);
  const dir=Math.sign(a.vx);
@@ -2427,7 +2457,7 @@ function followKayan(a,dt){
  a.steady=(a.steady||0)+dt;
  const look=calm?0:clamp(a.vx*.25,-76,76)*smooth(a.steady/.28);
  const bias=damp(a,'ahead',look,calm?8:4.8,dt);
- const center=a.rebound?.x??a.x;
+ const center=a.x;
  cam+=(clamp(center+bias-W*.5,WEST,camEnd)-cam)*-Math.expm1(-dt*(calm?3.9:6.9));
  if(a.ground){a.travelPlane=a.y;a.anchor=Math.max(0,309-a.y)}
  let lift=clamp(Math.min(Math.max(a.anchor,213-a.y-Math.min(0,a.vy)*.115),507-a.y-Math.max(0,a.vy)*.165),0,524);
@@ -2442,16 +2472,16 @@ function followKayan(a,dt){
 const cueRows=new Map([['home eave',12.5],['home veranda',12],['home balcony',11.6],['home gallery',11.6],['copper awning',12],['basket awning',12.1],['flower awning',11.8],['western eave',13.6],['basket house',13.1],['tall house',14.2],['gallery roof',13],['falcha eave',15],['courtyard gate',13],['eastern eave',14.1]]);
 function updateCue(a,dt){
  let chosen=null,score=Infinity;
- if(!a.held&&!a.action&&!a.climb&&!a.wall&&!a.rebound){
+ if(!a.held&&!a.action&&!a.climb&&!a.wall){
   // Solve the descending intersection with the roof plane using the same
   // gravity, take-off speed and air acceleration as the character.
   const ready=a.ground||a.grace>0,vy=ready?-jumpSpeed:a.vy;
-  const rise=vy<0?vy*vy/3320:0;
+  const rise=vy<0?vy*vy/(2*ascentGravity):0;
   for(let s of surfaces){
-   if(!climbs.has(s)||!cueRows.has(s.name)||a.ledge===s||s===a.skip||t<a.dropGuard)continue;
+   if(!cueRows.has(s.name)||a.ledge===s||s===a.skip||t<a.dropGuard)continue;
    const dy=a.y-s.y,edge=clamp(a.x,s.l,s.r),dx=Math.abs(edge-a.x);
-   if(dy>rise-5||dy< -82||dx>142||dy>263)continue;
-   const secs=Math.max(0,-vy/1660)+(Math.sqrt(Math.max(0,(vy>0?vy*vy:0)+3940*(rise-dy)))-Math.max(0,vy))/1970;
+   if(dy>rise||dy< -82||dx>142)continue;
+   const secs=Math.max(0,-vy/ascentGravity)+(Math.sqrt(Math.max(0,(vy>0?vy*vy:0)+2*fallGravity*(rise-dy)))-Math.max(0,vy))/fallGravity;
    const vel=clamp(Math.sign(edge-a.x)*a.vx,-339,339),acc=Math.min(secs,(339-vel)/1400);
    if(dx>3&&dx>vel*acc+700*acc*acc+339*(secs-acc))continue;
    const rank=dx+Math.abs(dy)*.39-(s.light||0)*18;
@@ -2549,34 +2579,24 @@ function simulate(dt){
   if(Math.abs(dx)<.94){a.x=q.x;arrived(q);return}
   d=Math.sign(dx);top=Math.min(top,Math.sqrt(Math.abs(dx)*1950))
  }
+ const ox=a.x,oy=a.y;
+ let dy=0;
  if(a.dash){
   const p=sat((t-a.dashTime)/.155);
   a.vx=a.f*(780-182*cos(TAU2*p));a.vy=0;
- }
- else{
-  const guide=steerKick(a,d,dt);
-  if(!a.kick&&!guide)a.vx=clamp(a.vx,-360,360);
-  if(!a.kick&&!guide)a.vx+=clamp(d*top-a.vx,-dt*(a.ground?1890:1400),dt*(a.ground?1890:1400));
-  a.vy=Math.min(964,a.vy+(a.vy<0&&!(keys[' ']||keys.z||keys.arrowup||keys.w)&&!a.kick&&!guide?3660:a.vy>=0?1970:1660)*dt);
- }
- const ox=a.x,oy=a.y;
- a.x=clamp(a.x+a.vx*dt,min,max);
- a.y+=a.vy*dt;
- if(a.ground)a.peakY=oy;else a.peakY=Math.min(a.peakY??oy,a.y);
- if(a.rebound&&a.y<a.face.top+1.42*size()){
-  const edge=surfaces.find(s=>s.name===a.face.name);
-  if(edge&&d===a.face.f&&a.y>edge.y+25&&a.y-edge.y<1.44*size()){
-   climbNow({x:clamp(a.x+d*15,edge.l+4,edge.r-4),goal:edge,f:d,auto:true});return
+ }else{
+  if(!a.kick){
+   a.vx=clamp(a.vx,-360,360);
+   if(!a.ground&&!sprint)top=224;
+   a.vx+=clamp(d*top-a.vx,-dt*(a.ground?1890:1400),dt*(a.ground?1890:1400));
   }
-  a.rebound=null;a.kick=0
+  dy=fallStep(a,dt)
  }
- // Keep the narrow alley faces solid during an ascending kick.
- if(!a.ground&&!a.dash&&a.vy<0&&d)for(const w of faces){
-  const x=w.x-w.f*radius;
-  if(w.f===d&&a.y>=w.top&&a.y<=w.base&&(ox-x)*d<=1&&(a.x-x)*d>0){a.x=x;a.vx=0}
- }
+ a.x=clamp(a.x+a.vx*dt,min,max);
+ a.y+=dy;
+ if(a.ground)a.peakY=oy;else a.peakY=Math.min(a.peakY??oy,a.y);
+ if(!a.ground)boundAlley(a,ox);
  catchWall(a,ox,oy,d,dt);
- tryLip(a,d);if(a.climb)return;
  let floor=G,ledge=null;
  if(a.skip&&a.y>a.skip.y+4)a.skip=null;
  for(const s of surfaces)if(a.x>=s.l-4&&a.x<=s.r+4&&oy<=s.y+.05&&s!==a.skip&&s.y<floor){
@@ -2585,9 +2605,9 @@ function simulate(dt){
  if(a.y>=floor&&a.vy>=0){
   a.y=floor;
   if(!a.ground&&a.vy>92)touchDown(a,a.vy);
-  a.rebound=null;a.departed=null;a.peakY=a.y;
+  a.departed=null;a.peakY=a.y;
   a.ground=true;a.ledge=ledge;a.vy=a.wall=0;
- }else{if(a.ground)a.departed=a.ledge;a.ground=false;a.ledge=null}
+ }else{if(a.ground)a.departed=a.ledge;a.ground=false;a.ledge=null;tryLip(a,d);if(a.climb)return}
  if(q&&(a.x-q.x)*(ox-q.x)<=0){a.x=q.x;arrived(q);return}
  let ds=Math.abs(a.x-ox);
  a.rate=ds/dt;
@@ -2653,11 +2673,10 @@ function finish(){
 }
 function assign(id,value){if($(id).textContent!==value)$(id).textContent=value}
 function hud(){
- $('climb').hidden=editing||!climbSpot(hero);
  const a=hero,o=nearest(),help=canHelp()&&!a.held;
  assign('placeName',a.x<-792?'Kayan’s home':a.x<-65?'Kasthamandap':a.x<352?'Copper workshop':a.x<X(522)?'Maru Hiti' :a.x<X(985)?'Maru Tole':a.x<X(1230)?'Market galli':a.x<X(1700)?'Falcha':a.x<X(1920)?'Courtyard gate':'East courtyard');
  $('act').hidden=editing||!onSquare()||!!a.action||!(a.held||help||o&&dist(a,o)<112);
- $('down').hidden=!a.ledge||editing;
+ $('down').hidden=editing||(!a.ledge&&a.climb?.state!=='hang');
  assign('verb',a.held?'Set down':help?'Help':'Pick up');
  const icon=a.held?'#return':help?'#talk':'#lift';
  if($('glyph').getAttribute('href')!==icon)$('glyph').setAttribute('href',icon);
@@ -3382,20 +3401,27 @@ function human(name,a,x,y,u,clock,draw=true){
  const m=name==='Nayan'&&demo?get(name,demo==='portrait'?'KayanPortrait':'KayanNear'):get(name),j=m.j,R={},side=a.yaw??77,beat=clock*(1.43+(a.seed||0)*.04)+(a.seed||0),p=a.phase||0,k=p*TAU,
    heroMode=name==='Nayan'||m.rig==='Suraj',baby=!!a.playHand,old=m.rig==='Aju',smith=false,
    move=a.move||0,run=a.run||0,v=a.speed||0,carry=a.carry||0,load=a.low||0,J=a.airPose||0,B=a.brace||0,E=a.dashPose||0,
-   swing=a.swing||1,bend=a.bend||0,K=a.cling||0,M=a.rise||0,grip=a.grab||0,calm=(1-move)*(1-B)*(1-J)*(1-K),
+   swing=a.swing||1,bend=a.bend||0,K=a.cling||0,M=a.rise||0,push=a.push||0,calm=(1-move)*(1-B)*(1-J)*(1-K),
    breath=sin(beat+.16*sin(beat*1.83))+.23*cos(beat*2.17),shift=sin(.71*beat+.49*sin(.37*beat)),sprint=smooth((v-3.2)/1.85),
    headTurn=(a.look||0)+(a.watch||0),bank=a.bank||0,wind=smith?strike(clock):0,turn=cos(k+.33),D=stride(v,!heroMode),press=a.press||0,
    drop=sat((a.fall||0)/850),apex=1-Math.abs(clamp((a.fall||0)/940,-1,1)),step=sin(2*k-.66);
  let gust=breeze.force, free=m.cap?(1-K)*(1-B)*(1-J)*(1-carry)*(1-E)*(1-(a.task||0))*(1-(a.throwPose?.weight||0)):0;
  let touch=(a.grasp||a.shopItem||a.broom||a.handJob||a.umbrella?0:free)*smooth((gust-.33)/.62),happy=a.happy||0;
  steadyHat(m,gust*free,touch);
- let twist=lerp(5.1,10,run)*turn*move*(1-.6*carry)*(1-J)+2.2*shift*calm+25*B+8*K*sin(2*pi*(a.climbPhase||0));
+ let twist=lerp(5.1,10,run)*turn*move*(1-.6*carry)*(1-J)+2.2*shift*calm+(9-3*press)*B+10*push*swing;
  let lean=3.2+move*(3.2+run*(6.5+5*sprint))+22*E+2*step*move+1.76*breath*calm+21*bend+39*load+bank*5+old*9+smith*(23-16*wind);
- lean+=touch*6;lean=lerp(lean,13-8*drop+6*apex,J);lean=lerp(lean,-5+14*press,B);lean=lerp(lean,6+30*sin(pi*M),K);
+ lean+=touch*6;lean=lerp(lean,13-8*drop+6*apex,J);lean=lerp(lean,3+7*press,B);
+ // The simulation moves the origin over the edge. Counter-rotate the trunk so
+ // the face clears the brick before the weight transfers to the planted knee.
+ const hoist=K?smooth((M-.1)/.42):0,stand=K?smooth((M-.665)/.335):0;
+ if(K){
+  lean=lerp(lean,8+4*hoist+41*smooth((M-.36)/.26)-50*stand,K);
+  twist=lerp(twist,(-4+12*hoist)*(1-stand),K)
+ }
  let hz=lerp(.826+breath*.004,lerp(.793-.021*cos(2*k-.95),.787-.046*cos(2*k-TAU*.69/D)-.004*cos(4*k-3),run),move);
  hz=lerp(hz,.82-.036*apex,J)-.173*bend-.085*E-.034*smith-.319*load;
- hz=lerp(hz,.845-.075*press+.0027*sin(clock*89),B);
- hz=lerp(hz,.80+.013*sin(TAU*(a.climbPhase||0))-.19*sin(pi*M)-.095*M,K);
+ hz=lerp(hz,.815-.085*press+.006*sin(clock*8),B);
+ if(K)hz=lerp(hz,lerp(a.edge-.714-.011*sin(pi*sat(M/.16))+.480*hoist,.826-.25*(1-stand),smooth((M-.44)/.29)),K);
  // The skinner uses absolute bone rotations. Distribute pitch down to the pelvis
  // so the actual hip-to-shoulder line, not just the chest mesh, inclines.
  const athlete=heroMode?(1-B)*(1-K)*(1-carry)*(1-load):0;
@@ -3409,7 +3435,7 @@ function human(name,a,x,y,u,clock,draw=true){
 
  if(athlete){
   lean=lerp(lean,incline,drive*(1-bend));
-  lean=lerp(lean,17+9*(1-jumpStart)-11*apex+6*landing,J*athlete);
+  lean=lerp(lean,14+13*(1-jumpStart)-10*apex+6*landing+9*push,J*athlete);
   lean=lerp(lean,64+4*midBurst-16*replant,burst)+hard*24;
   const arc=lerp(lerp(.824,.752,lowPoint)+.007*sin(beatLeg-.5),.785-.044*cos(strideBeat)+.0035*cos(2*strideBeat+.57),sprint);
   hz=lerp(hz,arc-.173*bend,drive*(1-E));
@@ -3427,7 +3453,12 @@ function human(name,a,x,y,u,clock,draw=true){
  hz=lerp(hz,(a.role==='tree'?.542:.57)+.004*breath,seat);
  lean=lerp(lean,6+1.4*breath,seat);
  let hip=[.032*shift*calm+.024*move*sin(k+.45)+.012*bank,.074*bend+.006*step*move+.101*load+.018*B+.025*press,hz];
- let roll=3.1*move*sin(k+.49)+2.75*shift*calm+bank*6-6*B;
+ let roll=3.1*move*sin(k+.49)+2.75*shift*calm+bank*6-4*B;
+ if(K){
+  const transfer=smooth((M-.48)/.368);
+  hip[1]=lerp(hip[1],.304-a.lip-.116*hoist-.468*transfer,K);
+  roll=lerp(roll,4.5*sin(pi*M),K)
+ }
  if(supported){
   if(a.grip==='hip')roll-=4*a.support*supported;
   if(a.grip==='head')roll*=1-.9*supported
@@ -3439,7 +3470,7 @@ function human(name,a,x,y,u,clock,draw=true){
  R.Spine02=rot(lerp(lerp(5,lean,.47),lerp(pelvis,lean,.55),posture),roll*.09,twist*.02);
  R.Spine01=rot(lerp(lean*.91,lerp(pelvis,lean,.9),posture),.8*roll,.79*twist);
  R.Spine=rot(lean,roll,twist);
- let pitch=touch*9+16*happy+2+breath*1.53+move*1.57*sin(2*k-1)+10*drop*J+19*B-13*K*(1-M)+11*M+14*load+old*5+smith*(19-8*wind)+(a.nod||0)+(a.upward||0);
+ let pitch=touch*9+16*happy+2+breath*1.53+move*1.57*sin(2*k-1)+10*drop*J+6*B-13*K*(1-M)+12*K*sin(pi*M)+14*load+old*5+smith*(19-8*wind)+(a.nod||0)+(a.upward||0);
  pitch=lerp(lerp(pitch,9+1.8*cos(strideBeat-1.5),full),13+1.8*sin(4.7*burstTime),burst);
  R.neck=rot(lerp(lean,pitch,.65-.09*posture),roll*.43,twist*.42+headTurn*.48);
  R.Head=rot(pitch,1.5*sin(beat-.6)-bank*3+3*B,.14*twist+headTurn+calm*5*sin(beat*.72-.6)-28*B);
@@ -3450,7 +3481,7 @@ function human(name,a,x,y,u,clock,draw=true){
   const drag=(a.cloth||0)*smooth((1.2-w)/.61);
   const g=b-1,trail=strideBeat-5.4*w-g,age=(a.dashAge??5)*100,lag=7*w+1.5*g;
   const lift=heroMode?smooth((age+4-lag)/7)*(1-smooth((age-15-lag)/17)):0;
-  const relaxed=-49-8*b-9*w+move*(32+6*sin(l))+drag*(18+8*sin(17*clock-5*w+b))+J*(1-E)*(12+50*drop)+B*79+gust*(19+12*sin(12*clock-6*w))+6*sin(phi)+8*bank;
+  const relaxed=-49-8*b-9*w+move*(32+6*sin(l))+drag*(18+8*sin(17*clock-5*w+b))+J*(1-E)*(12+50*drop)+B*(52+8*sin(clock*8-4*w))+gust*(19+12*sin(12*clock-6*w))+6*sin(phi)+8*bank;
   const flowing=full?-6-12*g-8*w-(20+10*w)*sin(trail+.4)+7*sin(k-5.8*w+.23*g):0;
   const wake=lift?-9*g+9*sin(.52*age-7*w-1.4*g)+20*Math.exp(-(((age-19-lag)/3.4)**2))-16*Math.exp(-(((age-26-lag)/4.5)**2)):0;
   R['Sash.'+b+'.'+String(i).padStart(2,'0')]=rot(lerp(lerp(relaxed,flowing,full),wake,lift),lerp(12*sin(phi),g*22-13+20*sin(trail+.52),full),lerp(11+6*cos(phi),9-3*g+6*sin(k-3*w)+4*cos(trail),full))
@@ -3490,11 +3521,13 @@ function human(name,a,x,y,u,clock,draw=true){
     const tuck=jumpStart*(1-landing);
     const start=a.runJump?(lead?.29:-.35):(lead?.097:-.117);
     fl=lerp(start,lead?.23+.088*apex:-.29+.12*apex,tuck);
-    fl=lerp(fl,lead?.21:-.139,landing);
+    fl=lerp(fl,lead?.173:-.12,landing);
+    fl=lerp(fl,lead?.31:-.29,push);
     drive=tuck*(.86+.14*apex);
    }
-   foot=mix(foot,[s*.093,-fl,.11+(lead?.29:.185)*drive+.066*apex],J);
-   ang=lerp(ang,athlete?lerp(lead?3+16*apex:47+16*(1-jumpStart),lead?-4:7,landing):lead?-4+20*drop:53-23*drop,J)
+   const lift=athlete?.084+(lead?.30:.171)*drive+.048*apex*(1-landing)+push*(lead?.12:.025):.11+(lead?.29:.185)*drive+.066*apex;
+   foot=mix(foot,[s*.093,-fl,lift],J);
+   ang=lerp(ang,athlete?lerp(lead?3+16*apex:47+16*(1-jumpStart),lead?-2:4,landing):lead?-4+20*drop:53-23*drop,J)
   }
   if(E){
    const air=a.aerial?1:0;
@@ -3505,23 +3538,38 @@ function human(name,a,x,y,u,clock,draw=true){
    foot=mix(foot,[s*.104,lead?-driveForward:trailing,lead?leadLift:heel],E);
    ang=lerp(ang,lead?31-21*smooth(burstTime/.62)-18*replant:25+53*smooth(burstTime/.38)+11*replant,E)
   }
+  // Keep the shoe sole and palms on the actual wall. The trailing boot
+  // hangs loose until the brief compression before a kick.
+  const near=push&&a.kickSide?s*a.kickSide>0:s*side<0,wx=a.wallX??.31;
   if(B){
-   foot=mix(foot,wall?[.13,-.304,.368+.049*press]:[-.147,.07,.153+.019*sin(9*clock)],B);
-   ang=lerp(ang,wall?-84:19,B)
+   foot=mix(foot,near?[s*.155,.082-wx,.32+.045*press]:[s*.121,.103-.19*press,.142+.041*press+.013*sin(7*clock)],B);
+   ang=lerp(ang,near?-84:24-17*press,B)
   }
-  let climbT=(a.climbPhase||0)+(s<0?.5:0),q=climbT%1;
   if(K){
-   let H=.29,raise=smooth((q-.52)/.48)-q,reach=.22+H*raise,lip=a.lip||0;
-   let to=[s*.127,-.213+.069*sin(pi*smooth((q-.52)/.48)),reach];
-   let plant=smooth((M-(wall?.23:.53))/(wall?.4:.45));
-   to[1]=lerp(to[1],-lip+(wall?-.135:.098),plant);
-   to[2]=lerp(to[2],a.edge+.084,plant)+.113*sin(pi*plant);
-   foot=mix(foot,to,K);ang=lerp(ang,lerp(-62,0,plant),K)
+   const plant=near?smooth((M-.575)/.174):smooth((M-.661)/.217);
+   const tuck=near?smooth((M-.35)/.242):smooth((M-.557)/.181);
+   const sole=near?.20:.36;
+   const horizontal=lerp(near?-.10:-.144,near?-.231:-.19,tuck);
+   const lift=lerp(hz-(near?.49:.658),a.edge+(near?-.096:.068),tuck);
+   let z=lerp(lift,a.edge+.083,plant)+(near?.095:.121)*sin(pi*plant);
+   let f=lerp(horizontal,sole,plant);
+   foot=mix(foot,[s*(.114+.09*sin(pi*M)),-a.lip-f,z],K);
+   ang=lerp(ang,lerp(near?-84:-77,0,plant),K)
   }
   if(seat)foot=mix(foot,[s*.128,-.378-.028*s,.083],seat);
   if(a.playKick&&wall){foot=mix(foot,[.084,-.36,.31],a.playKick);ang=lerp(ang,-17,a.playKick)}
   if(a.marbles){foot=mix(foot,[s*.21,wall?-.21:.185,.084],a.marbles);ang=lerp(ang,0,a.marbles)}
-  let leg=j[n+'UpLeg'],shin=j[n+'Leg'],knee=ik(leg.O,foot,len(leg.delta),len(shin.delta),[s*(.29+.56*load+1.7*K+1.85*B),-1,-.13]);
+  let leg=j[n+'UpLeg'],shin=j[n+'Leg'],knee=ik(leg.O,foot,len(leg.delta),len(shin.delta),[s*(.29+.56*load+2.9*K*(1-stand)+2.25*B),-1,lerp(-.13,.25,K*(1-stand))]);
+  if(K){
+   // Lift the forward knee out sideways as it clears the masonry. A pure
+   // two-bone solve becomes singular when the ankle passes near the hip.
+   const fold=smooth((M-.285)/.224),over=smooth((M-.510)/.12);
+   const z=near?lerp(-.227,.345,fold)-.206*over:lerp(-.276,-.142,smooth((M-.555)/.135));
+   const f=near?lerp(.11,.247,over):lerp(.067,-.193,smooth((M-.52)/.155));
+   const lateral=Math.sqrt(Math.max(.001,len(leg.delta)**2-z*z-f*f));
+   const guide=add(leg.O,[s*lateral,-f,z]);
+   knee=mix(knee,guide,K*(1-smooth((M-(near?.629:.677))/.126)))
+  }
   R[n+'UpLeg']=aim(leg.delta,sub(knee,leg.O));R[n+'Leg']=aim(shin.delta,sub(foot,knee));
   R[n+'Foot']=rot(ang,0,s*(1-B)*(7-5*move));R[n+'ToeBase']=rot(lerp(ang-Math.max(0,ang)*.8*smooth((.202-foot[2])/.105),toeAngle,full*(1-E)),0,s*3);
   // Humerus leads the forearm by 0.24 radians. Hands follow by another 0.41.
@@ -3558,7 +3606,10 @@ function human(name,a,x,y,u,clock,draw=true){
    spread=lerp(spread,17+4*s,burst)
   }
 
-  a0=lerp(a0,-31,B);a1=lerp(a1,-8,B);a2=lerp(a2,-19,B);spread+=18*B;
+  if(push){
+   a0=lerp(a0,near?68:-39,push);a1=lerp(a1,near?99:5,push);
+   a2=lerp(a2,a1-10,push)
+  }
   let sh=j[n+'Arm'].O,ba=j[n+'Arm'].delta,bb=j[n+'ForeArm'].delta,l1=len(ba),l2=len(bb),
       elbow=add(sh,mul(apply(rot(-a0,-s*spread,twist*.61),dn),l1)),
       wrist=add(elbow,mul(apply(rot(-a1,-s*3.6,-s*(4+10*cos(th-.2))*move),dn),l2));
@@ -3569,12 +3620,19 @@ function human(name,a,x,y,u,clock,draw=true){
    a2=lerp(a2,angle,w);curl=lerp(curl,grip,w);palmRoll*=1-w;palmYaw*=1-w
   }
   reach(add(basket,[s*.142,.076,.054*load]),86-33*load,carry,.64);
-  if(B&&wall)reach([.10,-.375,1.298-.046*press+.003*sin(91*clock)],180,B,.08,[.78,.1,-1]);
+  if(B){
+   const high=near?.044:-.137;
+   reach([s*.181,.031-wx,1.219+high-.068*press+.008*sin(7*clock+s)],175,B,.18,[s*.54,.52,-1]);
+  }
   if(K){
-   const r=(climbT+.5)%1,v=smooth((r-.55)/.45),g=.29*(v-r);
-   let pin=grip,lo=lerp(1.487+g,a.edge+.035,pin);
-   let xg=lerp(-.275+.098*sin(pi*v),-a.lip+.023,pin);
-   reach([s*.147,xg,lo],lerp(163,95-31*sin(pi*M),pin),K,.32,[s*.82,.58,-.46])
+   // Hold the same lip in world space through the pull. Release each
+   // palm separately when transferring weight onto the first foot.
+   const release=smooth((M-(near?.58:.614))/.143);
+   const lock=1-smooth((M-(near?.686:.72))/.121);
+   const place=near?-.005:.032;
+   const x=lerp(place,-a.lip+.275,release);
+   const height=.022+.177*release;
+   reach([s*.186,-a.lip-x,a.edge+height],77-61*release,lock*K,.47,[s*.93,1,-.19]);
   }
   if(a.playKick)reach([s*.36,wall?.08:-.26,.96],18,a.playKick,.26);
   if(a.marbles){
@@ -5815,8 +5873,11 @@ $('resume').onclick=resume;
 $('act').onclick=act;$('drop').onclick=put;
 window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function press(k){
- keys[k]=true;if(k==='f'){climbNow();return}if(k==='v'){toggleRate();return}
- if((k==='arrowdown'||k==='s')&&hero.ledge)launch();else if([' ','arrowup','w','z'].includes(k))launch();
+ keys[k]=true;if(k==='v'){toggleRate();return}
+ if(k==='arrowdown'||k==='s'){
+  if(hero.climb)leaveLip(hero,false);
+  else if(hero.ledge)launch()
+ }else if([' ','arrowup','w','z'].includes(k))launch();
  else if(['shift','c'].includes(k))boost();
  else if(k==='e')act();else if(k==='q')put();else if(k==='m')book()
 }
@@ -5826,7 +5887,7 @@ window.addEventListener('keydown',e=>{
  if(demo){if(k==='escape')detail('');return}
  if(k==='escape'){if(editing&&!paused())endEdit();else closeTop();return}
  if(paused()||editing||e.ctrlKey||e.altKey||e.metaKey)return;
- if(!['arrowup','arrowleft','arrowright','arrowdown','a','d','w','s','e',' ','q','m','z','c','shift','f','v'].includes(k))return;
+ if(!['arrowup','arrowleft','arrowright','arrowdown','a','d','w','s','e',' ','q','m','z','c','shift','v'].includes(k))return;
  e.preventDefault();if(!e.repeat)press(k)
 });
 window.addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);
@@ -5838,12 +5899,11 @@ function releasePointer(e){
   delete keys[k];b.classList.remove('pressed')
  }
 }
-for(let [id,k] of [['climb','f'],['down','s'],['goL','a'],['goR','d'],['jump',' '],['fast','c'],['act','e'],['drop','q']]){
+for(let [id,k] of [['down','s'],['goL','a'],['goR','d'],['jump',' '],['fast','c'],['act','e'],['drop','q']]){
  let b=$(id);
  b.onpointerdown=e=>{
   if(paused()||editing||demo)return;e.preventDefault();b.setPointerCapture(e.pointerId);
   touches.set(e.pointerId,{k,b});b.classList.add('pressed');
-  let old=[...touches.values()];
   press(k);
 
  };
