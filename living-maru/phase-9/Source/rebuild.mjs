@@ -9,7 +9,7 @@ const page = source('index.html').replace(/<script src="([^"]+)"><\/script>/g,(_
   return '<script>\n'+code.replaceAll('</script','<\\/script')+'\n</script>';
 });
 if(page.includes('<script src='))throw Error('Unresolved runtime script');
-const output = new URL('../../dist/HITI-Living-Maru-Phase9.3.html',root);
+const output = new URL('../../dist/HITI-Living-Maru-Phase9.4.html',root);
 mkdirSync(new URL('.',output),{recursive:true});
 writeFileSync(output,page);
 console.log(output.pathname);

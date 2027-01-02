@@ -146,10 +146,7 @@ const Landmarks=(()=>{
    const i=n*4,red=a[i],green=a[i+1],blue=a[i+2];
    const far=smooth((360-wy(top+Math.floor(n/w)))/118);
    const sky=far*Math.max(smooth((blue-red+9)/30)*smooth((blue-94)/80),smooth((Math.min(green,blue)-146)/56));
-   const m=.24+.71*sky,L=(.22*red+.68*green+.1*blue)*m,shade=.76-.08*sky;
-   cloud[i]=(red*(1-m)+L)*shade+6;
-   cloud[i+1]=(green*(1-m)+L)*shade+12;
-   cloud[i+2]=(blue*(1-m)+L)*shade+23
+   StreetLight.stormPixel(cloud,i,red,green,blue,sky)
   }
   relief={l,top,w,h,src,dst,g,parallax,cloud,viewKey:''}
  }

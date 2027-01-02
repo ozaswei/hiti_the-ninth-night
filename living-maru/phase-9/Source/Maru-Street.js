@@ -68,7 +68,7 @@ function layer(y,x,w,label,paint,tint=1){
  if(x+w<cam||x-w>cam+W||y+liftView>786+Math.max(85,w*1.5)||!Number.isFinite(y))return;
  layers.push({x,y,label,paint,tint})
 }
-function flat(l,top,w,h,draw,offset=.39){
+function flat(l,top,w,h,draw,offset=.39,bird=false){
  const base=c;
  if(graphics&&!demo){
   if(graphics.plane(base,l,top,w,h,pen=>{
@@ -76,17 +76,20 @@ function flat(l,top,w,h,draw,offset=.39){
   },offset))return;
   overflow++
  }
- if((night>.001||rain.cover>.002)&&!demo){
+ if((night>.001||rain.cover>.002||bird)&&!demo){
   const k=pens[tileNo++]??=mistSheet(64,64);
   if(k.canvas.width<Math.ceil(w)||k.canvas.height<Math.ceil(h)){k.canvas.width=Math.max(350,w+2);k.canvas.height=Math.max(180,h+2)}
   k.save();k.clearRect(0,0,w+1,h+1);k.translate(-l,-top);c=k;
   try{draw()}finally{k.restore();c=base}
-  if(rain.cover>.002){
+  if(rain.cover>.002&&!bird){
    k.save();k.globalCompositeOperation='source-atop';k.fillStyle='rgba(52,67,87,'+rain.cover*(.32-.18*night)+')';k.fillRect(0,0,w,h);k.restore()
   }
   c.drawImage(k.canvas,0,0,w,h,l,top,w,h);return
  }
  c.save();draw();c.restore()
+}
+function birdLayer(x,y,w,h,draw){
+ flat(x,y,w,h,draw,.39,true)
 }
 function paintActors(){
  layers.sort((a,b)=>a.y-b.y||a.x-b.x);
@@ -98,7 +101,7 @@ function paintActors(){
   graphics?.depth(z,a.tint);
   c.save();a.paint();c.restore()
  }
- graphics?.depth(504)
+ frameShade=1;graphics?.depth(504)
 }
 function actor(x,y,name,w=55){
  return {x,y,name,u:w,seed:1+Math.random()*9,yaw:55,move:0,speed:0,phase:0,run:0,nod:0,look:0,age:0,dx:0,dy:0}
@@ -134,6 +137,35 @@ const stoneCache={};
 
 // Atlas strip registration: the carved mouth and the landing pool share
 // anchors with the existing hand-animated water carrier tracks.
+// Re-use the original continuous carved wall, corner and pavement, all in the
+// fountain painting's pixel coordinates. Two source paintings have different
+// plinth heights. Project the side wall between the pool floor and the actual
+// seat, then run its courses level beneath the tree. Keep the distant brickwork
+// and the pool lip in their original positions.
+function stoneReturn(k,art){
+ // The foreground uses a 0.4 vertical scale below the spout. In this
+ // projection row 700 meets Aju's feet and cane at world height 511.
+ const floor=700;
+ k.drawImage(art,1261,755,411,171,1227,floor,513,171);
+ // Follow the right-hand kerb towards the viewer. Each paving row spans the
+ // space from that kerb to the foot of the return, without stretching water.
+ for(let row=0;row<87;row++){
+  const t=row/86,x=999+70*t,right=1126+116*t,edge=1222+49*t;
+  k.drawImage(art,x,694+row,right-x,1,x,694+row,edge-x,1);
+  // Reuse the bevel and mortar on the kerb for the opposite joint.
+  k.drawImage(art,994+71*t,694+row,7,1,edge-2,694+row,4,1)
+ }
+ // The rear joint at (1127,694) turns forward to the exposed corner.
+ for(let x=1127;x<1227;x++){
+  const t=(x-1127)/100;
+  k.drawImage(art,x,572,1,122+60*t,x,572,1,123+(floor-694)*t)
+ }
+ k.drawImage(art,1227,360,445,212,1227,360,513,212);
+ k.drawImage(art,1227,572,445,182,1227,572,513,floor-572+1);
+ const contact=k.createLinearGradient(0,floor,0,floor+9);
+ contact.addColorStop(0,'#301d16a5');contact.addColorStop(1,'#301d1600');
+ k.fillStyle=contact;k.fillRect(1227,floor,513,9)
+}
 function basinArtwork(){
  if(stoneCache.well)return stoneCache.well;
  const g=mistSheet(1672,941),a=images.approved;
@@ -142,16 +174,33 @@ function basinArtwork(){
  g.drawImage(a,793,664,18,86,814,664,19,86);
  g.drawImage(a,738,745,48,20,799,745,52,20);
  stoneCache.full=g.canvas;
- const k=mistSheet(1672,941);k.drawImage(g.canvas,0,0);
+ const k=mistSheet(1740,941);k.drawImage(g.canvas,0,0);
+ stoneReturn(k,g.canvas);
  k.globalCompositeOperation='destination-in';
- function edge(x,y,u,v,stops){
+ function edge(x,y,u,v){
   const f=k.createLinearGradient(x,y,u,v);
-  for(let [pos,alpha]of stops)f.addColorStop(pos,'rgba(0,0,0,'+alpha+')');
-  k.fillStyle=f;k.fillRect(0,0,1672,941)
+  f.addColorStop(0,'#000');f.addColorStop(1,'#0000');
+  k.fillStyle=f;k.fillRect(0,0,k.canvas.width,k.canvas.height)
  }
- edge(0,0,1672,0,[[0,0],[.183,0],[.219,1],[.647,1],[.742,0]]);
- edge(0,0,0,941,[[0,0],[.381,0],[.386,1],[.83,1],[.895,0]]);
- k.globalCompositeOperation='source-atop';k.fillStyle='rgba(53,30,51,.105)';k.fillRect(0,0,1672,941);
+ // Cut along the timber jamb, the wall coping and the shop step. Leave the
+ // trunk in the original scene. The masonry itself stays opaque.
+ edge(354,0,347,0);
+ edge(0,363,0,358);
+ edge(0,781,0,819);
+ // End the street overlay just past each flanking step. This keeps the
+ // original pavement and its brick joints intact outside the courtyard.
+ edge(358,778,348,785);
+ edge(1698,752,1731,769);
+ k.fillStyle='#000';k.beginPath();k.moveTo(0,0);k.lineTo(1412,0);
+ k.lineTo(1414,387);k.lineTo(1406,413);k.lineTo(1407,449);
+ k.lineTo(1394,470);k.lineTo(1389,495);k.lineTo(1363,520);
+ k.lineTo(1351,549);k.lineTo(1327,561);k.lineTo(1315,564);
+ k.lineTo(1268,607);k.lineTo(1260,611);k.lineTo(1340,613);
+ k.lineTo(1438,616);k.lineTo(1540,616);k.lineTo(1663,614);
+ k.lineTo(1736,612);k.lineTo(1736,696);k.lineTo(1715,701);
+ k.lineTo(1715,730);k.lineTo(1735,749);k.lineTo(1735,940);
+ k.lineTo(0,940);k.closePath();k.fill();
+ k.globalCompositeOperation='source-atop';k.fillStyle='rgba(53,30,51,.105)';k.fillRect(0,0,1740,941);
  return stoneCache.well=k.canvas
 }
 function court(x,y,u,small,ctx=c){
@@ -160,8 +209,8 @@ function court(x,y,u,small,ctx=c){
  ctx.save();ctx.imageSmoothingQuality='high';
  if(small){
   const dx=center-824*.332;
-  ctx.drawImage(a,0,0,1672,655,dx,mouth-655*.298,1672*.332,655*.298+.25);
-  ctx.drawImage(a,0,655,1672,286,dx,mouth,1672*.332,286*.40)
+  ctx.drawImage(a,0,0,a.width,655,dx,mouth-655*.298,a.width*.332,655*.298+.25);
+  ctx.drawImage(a,0,655,a.width,286,dx,mouth,a.width*.332,286*.40)
  }else{
   const sc=u*.0072;
   ctx.drawImage(stoneCache.full,center-824*sc,mouth-655*sc,1672*sc,941*sc)
@@ -586,13 +635,9 @@ function stormPlate(){
  for(let y=0,k=0;y<plate.height;y++){
   const h=y/scale+high,far=smooth((360-h)/118),top=smooth((-140-h)/113);
   for(let x=0;x<plate.width;x++,k+=4){
-   const r=p[k],v=p[k+1],b=p[k+2],value=.22*r+.68*v+.10*b;
+   const r=p[k],v=p[k+1],b=p[k+2];
    const sky=Math.max(top,far*Math.max(smooth((b-r+9)/30)*smooth((b-94)/80),smooth((Math.min(v,b)-146)/56)));
-   const m=.24+.71*sky,l=value*m;
-   const shade=.76-.08*sky;
-   p[k]=(r*(1-m)+l)*shade+6;
-   p[k+1]=(v*(1-m)+l)*shade+12;
-   p[k+2]=(b*(1-m)+l)*shade+23
+   StreetLight.stormPixel(p,k,r,v,b,sky)
   }
  }
  g.putImageData(im,0,0);
@@ -757,7 +802,7 @@ function wetBricks(){
  // Only draw actual folding leaves. The atlas has transparent space between them.
  for(const s of stalls){
   if(!s.door||!s.shutterCanvas||s.left+s.w<cam||s.left>cam+W)continue;
-  k.save();k.translate(s.left,550);k.scale(1,-1.25);k.globalAlpha=.75;
+  k.save();k.translate(s.left,550);k.scale(1,-1.25);k.globalAlpha=.61*(1-.72*night);
   k.drawImage(s.shutterCanvas.canvas,0,s.top-s.bottom,s.w,s.bottom-s.top);k.restore()
  }
  if(night>.05){
@@ -1299,81 +1344,178 @@ function stockDisplay(){
   }
  }
 }
-function doorLayer(s){
- if(!s.door||s.left>cam+W||s.left+s.w<cam){s.shutterCanvas=null;return}
- const {left:x,w,top,bottom}=s,h=bottom-top;
- const key=[...s.panels,s.latched,Math.round(night*100)].join('/');
- const tile=s.shutterCanvas??=mistSheet(w*2,h*2);
- if(tile.key!==key){
-  const base=c;c=tile;
-  c.save();c.clearRect(0,0,w*2,h*2);c.scale(2,2);c.translate(-x,-top);
-  try{paintDoor(s);tile.key=key}finally{c.restore();c=base}
+// The shopkeepers' panels come from the same two carved timber sets as
+// the jambs. Bake a daylight and overcast swatch once, independent of pose.
+function timber(s){
+ const produce=s.id===13,{w,top,bottom}=s,h=bottom-top;
+ const height=2*(h+(produce?7:0));
+ const dry=mistSheet(2*w,height,true),cloud=mistSheet(2*w,height);
+ const edges=produce?[683,815,942,1070,1201]:[54,188,314,442,574];
+ dry.imageSmoothingQuality='high';
+ for(let j=0;j<4;j++){
+  dry.drawImage(images.stonework,edges[j],696,edges[j+1]-edges[j],551,j*w/2,0,w/2,h*2)
  }
- layer(526,x+w/2,w,'timber shutters',()=>flat(x,top,w,h,()=>c.drawImage(tile.canvas,x,top,w,h)))
+ if(produce){
+  // The produce baskets obscure part of the step. Continue the surviving
+  // portion of the same tread underneath the leaves as they unfold.
+  const scale=world.width/span;
+  for(let j=0;j<3;j++){
+   dry.save();dry.translate((j+(j%2))*w*2/3,h*2);if(j%2)dry.scale(-1,1);
+   dry.drawImage(world,(1001-WEST)*scale,521-high,61*scale,7,-.5,0,2*w/3+1,14);
+   dry.restore()
+  }
+  const foot=dry.createLinearGradient(0,h*2,0,height);
+  foot.addColorStop(0,'#28140eca');foot.addColorStop(.52,'#361a132f');foot.addColorStop(1,'#2415164c');
+  dry.fillStyle=foot;dry.fillRect(0,h*2,w*2,14);
+  const blend=dry.createLinearGradient(0,0,2*w,0);
+  blend.addColorStop(0,'#0000');blend.addColorStop(.07,'#000');
+  blend.addColorStop(.85,'#000');blend.addColorStop(.98,'#0000');
+  dry.save();dry.beginPath();dry.rect(0,h*2,2*w,14);dry.clip();
+  dry.globalCompositeOperation='destination-in';dry.fillStyle=blend;dry.fillRect(0,h*2,2*w,14);dry.restore()
+ }
+ const pixels=dry.getImageData(0,0,2*w,height),p=pixels.data;
+ for(let i=0;i<dry.canvas.width*h*2*4;i+=4){
+  // Warm the faded wood of the produce stall. Retain the aged brass,
+  // grooves and wear at the bottom. The copper stall has a redder finish.
+  const r=p[i],g=p[i+1],b=p[i+2],l=.22*r+.68*g+.1*b;
+  if(produce){
+   p[i]=l*1.04+13;p[i+1]=l*.743+6;p[i+2]=l*.588+2
+  }else{
+   p[i]=r*.77+l*.2;p[i+1]=g*.79+l*.26;p[i+2]=b*.68+l*.34+5
+  }
+ }
+ dry.putImageData(pixels,0,0);
+ // Same overcast response as the other street materials, below the skyline.
+ const {gain,grey,red,green,blue}=StreetLight.overcast(0),bias=[red,green,blue];
+ for(let i=0;i<p.length;i+=4){
+  const gray=grey*(.22*p[i]+.68*p[i+1]+.1*p[i+2]);
+  for(let j=0;j<3;j++)p[i+j]=((1-grey)*p[i+j]+gray)*gain+bias[j]
+ }
+ cloud.putImageData(pixels,0,0);
+ return {dry:dry.canvas,cloud:cloud.canvas}
 }
-function paintDoor(s){
- const {left:x,w,top,bottom}=s,h=bottom-top;
- // Only the four folding leaves belong here. Both jambs, the sill and the
- // lintel are already part of the facade. The upper reveal casts a soft shadow.
- for(const k of [0,1]){
+function paintDoor(s,mix){
+ const {left:x,w,top,bottom}=s,h=bottom-top,produce=s.id===13;
+ const wood=s.timber??=timber(s);
+ const sill=produce?(s.shutterStep??=mistSheet(2*w,14)):null;
+ if(sill)sill.clearRect(0,0,2*w,14);
+ for(let k=0;k<2;k++){
   const f=k?-1:1,amount=s.panels[k],breadth=amount*w/4;
   if(breadth<.05)continue;
+  if(sill){
+   const from=k?2*w-4*breadth:0;
+   const tread=img=>sill.drawImage(img,from,2*h,4*breadth,14,from,0,4*breadth,14);
+   if(mix<1)tread(wood.dry);
+   if(mix>0){sill.globalAlpha=mix;tread(wood.cloud);sill.globalAlpha=1}
+  }
   const hinge=Math.sqrt(1-amount*amount)*4;
   for(let j=0;j<2;j++){
-   const leaf=k?3-j:j,edge=58+127.75*leaf;
-   // Use the original grain with a cool umber glaze to match carved jambs.
-   // Avoid reusing the copper merchant's hardware on the fruit stall.
+   const leaf=k?3-j:j;
    c.save();c.translate(x+k*w+f*breadth*j,top+(j?hinge:0));
    c.transform(f,(j?-1:1)*hinge/breadth,0,1,0,0);
    if(k){c.translate(breadth,0);c.scale(-1,1)}
-   const shop=s.id===13;
-   c.drawImage(images.stonework,edge,697,127.75,555,-.2,0,breadth+.4,h);
-   if(shop){
-    c.drawImage(images.stonework,edge+(leaf===2?41:12),882,66,162,0,h*.357,breadth,h*.294);
-    c.fillStyle='#49332554';c.fillRect(-.2,0,breadth+.4,h);
-    for(let t=1;t<5;t++){
-     c.fillStyle='#29180f5a';c.fillRect(breadth*t/5,h*.065,.56,h*.88);
-     c.fillStyle='#f3bf8026';c.fillRect(breadth*t/5+.56,h*.065,.48,h*.88)
-    }
+   const woodLeaf=img=>c.drawImage(img,leaf*w/2,0,w/2,2*h,-.24,0,breadth+.48,h);
+   if(mix<1)woodLeaf(wood.dry);
+   if(mix>0){c.globalAlpha=mix;woodLeaf(wood.cloud);c.globalAlpha=1}
+   if(amount<1){
+    c.fillStyle='rgba(29,19,19,'+(1-amount)*(j?.18:.41)+')';
+    c.fillRect(-.24,0,breadth+.48,h)
    }
-   const reveal=c.createLinearGradient(0,0,breadth,0);
-   reveal.addColorStop(0,leaf===0?'#180f15d8':'#190e1240');
-   reveal.addColorStop(.14,'#1b121407');reveal.addColorStop(.85,'#170e120b');
-   reveal.addColorStop(1,leaf===3?'#150d12d8':'#170d105e');
-   c.fillStyle=reveal;c.fillRect(0,0,breadth,h);
-   c.fillStyle='rgba(36,17,11,'+(.08+(1-amount)*(j?.18:.39))+')';
-   c.fillRect(-.18,0,breadth+.36,h);
    c.restore()
   }
  }
  if(s.latched){
-  const yy=top+h*.503;
-  line(x+w*.45,yy,x+w*.55,yy,'#261f1a',1.7);
-  line(x+w*.45,yy-.65,x+w*.55,yy-.65,'#b98b51',.55);
-  for(const sign of [-1,1]){
-   const xx=x+w/2+sign*3.1;
-   dot(xx,yy+3,2.1,'#24191b');dot(xx,yy+2.65,1.5,'#9a7046');dot(xx,yy+2.3,.87,'#332121')
+  // A hinged brass hasp drops across the sliding bolt as the shop locks.
+  const mid=x+w*.51,y=top+.456*h;
+  line(mid+.45,y,mid+.45,y+6,'#150c09ad',2.2);
+  line(mid,y,mid,y+5.1,'#694329',1.8);
+  line(mid-.59,y,mid-.59,y+4.8,'#cc9357',.52);
+  dot(mid,y+4.5,1.45,'#492819');dot(mid-.34,y+4,.73,'#dda764')
+ }
+ // Jamb, lintel and shaded threshold. The left jamb of the produce
+ // stall is hidden in the open painting behind the hanging baskets.
+ c.save();c.globalCompositeOperation='source-atop';
+ if(produce){
+  c.drawImage(images.stonework,629,699,51,549,x,top,10,h);
+  c.drawImage(images.stonework,1204,699,49,549,x+w-8,top,8,h);
+  if(mix){
+   c.fillStyle='rgba(52,61,83,'+.34*mix+')';
+   c.fillRect(x,top,10,h);c.fillRect(x+w-8,top,8,h)
   }
  }
- const shade=c.createLinearGradient(0,top,0,top+28);
- shade.addColorStop(0,'#2e180ea8');shade.addColorStop(1,'#2e180e00');
- c.globalCompositeOperation='source-atop';c.fillStyle=shade;c.fillRect(x,top,w,28);
- const sill=c.createLinearGradient(0,top,0,bottom);
- sill.addColorStop(0,'#160f1b7b');sill.addColorStop(.22,'#41252700');
- sill.addColorStop(.93,'#371f1a09');sill.addColorStop(1,'#25181cba');
- c.fillStyle=sill;c.fillRect(x,top,w,h);
- // The carving and sill are already painted on the house. Feather the
- // shutter into their shadow without adding a second rectangular frame.
- darkRect(x,top,w,h,.58*night);
- c.globalCompositeOperation='source-atop';
- c.fillStyle='rgba(74,58,59,'+(.13+.09*night)+')';c.fillRect(x,top,w,h);
- c.globalCompositeOperation='destination-in';
- for(const [a,b] of [[w,0],[0,h]]){
-  const edge=c.createLinearGradient(x,top,x+a,top+b);
-  edge.addColorStop(0,'#0005');edge.addColorStop(3/(a+b),'#000');
-  edge.addColorStop(1-3/(a+b),'#000');edge.addColorStop(1,'#0006');
-  c.fillStyle=edge;c.fillRect(x,top,w,h)
+ const a=produce?9:0,b=produce?7:0;
+ const shade=c.createLinearGradient(0,top,0,bottom);
+ shade.addColorStop(0,'#1b1118d6');shade.addColorStop(.07,'#20131a71');
+ shade.addColorStop(.26,'#21121d13');shade.addColorStop(.75,'#381c1100');
+ shade.addColorStop(.97,'#271b1928');shade.addColorStop(1,'#1f141799');
+ c.fillStyle=shade;c.fillRect(x,top,w,h);
+ const jamb=c.createLinearGradient(x+a,0,x+w-b,0);
+ jamb.addColorStop(0,'#1e1016bd');jamb.addColorStop(.06,'#26141b2e');
+ jamb.addColorStop(.14,'#210f1800');jamb.addColorStop(.80,'#21131907');
+ jamb.addColorStop(.95,'#24141a44');jamb.addColorStop(1,'#1e1117cc');
+ c.fillStyle=jamb;c.fillRect(x+a,top,w-a-b,h);
+ c.restore()
+}
+function doorTile(s){
+ const {left:x,w,top,bottom}=s,h=bottom-top;
+ // Only the moving WebGL plane has an additional overcast pass.
+ // Apply the remaining fraction here to avoid a tint change on latching.
+ const pass=graphics&&!doorOnHouse(s)?rain.cover*.62*(1-.63*night):0;
+ const mix=(rain.cover-pass)/(1-.24*pass);
+ const key=[...s.panels,s.latched,Math.round(mix*128)].join('/');
+ const tile=s.shutterCanvas??=mistSheet(w*2,h*2);
+ if(tile.key!==key){
+  const base=c;c=tile;
+  c.save();c.clearRect(0,0,w*2,h*2);c.scale(2,2);c.translate(-x,-top);
+  try{c.imageSmoothingQuality='high';paintDoor(s,mix);tile.key=key}finally{c.restore();c=base}
  }
+ return tile
+}
+function doorOnHouse(s){return s.door===1&&s.a.hidden}
+function closedShops(){
+ // Closed stalls belong to the background. Give them exactly the same
+ // dusk wash, lamp spill, flash and fog as the rest of their facade.
+ for(const s of stalls){
+  const {left:x,w,top,bottom}=s;
+  if(!doorOnHouse(s)||x>cam+W||x+w<cam)continue;
+  const tile=doorTile(s),m=c.getTransform();
+  c.save();
+  // Match the pixel origin of the plate beneath the door, even mid-pan.
+  if(!flash){
+   const left=WEST*m.a+m.e,y=high*m.d+m.f;
+   c.translate((Math.round(left)-left)/m.a,(Math.round(y)-y)/m.d)
+  }
+  c.imageSmoothingQuality='medium';
+  if(s.shutterStep)c.drawImage(s.shutterStep.canvas,x,bottom-.4,w,7.4);
+  c.drawImage(tile.canvas,x,top,w,bottom-top);c.restore()
+ }
+}
+function doorLayer(s){
+ if(!s.door||s.left>cam+W||s.left+s.w<cam){s.shutterCanvas=null;return}
+ if(doorOnHouse(s)){
+  // The cached night view can outlive the off-screen reflection tile.
+  if(!s.shutterCanvas)doorTile(s);
+  return
+ }
+ // A moving leaf must still cover the owner's hand and stored goods.
+ // Crop the same dusk wash from the same screen coordinates as the wall.
+ const {left:x,w,top,bottom}=s,h=bottom-top+(s.id===13?7:0),tile=doorTile(s);
+ const skin=s.movingTimber??=mistSheet(2*w,2*h);
+ skin.save();skin.clearRect(0,0,2*w,2*h);skin.drawImage(tile.canvas,0,0);
+ if(s.shutterStep)skin.drawImage(s.shutterStep.canvas,0,tile.canvas.height);
+ if(night>.001&&nightWash){
+  skin.globalCompositeOperation='source-atop';
+  const sx=384/(W+12),sy=216/(720/zoom+12);
+  skin.drawImage(nightWash.canvas,(x-cam+6)*sx,(top+Math.round(liftView)+padY+6)*sy,w*sx,h*sy,0,0,2*w,2*h)
+ }
+ skin.restore();
+ layer(526,x+w/2,w,'timber shutters',()=>{
+  if(graphics&&!demo){
+   if(graphics.plane(c,x,top,w,h,pen=>pen.drawImage(skin.canvas,x,top,w,h),.39))return;
+   overflow++
+  }
+  c.imageSmoothingQuality='medium';c.drawImage(skin.canvas,x,top,w,h)
+ })
 }
 
 // Clip the near forearm out of the projected vessel. The pixels through
@@ -1988,13 +2130,14 @@ function fixedLights(){
  for(const l of fixtures){
   l.glow=0;
   const {x,top,y,circuit,painted,roof}=l;
-  if(x<cam-48||x>cam+W+48||y+liftView>765)continue;
+  if(x<cam-124||x>cam+W+124||y+liftView>845)continue;
   const power=hooks[circuit].power*(1-.14*rain.cover);
   // Paint on the facade, behind walkers and under fog. On the western left
   // corner the original lamp is in the painting. Only its glass needs light.
   const swing=painted?0:(.028*sin(2.6*t+x*.28)+breeze.force*.12);
   const dx=x-16*sin(swing),dy=top+16*cos(swing);
   const glow=power*(.93+.04*sin(t*12+x*.28)+.03*cos(t*18.7+x));
+  l.glow=glow;l.dx=dx;l.dy=dy;
   c.save();
   if(!painted){
    c.translate(x,top);c.rotate(swing);
@@ -2021,7 +2164,6 @@ function fixedLights(){
    }else{
     const floor=roof==='falcha eave'?491:roof==='low veranda'?474:528;
     poolLight(dx,floor,44,.28*glow);
-    l.glow=glow;l.dx=dx;l.dy=dy
    }
   }
  }
@@ -2071,7 +2213,7 @@ function worldFrame(){
  if(clockFraction!==worldFrame.last){
   worldFrame.last=clockFraction;$('day').parentElement.style.setProperty('--clock',clockFraction.toFixed(4))
  }
- if(!useBase)dusk();nightSky();Landmarks.lamps();Court.view();StreetLife.windows();fixedLights();duskCreatures();haunt();visitorArt();scenery();wetBricks();marks();roofGlimmer();
+ if(!useBase)dusk();nightSky();Landmarks.lamps();StreetLife.windows();fixedLights();StreetLight.begin();Court.view();duskCreatures();haunt();visitorArt();scenery();wetBricks();marks();roofGlimmer();
  if(liftView<405){
   wellArt();stockDisplay();festival();StreetLife.ride();for(let a of people)drawWalker(a);spilled()
  }
@@ -2247,7 +2389,6 @@ function nayan(){
  let floor=a.ground?y:G;
  if(!a.ground)for(let l of surfaces)if(x>=l.l&&x<=l.r&&y<=l.y)floor=Math.min(floor,l.y);
  shadow(x,floor,.5*U,3.5,.72/(1+Math.max(0,floor-y)*.023));
- if(night>.25)halo(x,y-U*.846,U*.34,.135*smooth((night-.25)/.63),'#ffbc6a');
  Motion.human('Nayan',m,x,y,U,t);
 }
 
@@ -2514,7 +2655,7 @@ function assign(id,value){if($(id).textContent!==value)$(id).textContent=value}
 function hud(){
  $('climb').hidden=editing||!climbSpot(hero);
  const a=hero,o=nearest(),help=canHelp()&&!a.held;
- assign('placeName',a.x<-792?'Nayan’s home':a.x<-65?'Kasthamandap':a.x<352?'Copper workshop':a.x<X(522)?'Maru Hiti' :a.x<X(985)?'Maru Tole':a.x<X(1230)?'Market galli':a.x<X(1700)?'Falcha':a.x<X(1920)?'Courtyard gate':'East courtyard');
+ assign('placeName',a.x<-792?'Kayan’s home':a.x<-65?'Kasthamandap':a.x<352?'Copper workshop':a.x<X(522)?'Maru Hiti' :a.x<X(985)?'Maru Tole':a.x<X(1230)?'Market galli':a.x<X(1700)?'Falcha':a.x<X(1920)?'Courtyard gate':'East courtyard');
  $('act').hidden=editing||!onSquare()||!!a.action||!(a.held||help||o&&dist(a,o)<112);
  $('down').hidden=!a.ledge||editing;
  assign('verb',a.held?'Set down':help?'Help':'Pick up');
@@ -2814,7 +2955,9 @@ function get(name,instance=name){
  if(instance.startsWith("Court-"))Court.distant(m);
  Wardrobe.dress(m,name,instance);
  if(name==='Nayan')Kayan.sculpt(m,instance==='KayanPortrait'?2:instance==='KayanNear'?1:0);
- m.name=instance;return meshes[instance]=m
+ m.name=instance;
+ if(!m.distant&&(m.b||name==="dog"||name==="cat"))m.streetMaterial=StreetLight.material;
+ return meshes[instance]=m
 }
 const core=(()=>{
  try {
@@ -2864,12 +3007,9 @@ const core=(()=>{
    }
    z.raster(vertices.byteOffset,m.v.length/4,m.i.byteOffset,m.t.byteOffset,m.m.byteOffset,m.i.length/3,tex.byteOffset,dep,dst,size,sc,mid,front,pass===2);
    if(pass===1)return;
-   if((m===meshes.Nayan||m===meshes.gagri||m===meshes.bell)&&front<0)z.edge(dst,size,demo?.28:.63*(1-night)+.48*heavens.visibility);
+   if(demo&&m===meshes.Nayan&&front<0)z.edge(dst,size,.28);
    let out=m.outFrame;if(!out||out.width!==size)out=m.outFrame=new ImageData(new Uint8ClampedArray(heap,dst,4*size*size),size,size);
-   if(!m.distant&&!demo&&(rain.cover>.002||night>.002)){
-    z.tone(dst,size,rain.cover*.54,night*.88);
-   }
-   let sourceShade=demo||m.distant?0:.22*night+.073*rain.cover+.18*(1-frameShade);
+   if(!m.distant&&!demo)StreetLight.raster(out.data,size,size,h,mid,sc,x,y,u,m);
    let source=target;
    if(!demo&&pass!==1&&m.resting){
     if(!m.pic)m.pic=document.createElement('canvas');
@@ -2877,13 +3017,6 @@ const core=(()=>{
     m.exposure=exposure();source=m.pic;source.getContext('2d').putImageData(out,0,0);
     m.frame=[-(h+.5)*u/sc,-(mid+.5)*u/sc,size*u/sc,size*u/sc]
    }else cx.putImageData(out,0,0);
-   // Shade the silhouette using the compositing path rather than reading
-   // every transparent pixel back into JS. The resulting frame is reusable.
-   if(sourceShade>.005){
-    const ink=source.getContext('2d');
-    ink.save();ink.globalCompositeOperation='source-atop';
-    ink.globalAlpha=sourceShade;ink.fillStyle='#091325';ink.fillRect(0,0,size,size);ink.restore()
-   }
    let w=size*u/sc;
    c.drawImage(source,0,0,size,size,x-(h+.5)*u/sc,y-(mid+.5)*u/sc,w,w)
   }
@@ -2980,12 +3113,13 @@ let printingCargo=false;function drawMesh(m,x,y,u,sz=2.14,center=.82,front=-10,p
   }
  }
  if(pass===1)return;
+ if(!demo&&!m.distant)StreetLight.raster(rgba,width,size,h,cv,scale,x,y,u,m);
  cx.putImageData(frame,0,0,0,0,size,size);
  c.drawImage(target,0,0,size,size,x-(h+.5)*u/scale,y-(cv+.5)*u/scale,size*u/scale,size*u/scale)
 }
 // Blend sampled Blender constraints in joint space, then layer eye line and breathing.
 // A cached pose can be reused only in the light in which it was painted.
-function exposure(){return (Math.round(night*96)<<8)+Math.round(rain.cover*96)}
+function exposure(){return (Math.round(night*64)<<18)+(Math.round(rain.cover*64)<<10)+(Math.round(rain.wet*16)<<5)+Math.round(frameShade*16)}
 function reuseSecondary(m,x,y){
  if(m.exposure!==exposure())return false;
  if(!m.resting||!m.pic||t<m.captured||t-m.captured>=.049*timeScale)return false;
@@ -3974,7 +4108,15 @@ function shadow(x,y,w,h,opacity=.64){
   g.addColorStop(0,'#210e13');g.addColorStop(.38,'#210f15a8');g.addColorStop(.8,'#25111b24');g.addColorStop(1,'#25111b00');
   ctx.fillStyle=g;ctx.fillRect(0,0,96,96)
  }
- const alpha=c.globalAlpha;c.globalAlpha*=opacity*(demo?1:1-.13*rain.cover);
+ const alpha=c.globalAlpha;
+ if(!demo&&w>=14&&y>535&&night<.9&&rain.cover<.95){
+  // A broad daylight penumbra falls to the right of the feet. The short,
+  // sharper contact directly under the soles remains visible in rain.
+  const strength=(1-StreetLight.coverAt(x,y))*(1-night)*(1-rain.cover);
+  c.globalAlpha=alpha*.41*opacity*strength;
+  c.drawImage(shadow.mask,x-.76*w,y-1.5*h,3.4*w,4.1*h)
+ }
+ c.globalAlpha=alpha*opacity*(demo?1:1-.13*rain.cover);
  c.drawImage(shadow.mask,x-w,y-h,2*w,2*h);c.globalAlpha=alpha
 }
 
@@ -4011,7 +4153,12 @@ function person(i,x,y,w,f=1,phase=null,alpha=1){
 function animal(id,x,y,w,f=1,rate=1,flying=false){
  if(x<cam-w||x>cam+W+w||y+liftView<-padY-w||y+liftView>755+w)return;
  const j=Math.round(5+5*sin(t*rate+x*.051));
- sprite(id+(j||''),x,y,w,f,flying?0:.385,c.globalAlpha*(flying?.86:1),!flying);
+ if(flying&&!demo){
+  birdLayer(x-w,y-w,2*w,2*w,()=>{
+   sprite(id+(j||''),x,y,w,f,0,.86,false);
+   StreetLight.feather(x-w,y-w,2*w,2*w,true)
+  })
+ }else sprite(id+(j||''),x,y,w,f,flying?0:.385,c.globalAlpha*(flying?.86:1),!flying);
 }
 const ca7=Math.cos(7*Math.PI/180),sa7=Math.sin(7*Math.PI/180);
 const spoutX=.542,spoutZ=.803,spoutV=.046,g0=9.81,hitTime=h=>(Math.sqrt(.56**2+2*g0*(spoutZ-h))-.56)/g0;
@@ -4613,13 +4760,13 @@ function birdLife(b,dt){
 }
 function flightArt(b){
  const x=b.x,y=b.y,w=b.id==='crow'?28:29;
- layer(y,x,w,'bird in flight',()=>flat(x-w,y-w,2*w,2*w,()=>{
+ layer(y,x,w,'bird in flight',()=>birdLayer(x-w,y-w,2*w,2*w,()=>{
   c.save();c.translate(x,y);c.rotate(-.29*b.f*cos(pi*sat(b.trip.age/b.trip.length)));c.scale(b.f,1);
   const f=loopIndex(b.phase,12);
   if(b.id==='crow'){
    stampCrowWing(f,b.fade,w)
   }else sprite('wingpigeon'+f,0,0,w,1,.18,b.fade,false);
-  c.restore();darkRect(x-w,y-w,2*w,2*w,night*.64)
+  c.restore();StreetLight.feather(x-w,y-w,2*w,2*w,true)
  }))
 }
 const crowWings=[];
@@ -4636,11 +4783,11 @@ function renderCrow(b){
  if(b.trip){flightArt(b);return}
  if(b.gone)return;
  const x=b.x,y=b.y;
- layer(y,x,26,'crow',()=>flat(x-17,y-27,34,32,()=>{
+ layer(y,x,26,'crow',()=>birdLayer(x-17,y-27,34,32,()=>{
   shadow(x,y,7,1.1,.56);
   c.save();c.translate(x,y);c.rotate(.031*sin(t*1.39+x)+.018*breeze.force);
   sprite(sin(t*1.26+x)>.68?'g3-crow1':'g3-crow2',0,0,22.5,b.f,.438,1,false);
-  c.restore();darkRect(x-17,y-27,34,32,night*.76)
+  c.restore();StreetLight.feather(x-17,y-27,34,32)
  }))
 }
 
@@ -4689,7 +4836,7 @@ function flock(){
   if(b.x<cam-45||b.x>cam+W+45||b.y+liftView>787)continue;
   let air=b.mode==='dive'||b.mode==='rise',w=(b.mode==='perch'?31:36)+b.i%3*1.15;
   layer(b.mode==='hop'?(b.to?.[1]||b.y):b.y,b.x,w,'pigeon',()=>{
-  flat(b.x-w,b.y-w,w*2,w*2,()=>{
+  birdLayer(b.x-w,b.y-w,w*2,w*2,()=>{
   if(air){
    const glide=.65+.23*sin(2.1*t+b.i);let j=loopIndex(b.phase,12);
    if(b.mode==='dive'&&b.age/b.duration>.27&&b.age/b.duration<glide)j=2;
@@ -4702,7 +4849,7 @@ function flock(){
    const settle=b.age<.28?sin(pi*b.age/.28):0;
    c.save();c.translate(b.x,b.y);c.scale(1,1-.09*settle+.018*sin(3*t+b.i));sprite('eat'+b.id+Math.round(11*p),0,0,w,b.f,.20,1,false);c.restore()
   }
-  darkRect(b.x-w,b.y-w,w*2,w*2,.83*night)
+  StreetLight.feather(b.x-w,b.y-w,w*2,w*2,air)
   })})
  }
 }
@@ -5204,7 +5351,11 @@ const streams=[
  [0,478,-377,910,139,.29,3.1],[3,1853,-351,820,140,.31,3.7],
  [2,949,-235,809,183,.39,5.1],[0,2445,-196,883,172,.36,5.6],
  [1,225,-78,731,187,.50,8.6],[2,1385,-62,740,154,.46,7.8],
- [1,2170,8,850,198,.50,9.5],[3,762,12,791,122,.39,9.9]
+ [1,2170,8,850,198,.50,9.5],[3,762,12,791,122,.39,9.9],
+ [3,638,187,880,141,.66,4.2],[0,2475,135,710,127,.49,5.8],
+ [0,-472,108,776,94,.50,8.4],[1,1596,96,544,132,.58,5.2],
+ [2,1318,-184,905,169,.58,6.5],[0,-45,-299,1055,132,.44,8.7],
+ [3,2748,-343,1130,126,.49,7.5],[2,2583,-95,710,171,.48,7.2]
 ];
 function mistSheet(w,h,read=false){
  const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h;
@@ -5262,27 +5413,28 @@ function bakeMist(n){
   const edge=sat((a-cover)*2.33),light=sat(.78-(y/h-.3)*1.06-.44*cover+.82*edge);
   const q=smooth(light*1.73),r=smooth((light-.53)*2.1);
   let k=i*4;
-  sun.data[k]=158+83*q+20*r;sun.data[k+1]=138+38*q+61*r;sun.data[k+2]=166+2*q+36*r;
+  sun.data[k]=128+86*q+41*r;sun.data[k+1]=156+65*q+34*r;sun.data[k+2]=201+32*q+22*r;
   moon.data[k]=8+17*q+13*r;moon.data[k+1]=13+18*q+13*r;moon.data[k+2]=23+21*q+14*r;
   sun.data[k+3]=moon.data[k+3]=Math.round(252*sat(a))
  }
  day.putImageData(sun,0,0);dusk.putImageData(moon,0,0);
  return {sun:day.canvas,moon:dusk.canvas,mix:mistSheet(w,h)}
 }
-// Build one cutout for every weather condition. Trace sky down narrow gaps
-// to the next roof. Never use a colour key across the entire facade.
+// The lower bounds are outside the visible sky. Within each bound sample
+// the original plate to separate the exact pixels of leaves, flags, finials,
+// snow line and roof edges. Only the silhouette is retained, never its RGB.
 const heavens={stars:[],visibility:0,x:0,y:0};
 function buildHeavens(){
  const h=heavens,w=world.width,rows=906,g=mistSheet(w,rows,true);
  g.drawImage(world,0,0);const px=g.getImageData(0,0,w,rows),b=px.data;
  const ridge=[
-  [362,209],[411,268],[520,296],[713,294],[841,284],[849,155],
-  [955,140],[1036,118],[1050,75],[1082,48],[1095,6],[1376,-30],
-  [1391,14],[1395,112],[1400,202],[1435,210],[1442,164],[1457,84],
-  [1462,37],[1652,46],[1692,124],[1741,124],[1812,142],[1840,221],
-  [1874,229],[1940,199],[1955,182],[2086,179],[2123,156],
-  [2136,168],[2212,108],[2304,128],[2320,185],[2446,180],
-  [2450,65],[2494,48],[2526,10],[2620,-33],[2810,1]
+  [348,208],[378,234],[388,309],[400,318],[520,329],[575,331],[715,329],[841,324],[855,150],
+  [955,137],[1036,118],[1050,75],[1082,66],[1095,50],[1210,15],
+  [1369,27],[1391,68],[1395,116],[1400,240],[1435,245],[1442,164],[1457,84],
+  [1462,73],[1652,71],[1692,124],[1741,145],[1812,157],[1840,221],
+  [1874,242],[1940,212],[1955,199],[2086,194],[2123,188],
+  [2136,199],[2212,136],[2304,160],[2320,199],[2446,195],
+  [2450,104],[2494,75],[2526,38],[2620,3],[2810,28]
  ];
  let index=1;
  for(let x=0;x<w;x++){
@@ -5292,17 +5444,44 @@ function buildHeavens(){
   for(let y=0;y<rows;y++){
    const j=4*(y*w+x),wy=y+high;
    let alpha=1;
-   if(wx<362)alpha=Landmarks.skyAlpha(wx,wy);
-   else if(wy>end+12)alpha=0;
-   else if(wy>(wx<1040?-190:end-92)){
+   if(wx<348)alpha=Landmarks.skyAlpha(wx,wy);
+   else if(wy>end)alpha=0;
+   else if(wy>(wx<1040?-190:-95)){
     const B=b[j+2],R=b[j],G=b[j+1];
-    const cool=smooth((B-88)/37)*smooth((B-G+18)/20);
-    const peach=smooth((B-117)/36)*smooth((G-126)/26);
-    alpha=Math.max(cool,peach)*smooth((end+12-wy)/12);
-    if(wx<844&&wy>246)alpha*=smooth((end-wy)/40)
+    // Cool blue sky and warm, low clouds behind the canopy. A fixed
+    // vertical fade here exposes the original daylight at the horizon.
+    const blue=smooth((B-114)/43)*smooth((B-G+16)/22);
+    const warm=smooth((B-111)/29)*smooth((G-120)/32)*smooth((B-G+76)/23);
+    alpha=Math.max(blue,warm);
+    // At the peepal the snow-free ridge is blue, the setting sky rose.
+    // Follow this colour transition all the way down to the last gap.
+    if(wx<852&&wy>266)alpha*=1-smooth((wy-266)/18)*(1-smooth((R-174)/30));
+    if(wx>1040&&alpha>0&&wy<end-18&&G>135&&B>133)alpha=1;
    }
    b[j+3]=Math.round(alpha*255)
   }
+ }
+ // The eastern terracotta glints can have the same colour as the sky.
+ // Keep only openings connected to the space above the rooftops here.
+ // The peepal canopy and western railings retain their enclosed gaps.
+ const lo=Math.ceil((1050-WEST)*w/span),top=-95-high,cols=w-lo;
+ const pending=new Uint32Array(cols*(rows-top));
+ let head=0,tail=0;
+ function visit(n){
+  const j=n*4;
+  if(b[j+3]>24&&b[j+1]){b[j+1]=0;pending[tail++]=n}
+ }
+ for(let x=lo;x<w;x++)visit(top*w+x);
+ while(head<tail){
+  const n=pending[head++],x=n%w;
+  if(x>lo)visit(n-1);
+  if(x+1<w)visit(n+1);
+  if(n>=(top+1)*w)visit(n-w);
+  if(n+w<w*rows)visit(n+w)
+ }
+ for(let y=top;y<rows;y++)for(let x=lo;x<w;x++){
+  const j=(y*w+x)*4;
+  if(b[j+1])b[j+3]=0
  }
  g.putImageData(px,0,0);h.mask=g.canvas;
  let state=313;
@@ -5333,7 +5512,7 @@ function cloudLeft(center,width,speed,elapsed=skyWind.elapsed){
  return WEST-width-65+(center-WEST+width*.5+65+elapsed*speed)%period
 }
 function drawBanks(k,top,bottom,light){
- const tint=Math.round(100*(night+(1-night)*rain.cover*.72));
+ const tint=Math.round(100*(night+(1-night)*rain.cover*.56));
  if(skyWind.tint!==tint){
   for(const {sun,moon,mix} of skyWind.bank){
    mix.globalCompositeOperation='copy';mix.globalAlpha=1-tint/100;mix.drawImage(sun,0,0);
@@ -5344,7 +5523,7 @@ function drawBanks(k,top,bottom,light){
  }
  for(const [n,x0,cy,w,z,alpha,speed] of streams){
   const bank=skyWind.bank[n],left=cloudLeft(x0,w,speed),y=cy-z/2;
-  const strength=sat(alpha*(1+.83*night+.55*rain.cover));
+  const strength=sat(alpha*(1.27+.45*night+.29*rain.cover));
   if(left<cam+W+3&&left+w>cam-3&&y<bottom&&y+z>top){
    k.globalAlpha=strength;k.drawImage(bank.mix.canvas,left,y,w,z)
   }
@@ -5356,30 +5535,72 @@ function drawBanks(k,top,bottom,light){
  }
  k.globalAlpha=1;return light
 }
+// Altitude, midday, twilight, rain and moonlight. Use one world gradient
+// from behind Kasthamandap to the eastern roofs throughout the whole cycle.
+const airStops=[
+ [0,[40,100,176],[66,78,125],[46,57,80],[1,2,6]],
+ [.45,[73,139,220],[95,104,151],[65,77,100],[2,4,10]],
+ [.64,[100,160,235],[164,129,146],[86,98,121],[5,11,23]],
+ [.82,[156,191,240],[232,154,120],[112,122,144],[12,22,40]],
+ [1,[232,218,219],[244,184,137],[135,142,161],[19,30,48]]
+];
+function skyGradient(k){
+ const sky=k.createLinearGradient(0,high,0,330);
+ const warm=smooth(night/.43),dark=smooth((night-.31)/.69);
+ for(const [pos,day,evening,gray,moon] of airStops){
+  const rgb=day.map((v,i)=>Math.round(lerp(lerp(lerp(v,evening[i],warm),gray[i]*(1-.41*night),rain.cover),moon[i],dark)));
+  sky.addColorStop(pos,'rgb('+rgb.join(',')+')')
+ }
+ return sky
+}
+// Deepen the painted distance behind the skyline without burying the
+// foreground masonry in the same night shadow. These two windows contain
+// only the distant landscape, with a feather toward the town and roofline.
+function valleyAir(){
+ const depth=smooth((night-.15)/.85);
+ if(!depth)return;
+ c.save();c.globalAlpha=depth;
+ for(const [x,top,w,h,r] of [[-646,151,615,303,48],[371,212,474,198,22]]){
+  if(x>cam+W||x+w<cam)continue;
+  const key=x<0?'himalaya':'peepal';
+  if(!heavens[key]){
+   const v=mistSheet(w,h),tone=v.createLinearGradient(0,0,0,h);
+   tone.addColorStop(0,'#06132a00');
+   tone.addColorStop(.19,x<0?'#09142c55':'#06132a39');
+   tone.addColorStop(.48,x<0?'#08152c68':'#0411279a');
+   tone.addColorStop(.79,x<0?'#06132744':'#0713286e');
+   tone.addColorStop(1,'#07152a00');
+   v.fillStyle=tone;v.fillRect(0,0,w,h);
+   const edge=v.createLinearGradient(0,0,w,0);
+   edge.addColorStop(0,'#0000');edge.addColorStop(r/w,'#000');edge.addColorStop(1-r/w,'#000');edge.addColorStop(1,'#0000');
+   v.globalCompositeOperation='destination-in';v.fillStyle=edge;v.fillRect(0,0,w,h);
+   heavens[key]=v.canvas
+  }
+  c.drawImage(heavens[key],x,top)
+ }
+ c.restore()
+}
 function nightSky(){
  const h=heavens,f=waterFrame;
  h.visibility=f.moonlight=0;
- const dusk=smooth((night-.235)/.765),cover=smooth(rain.cover);
+ const cover=smooth(rain.cover);
+ valleyAir();
  // Align the crop, mask, stars and gradient to one world pixel grid.
  const b=h.scale,k=h.layer,x=-337,y=-18;
  h.x=f.moonX=x;h.y=y;
  const sx=Math.max(0,Math.round((cam-WEST)*b)-2);
  const sy=Math.max(0,Math.floor((-padY-liftView-high-4)*b));
  const left=WEST+sx/b,top=high+sy/b;
- const end=dusk>0?306:110;
+ const end=cam<847&&cam+W>350?332:249;
  const pixelW=Math.min(k.canvas.width,h.mask.width-sx),pixelH=Math.min(h.mask.height-sy,Math.ceil((end-top)*b),Math.ceil(855*b));
  if(pixelH<=0)return;
- const key=[Math.floor(t*(graphics?30:cover>.95?15:18)),sx,sy,night,cover].join('/');
+ const key=[Math.floor(t*(graphics?30:cover>.95?15:18)),sx,sy,pixelH,night,cover].join('/');
  if(key!==h.frameKey){
  h.frameKey=key;h.power=0;
  k.save();k.beginPath();k.rect(0,0,pixelW,pixelH);k.clip();
- if(dusk<1)k.clearRect(0,0,pixelW,pixelH);
+
  k.setTransform(b,0,0,b,-b*left,-b*top);
- if(dusk>0){
-  const sky=k.createLinearGradient(0,-152,0,302);
-  sky.addColorStop(0,'#010206');sky.addColorStop(.35,'#050b17');sky.addColorStop(.8,'#0d182c');sky.addColorStop(1,'#18253a');
-  k.globalAlpha=dusk;k.fillStyle=sky;k.fillRect(left-2,top-2,W+12,pixelH/b+5)
- }
+ k.fillStyle=skyGradient(k);k.fillRect(left-2,top-2,W+12,pixelH/b+5)
  if(cover<.999&&night>.46){
   for(const [sx,sy,r,j,speed] of h.stars){
    const xx=sx,yy=sy;
@@ -5493,7 +5714,7 @@ function airMotes(){
 // painted buildings and dusk wash. Mobile props and the sky remain live.
 let useBase=false;
 function nightBase(scale,pan){
- const key=[cam,pan,Math.round(hero.x/3),Math.round(hero.y/3),scale,night,rain.cover].join('/');
+ const key=[cam,pan,Math.round(hero.x/3),Math.round(hero.y/3),scale,night,rain.cover,...stalls.map(doorOnHouse)].join('/');
  let sheet=nightBase.sheet;
  if(!sheet||sheet.canvas.width!==canvas.width||sheet.canvas.height!==canvas.height){
   sheet=nightBase.sheet=mistSheet(canvas.width,canvas.height)
@@ -5504,7 +5725,7 @@ function nightBase(scale,pan){
   try{
    drawPlate(scale,pan);
    if(rain.cover>.99)overcast();
-   Landmarks.view();dusk();sheet.key=key
+   closedShops();Landmarks.view();dusk();sheet.key=key
   }finally{c=main}
  }
  c.save();c.resetTransform();c.drawImage(sheet.canvas,0,0);c.restore();
@@ -5528,7 +5749,7 @@ function draw(){
  if(useBase)nightBase(scale,pan);
  else{
   if(rain.cover<.999||!backdrop||backdrop.scale!==scale){drawPlate(scale,pan)}
-  overcast();Landmarks.view();marketWind()
+  overcast();closedShops();Landmarks.view();marketWind()
  }
  worldFrame();
  drawContact();

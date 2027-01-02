@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 
 async function test(){
  const gpu=process.argv.includes('--gpu');
- const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.3.html':'index.html';
+ const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.4.html':'index.html';
  const url=pathToFileURL(resolve(__dirname,'..',file)).href+(gpu?'#gpu':'');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,
   args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
@@ -431,6 +431,7 @@ async function test(){
    ok(!Court.lights,'no artificial temple lamps');
    return {checks,apex,modelSizes,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
   });
+  results.lighting=await p.evaluate(require('./lighting.cjs'));
   if(gpu)assert(await p.evaluate(()=>!!graphics),'WebGL fell back during the run');
   assert(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(v=>v.id);
     return ids.length===new Set(ids).size}),'unique controls');

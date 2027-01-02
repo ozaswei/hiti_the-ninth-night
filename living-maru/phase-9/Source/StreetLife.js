@@ -110,9 +110,13 @@ const StreetLife=(()=>{
    storm.x=range(.12,.89);storm.pulses++
   }
  }
- function air(){
+ function atmosphere(){
   const sunset=sceneWeather==='wind'?1:!sceneWeather&&timeGoal===1?sin(pi*clockFraction)**3:0;
   const mist=sceneWeather==='mist'?1:!sceneWeather&&!timeGoal?sin(pi*clockFraction)**3:0;
+  return {mist,sunset}
+ }
+ function air(){
+  const {mist,sunset}=atmosphere();
   if(Math.max(mist,sunset)<.02)return;
   c.save();
   if(sunset){
@@ -128,9 +132,13 @@ const StreetLife=(()=>{
   }
   c.restore()
  }
+ function flashPower(){
+  if(!storm.flash)return 0;
+  const e=.41-storm.flash;
+  return (1-Math.exp(-e*65))*Math.exp(-e*9)*smooth(storm.flash/.12)
+ }
  function lightning(){
-  if(!storm.flash)return;
-  const e=.41-storm.flash,f=(1-Math.exp(-e*65))*Math.exp(-e*9)*smooth(storm.flash/.12);
+  const f=flashPower();if(!f)return;
   c.save();c.resetTransform();c.globalCompositeOperation='screen';
   const w=canvas.width,h=canvas.height;
   const a=c.createRadialGradient(w*storm.x,-.2*h,3,w*storm.x,-.2*h,1.29*w);
@@ -276,5 +284,5 @@ const StreetLife=(()=>{
   mirrorObject(x,y-38,59,72,y,'#372531')
  }
  function ride(){for(const a of bikes)if(a.rolling)layer(a.y,a.x,66,a.key,()=>cycle(a))}
- return {rooms,bikes,air,storm,step,checkDaylight,reset,windows,angles,glints,lightning,ride}
+ return {rooms,bikes,air,atmosphere,flashPower,storm,step,checkDaylight,reset,windows,angles,glints,lightning,ride}
 })();

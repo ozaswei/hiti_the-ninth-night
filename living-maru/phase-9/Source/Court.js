@@ -100,6 +100,18 @@ const Court=(()=>{
    }else if(a.x<-626||a.x>-86)a.x=a.dir>0?-626:-86
   }
  }
+ // Keep the atlas neutral. A single reusable tile gives distant pedestrians
+ // the same weather exposure as the street without multiplying cached poses.
+ let airTile;
+ function distanceColour(img,x,y){
+  const {gain,red,green,blue}=StreetLight.sample(x,y,29);
+  const shade=1-gain*.88,pen=airTile??=mistSheet(80,80);
+  pen.globalCompositeOperation='copy';pen.drawImage(img,0,0);
+  pen.globalCompositeOperation='source-atop';
+  pen.fillStyle='rgba('+[red/shade,green/shade,blue/shade,shade].join(',')+')';
+  pen.fillRect(0,0,80,80);
+  return pen.canvas
+ }
  function view(){
   if(cam>-92||liftView>303)return;
   c.save();c.beginPath();c.rect(-599,415,477,125);c.clip();
@@ -114,10 +126,10 @@ const Court=(()=>{
    if(!img){
     img=Motion.pedestrian(a.model,pose,step);atlas.set(key,img)
    }
-   c.save();c.globalAlpha=a.alpha*(.94-night*.6-rain.cover*.22);
+   c.save();c.globalAlpha=a.alpha*(.94-night*.11-rain.cover*.08);
    shadow(x,a.y,.42*a.u,.064*a.u,.75);
    c.translate(x,a.y);c.scale(a.dir,1);
-   c.drawImage(img,-a.u,-1.8*a.u,2*a.u,2*a.u);c.restore()
+   c.drawImage(distanceColour(img,x,a.y),-a.u,-1.8*a.u,2*a.u,2*a.u);c.restore()
   }
   c.restore()
  }
