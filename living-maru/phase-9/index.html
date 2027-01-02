@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111723"><title>HITI · The Ninth Night — Living Maru · Phase 9</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111723"><title>HITI · The Ninth Night — Living Maru · Phase 9.2</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#101419;color:#fff2d6;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;overscroll-behavior:none}button,a,input{font:inherit;color:inherit}button,a{cursor:pointer;touch-action:manipulation}button{background:none;border:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffe3a2}button:active{filter:brightness(1.5)}svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}h1,h2,h3,p{margin:0}#player{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#222939,#090e16);touch-action:none}#frame{width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;--u:min(1vw,1.77778dvh);font-size:clamp(12px,1.37 * var(--u),22px)}#square{display:block;width:100%;height:100%;touch-action:none}#frame:after{position:absolute;inset:0;content:'';pointer-events:none;background:linear-gradient(#100b194d,transparent 18%,transparent 79%,#0e0c1c99)}.hud{position:absolute;z-index:1;display:flex;align-items:center;gap:.7em}.plaque{box-shadow:inset 0 0 0 3px #101420e8,inset 0 0 0 4px #dbad5b5c,0 4px 18px #09091255;border:1px solid #f2bb68c7;border-radius:5px;background:linear-gradient(118deg,#161b2af7,#191621ee);color:#fff2d6}.title{left:1.5%;top:2.5%;font-family:Georgia,serif;padding:.58em 1.2em .55em .84em}.minor{font:600 .62em system-ui;letter-spacing:.19em;text-transform:uppercase;color:#edc68b}.title strong{display:block;font:normal 1.28em Georgia,serif;letter-spacing:.025em}.logo{font-size:1.72em;color:#f2bf63}.tools{right:1.5%;top:2.5%;gap:.55em}.tools button{height:3em;min-width:3em;display:flex;align-items:center;justify-content:center;gap:.6em;font-size:.93em;padding:0 .9em}.tools svg{color:#ecc98d}.tools .help{padding:0}
 #pad{left:2.1%;bottom:4.5%;width:clamp(96px,11.5 * var(--u),176px);aspect-ratio:1;justify-content:center;border-radius:50%;border:1px solid #ffd98bad;background:#0d182580;box-shadow:inset 0 0 0 5px #10182588,inset 0 0 0 6px #b89b6f80;touch-action:none}#pad b{border-radius:50%;border:1.6px solid #eeb96c;background:radial-gradient(ellipse at 43% 28%,#524744,#191a25 77%);width:43%;height:43%;box-shadow:0 4px 5px #0005;display:grid;place-items:center;color:#f7d098}#pad svg{position:absolute;width:15%;height:15%;color:#ffe0a8;stroke-width:2.6}#pad b svg{position:static;width:46%;height:46%;stroke-width:1.4}#act,#drop{right:2.4%;bottom:5%;flex-direction:column;justify-content:center;gap:.3em;width:clamp(78px,9.4 * var(--u),152px);aspect-ratio:1;border:1.4px solid #ffe3aa;background:radial-gradient(circle at 50% 18%,#bb6527,#782d20 70%,#391b24);border-radius:50%;box-shadow:inset 0 0 0 4px #542525, inset 0 0 0 5px #efbd66a6,0 3px 10px #0007;font-weight:600;text-shadow:0 1px 3px #401}#act svg{width:2em;height:2em}#drop{background:#161a25e6;width:clamp(64px,7.3 * var(--u),102px);right:max(14%,118px);font-size:.82em;bottom:4.1%;box-shadow:inset 0 0 0 3px #161720,inset 0 0 0 4px #efd5826b}#drop svg{width:1.6em;height:1.6em}
@@ -80,7 +80,58 @@ THE SOFTWARE.
 @media(max-width:1130px){.tools .cycle span{display:none}.tools .cycle button{padding:0 .54em}}
 @media(max-width:680px){.tools{gap:.28em;font-size:1.82vw}.tools .cycle button{padding:0 .4em}.title{max-width:29%}.tools .plaque{padding:0 .38em}}
 @media(max-height:470px) and (orientation:landscape){.tools{font-size:1.5vw}}
-</style><style>#weather svg{display:block;width:1.38em;height:1.38em}#weather[data-mode=Clear] #drops{display:none}#weather[data-mode=Rain]{color:#bcdfff;background:#203248}#weather{padding:0 .72em} @media(max-width:710px){#weather{padding:0 .33em}.tools{gap:.24em}.tools .cycle button{padding-inline:.29em}}</style></head><body>
+</style><style>#weather svg{display:block;width:1.38em;height:1.38em}#weather[data-mode=Clear] #drops{display:none}#weather[data-mode=Rain]{color:#bcdfff;background:#203248}#weather{padding:0 .72em} @media(max-width:710px){#weather{padding:0 .33em}.tools{gap:.24em}.tools .cycle button{padding-inline:.29em}}</style><style>
+/* The glass and brass inset shrinks, the original thumb target stays put. */
+#frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act) {
+ isolation:isolate;background:transparent;border:0;box-shadow:none;
+ font-size:clamp(9px,1.02 * var(--u),17px);gap:.08em;
+ text-shadow:0 1px 3px #090714,0 1px 1px #100918
+}
+#frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act)::before {
+ content:"";position:absolute;inset:13.5%;border-radius:50%;z-index:-1;
+ background:linear-gradient(150deg,#1b243961,#1012219c);
+ box-shadow:inset 0 0 0 1px #ffe3a494,inset 0 0 0 3px #16142059,0 1px 5px #1a0c1333
+}
+#frame button#jump::before{background:linear-gradient(145deg,#a347197f,#562010a6)}
+#frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act).pressed::before{background:#ab7236aa}
+#frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act) svg{width:25%;height:25%;filter:drop-shadow(0 1px 1px #16091299)}
+#frame :is(#goL,#goR) svg{width:34%;height:34%}
+#frame .title,#frame .tools .plaque,#frame .cycle,#frame #studyBar,#frame #scene, #frame #climb{
+ background:linear-gradient(125deg,#1118278a,#161423a8);
+ border:1px solid #f6cf8680;box-shadow:0 1px 6px #17101925;
+ text-shadow:0 1px 3px #0c0813,0 0 2px #120d15
+}
+#frame .title {font-size:.75em;gap:.55em;padding:.43em .9em .42em .66em}
+#frame .tools{font-size:.79em;gap:.36em}
+#frame .tools button{min-height:32px;height:2.65em;min-width:2.65em;gap:.4em;padding-inline:.64em}
+#frame .tools button:hover,#frame #studyBar button:hover{background:#684524c9}
+#frame .cycle [aria-pressed=true]{background-color:#9155259c}
+#frame #night[aria-pressed=true]{background-color:#243c74aa}
+#frame #scene,#frame #studyBar{font-size:.8em}
+#frame #climb{height:6%;font-size:.92em}
+@media(max-width:980px){
+ #frame .tools{font-size:max(10px,1.34vw)}
+ #frame .tools button{min-width:30px;padding:0 .46em}
+ #frame .title{font-size:max(9px,1.26vw)}
+}
+@media(max-width:640px){
+ #frame .title{max-width:31%;padding:.45em}
+ #frame .title .minor,#frame .title .logo{display:none}
+ #frame .title strong{font-size:1.12em}
+ #frame .tools{font-size:10px;gap:2px}
+ #frame .tools button{min-width:25px;min-height:28px;padding-inline:.28em}
+ #frame .tools #open svg,#frame .tools .help svg{display:none}
+ #frame .tools .help::after{content:"?"}
+ #frame #studyBar{min-width:94%;font-size:10px}
+ #frame #studyBar button{padding-inline:.32em}
+ #frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act){font-size:8px}
+}
+@media(max-width:410px){#frame .tools{font-size:9px} #frame .title{top:-17%}}
+@media(max-height:470px) and (orientation:landscape){
+ #frame .tools button{min-height:27px}
+ #frame button:is(#goL,#goR,#jump,#fast,#down,#drop,#act){font-size:8px}
+}
+</style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="temple" viewBox="0 0 40 40"><path d="M20 1v5l-8 5 8 1 8-1-8-5M15 12v3L7 20l13 1 13-1-8-5v-3M12 21v3l-9 5 17 1 17-1-9-5v-3M9 30v6m7-6v6m8-6v6m7-6v6M5 37h30"/></symbol>
 <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2l10 5.5v10L12 23 2 17.5v-10L12 2zM2 7.5l10 5.8 10-5.8M12 13.3V23M7 5l10 5.5"/></symbol>
@@ -95,12 +146,12 @@ THE SOFTWARE.
 <main id="player"><div id="frame"><canvas id="square" width="1600" height="900" aria-label="Maru Square. Move sideways with arrows, jump with Space and dash with Shift. E picks up and places goods."></canvas>
 <div class="hud plaque title"><svg class="logo"><use href="#temple"/></svg><div><div class="minor">Hiti &nbsp; / &nbsp; The Ninth Night</div><strong id="placeName">Maru Square</strong></div></div>
 <div class="hud tools"><button class="plaque" id="edit" hidden>Edit</button><button class="plaque" id="resume" hidden>Resume</button><button class="plaque" id="open"><svg><use href="#cube"/></svg>Models</button><button id="visits" class="plaque">Hiti</button><div class="cycle" role="group" aria-label="Time of day"><button id="day" aria-pressed="true" title="Day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg><span>Day</span></button><button id="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24"><path d="M19 16A9 9 0 0 1 8 4a9.1 9.1 0 1 0 11 12Z"/></svg><span>Night</span></button></div><button class="plaque" id="weather" data-mode="Auto" title="Weather · Auto" aria-label="Weather Auto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M6 15C0 15 1 7 6 7C9 -1 18 3 18 8C24 8 23 15 19 15Z"/><path id="drops" d="M8 18L7 21M13 18L12 21M18 18L17 21"/></svg></button><button class="plaque" id="sound" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19"/><path id="slash" style="display:none" d="M3 2L22 22"/></svg></button><button id="pace" class="plaque" aria-label="Simulation speed">1×</button><button id="how" class="plaque help" aria-label="Map and help"><svg><use href="#ask"/></svg></button></div>
-<div class="hud plaque" id="studyBar" hidden><button id="gita">Gita</button><button id="sita">Sita</button><button id="run">Kayan</button><button id="dance">Dance</button><button id="speed" aria-label="Playback speed">1×</button><button id="exitScene">Back ×</button></div><div class="hud plaque" id="scene" hidden><span id="stage"></span></div><div id="pad" class="hud" aria-label="Drag to move"><svg style="top:4%"><use href="#arrow"/></svg><svg style="bottom:4%;transform:rotate(180deg)"><use href="#arrow"/></svg><svg style="left:4%;transform:rotate(-90deg)"><use href="#arrow"/></svg><svg style="right:4%;transform:rotate(90deg)"><use href="#arrow"/></svg><b id="nub"><svg><use href="#rose"/></svg></b></div>
+<div class="hud plaque" id="studyBar" hidden><button id="gita">Gita</button><button id="sita">Sita</button><button id="run">Kayan</button><button id="portrait" aria-label="Inspect Kayan">360°</button><button id="dance">Dance</button><button id="speed" aria-label="Playback speed">1×</button><button id="exitScene">Back ×</button></div><div class="hud plaque" id="scene" hidden><span id="stage"></span></div><div id="pad" class="hud" aria-label="Drag to move"><svg style="top:4%"><use href="#arrow"/></svg><svg style="bottom:4%;transform:rotate(180deg)"><use href="#arrow"/></svg><svg style="left:4%;transform:rotate(-90deg)"><use href="#arrow"/></svg><svg style="right:4%;transform:rotate(90deg)"><use href="#arrow"/></svg><b id="nub"><svg><use href="#rose"/></svg></b></div>
 <div class="plaque hud" id="editor" hidden><div class="minor" id="edtitle">Model</div><div id="controlbar"><button id="shrink" aria-label="Shrink model">−</button><span id="percent"></span><button id="grow" aria-label="Enlarge model">+</button><button id="flip">Flip</button><button id="wipe">Clear</button><button id="endEdit" class="cta">Done</button></div><div class="edhint">Tap or drag to position the model</div></div>
 <button id="goL" class="hud" aria-label="Move left"><svg><use href="#arrow"/></svg></button><button id="goR" class="hud" aria-label="Move right"><svg><use href="#arrow"/></svg></button><button id="down" class="hud" hidden aria-label="Drop from ledge"><svg><use href="#arrow"/></svg>Drop</button><button id="fast" class="hud"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7m8-14 7 7-7 7"/></svg>Dash</button><button class="hud plaque" id="climb" hidden>Climb</button><button id="jump" class="hud"><svg><use href="#arrow"/></svg>Jump</button><button id="act" class="hud"><svg><use id="glyph" href="#lift"/></svg><span id="verb">Pick up</span></button><button id="drop" class="hud" hidden><svg><use href="#return"/></svg>Set down</button><div id="status" class="plaque hud" role="status" hidden></div>
 </div></main>
-<div id="monitor" hidden class="plaque" style="position:fixed;top:12%;left:2%;padding:.42em .78em;color:#fff4d7;background:#131826e8;z-index:8;font:12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none">Measuring…</div><div id="help" class="shade" hidden><section id="guidepanel" class="plaque guide"><div class="line"><span class="minor">HITI · Living Maru · Phase 9</span><button class="close" aria-label="Close help">×</button></div><h2>Maru Tole</h2>
-<h3>Explore Maru</h3><p>Walk east from Kayan’s house, past Kasthamandap and the hiti, to the market and falcha. Look up for neighbours at the shutters. Time passes automatically. Use Day or Night to change direction. Tap the cloud to cycle through Auto, Rain and Clear. Dusk and dawn each take about 45 seconds at normal speed.</p>
+<div id="monitor" hidden class="plaque" style="position:fixed;top:12%;left:2%;padding:.42em .78em;color:#fff4d7;background:#131826e8;z-index:8;font:12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none">Measuring…</div><div id="help" class="shade" hidden><section id="guidepanel" class="plaque guide"><div class="line"><span class="minor">HITI · Living Maru · Phase 9.2</span><button class="close" aria-label="Close help">×</button></div><h2>Maru Tole</h2>
+<h3>Explore Maru</h3><p>Walk east from Kayan’s house, past Kasthamandap and the hiti, to the market and falcha. During the day, neighbours sometimes open paired shutters to look around. At night, watch the lights change behind the closed windows. Time passes automatically. Use Day or Night to change direction. Tap the cloud to cycle through Auto, Rain and Clear. Dusk and dawn each take about 45 seconds at normal speed.</p>
 <label for="conditions">Sky and weather</label>
 <select id="conditions">
  <option value="">Live cycle</option>
@@ -115,11 +166,11 @@ THE SOFTWARE.
  <option value="moon">Moonlit night</option>
 </select>
 <h3>Above the square</h3><p>Follow the soft amber glow at the tile tips. Jump near a ledge and keep holding toward it to pull up. Use Climb or F to climb deliberately. To scale a wall, hold toward it and tap Jump again after each contact. Hold Dash to sprint after the burst.</p><h3>Neighbours</h3><p>Look for Bhakundo, Chungi and Guccha near the tree. At dusk, follow the lamplighters to the paired paalcha. Watch the moon slip behind clouds and look for the lanterns reflected in the wet paving. Watch the shops open, rest at the falcha or follow the cat across the roofs. Use Help or E for a dropped basket, flowers or a lantern. Leave broken pottery to the carrier and street cleaner. Watch the eaves as dusk ends. A Khyāh will vanish if you climb too close or bring a lantern near it.</p>
-<h3>Up close</h3><p>Open Hiti to see the water carriers, Kayan’s motion study or the group dance. Models lets you practise carrying individual objects. Time pauses in Maru while you view the studies.</p>
+<h3>Up close</h3><p>Open Hiti to see the water carriers, Kayan’s motion study, his 360° portrait or the group dance. Models lets you practise carrying individual objects. Time pauses in Maru while you view the studies.</p>
 <details><summary>Frame rate</summary><p>Press F3 or tap below to check frame times. High graphics are always on. WebGL 2 adds selective ray reflections in the hiti and deeper puddles.</p><button id="meter" class="quiet" aria-pressed="false">Show frame rate</button></details><details><summary>Keyboard and model tools</summary><p>Move with A and D or the arrows. Use Space to jump, Shift to dash, Down or S to drop, E to interact and Q to set down a load. M opens Models. Escape closes a panel.</p><p>Try a carryable in Models. Use Resume to return to the courtyard. Place a model, drag it into position, resize or flip it, then tap Done. Edit lets you change or remove it.</p></details>
 <div class="line"><button class="quiet" id="restart">Reset square</button><button class="cta" id="back">Back to Maru</button></div></section></div>
 <div id="archive" class="shade" hidden><section class="book"><div class="line"><div><div class="minor">HITI &nbsp; / &nbsp; Maru Square</div><h2>Model collection</h2></div><div class="line"><input id="search" type="search" placeholder="Find a model" aria-label="Find a model"><button class="close" aria-label="Close models">×</button></div></div><div class="filters" id="tabs"></div><div id="cards" class="grid"></div></section></div>
-<div id="inspect" class="shade" hidden><section class="detail plaque"><button class="close" aria-label="Back to models">×</button><img id="portrait" alt=""><div><div class="minor" id="category"></div><h2 id="modelName"></h2><p id="descr"></p><a id="ref" target="_blank" rel="noopener noreferrer"></a><div class="buttons"><button id="try" class="cta">Try carrying</button><button class="quiet" id="place">Place model</button></div></div></section></div>
+<div id="inspect" class="shade" hidden><section class="detail plaque"><button class="close" aria-label="Back to models">×</button><img id="modelPicture" alt=""><div><div class="minor" id="category"></div><h2 id="modelName"></h2><p id="descr"></p><a id="ref" target="_blank" rel="noopener noreferrer"></a><div class="buttons"><button id="try" class="cta">Try carrying</button><button class="quiet" id="place">Place model</button></div></div></section></div>
 <div id="boot"><div>Opening Maru<progress id="load" max="100"></progress></div></div>
 <script src="../phase-8/Runtime/renderer.js"></script>
 <script src="../phase-8/Runtime/sprites-1.js"></script>
@@ -131,6 +182,9 @@ THE SOFTWARE.
 <script src="../phase-8/Runtime/meshes-2.js"></script>
 <script src="../phase-8/Runtime/water.js"></script>
 <script src="../phase-8/Source/Maru-Game.js"></script>
+<script src="Source/West-Square.js"></script>
+<script src="Source/Court.js"></script>
 <script src="Source/Landmarks.js"></script>
 <script src="Source/StreetLife.js"></script>
+<script src="Source/Kayan.js"></script>
 <script src="Source/Maru-Street.js"></script></body></html>

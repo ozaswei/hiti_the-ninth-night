@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 
 async function test(){
  const gpu=process.argv.includes('--gpu');
- const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.html':'index.html';
+ const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.2.html':'index.html';
  const url=pathToFileURL(resolve(__dirname,'..',file)).href+(gpu?'#gpu':'');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,
   args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
@@ -39,7 +39,7 @@ async function test(){
     cam=clamp(x-W*.5,WEST,camEnd);
    }
    ok(sceneWeather==='sun','weather selection');
-   ok(surfaces.length===30&&new Set(surfaces.map(s=>s.name)).size===30,'ledge list');
+   ok(surfaces.length===31&&new Set(surfaces.map(s=>s.name)).size===31,'ledge list');
    for(const edge of surfaces){
     const {l,r,y,name}=edge;
     ok(WEST<=l&&l<r&&r<=camEnd+W&&y>0&&y<G,name+' bounds');
@@ -83,6 +83,90 @@ async function test(){
    }
    putHero(105);press('f');ticks(480);
    ok(hero.ledge?.name==='copper awning','ground climb');
+   // The movement contact plane, not the cap, defines the player's height.
+   for(const f of [-1,1])for(const weather of ['steady','sun']){
+    reset();selectWeather(weather);putHero(20,null,f);const key=f===1?'d':'a';
+    press(key);ticks(84);press('c');
+    ok(effects.length>0&&effects.every(e=>e.wet===(weather==='steady')),'dash contact material');
+    const start=hero.x;
+    for(let h=0;h<46;h++){
+     ticks(1);
+     if(!(h%5))draw();
+     ok(!hero.motion.ghosts&&Number.isFinite(hero.motion.phase),'single figure during dash');
+     if(h===17)ok(Math.abs((hero.x-start)*f-117.91)<.12,'dash distance')
+    }
+    ok(!hero.dash,'dash completed')
+   }
+   reset();selectWeather('sun');ticks(24);draw();
+   const meshCheck=(m,lo,hi)=>{
+    const n=m.p.length/3,count=m.i.length/3;
+    ok(count>=lo&&count<=hi&&m.m.length===4*count,'triangle budget '+m.name+' '+count);
+    ok(m.i.every(i=>i<n)&&m.n.length===3*n&&m.v.length===4*n&&m.w.length===5*n,'attribute and index range');
+    ok(m.p.every(Number.isFinite)&&m.v.every(Number.isFinite)&&m.T.every(Number.isFinite),'finite mesh '+m.name);
+    const faces=new Set();
+    for(let k=0;k<3*count;k+=3){
+     const a=m.i[k],b=m.i[k+1],c=m.i[k+2],l=Math.min(a,b,c),r=Math.max(a,b,c);
+     if(a===b||b===c||c===a)throw Error('collapsed face in '+m.name);
+     const v=m.p,x=v[3*b]-v[3*a],y=v[3*b+1]-v[3*a+1],z=v[3*b+2]-v[3*a+2];
+     const X=v[3*c]-v[3*a],Y=v[3*c+1]-v[3*a+1],Z=v[3*c+2]-v[3*a+2];
+     if((y*Z-z*Y)**2+(z*X-x*Z)**2+(x*Y-y*X)**2===0)throw Error('zero area in '+m.name+' face '+k/3);
+     faces.add(l*2**34+(a+b+c-l-r)*2**17+r)
+    }
+    ok(faces.size===count,'unique faces');
+    for(let k=0;k<m.w.length;k+=5){
+     if(m.w[k]>=m.b.length||m.w[k+1]>=m.b.length||m.w[k+2]>=m.b.length||m.w[k+3]+m.w[k+4]>255)throw Error('invalid skin weight')
+    }
+    return count
+   };
+   const modelSizes=[];
+   for(const [mode,key,lo,hi] of [['','Nayan',35000,60000],['run','KayanNear',80000,120000],['portrait','KayanPortrait',226034,226034]]){
+    detail(mode);demoT=1.03;draw();
+    const m=Motion.get('Nayan',key);
+    ok(m.b.length===85&&m.b[76][0]==='Sash.2.12'&&m.hem.length>0,'Kayan joints and clothing');
+    modelSizes.push(meshCheck(m,lo,hi));
+   }
+   detail('');draw();
+   const actorHeight=m=>{
+    let y=-1e9;for(let i=2;i<m.p.length;i+=3)y=Math.max(y,m.p[i]);return y
+   };
+   const height=actorHeight(Motion.get('Nayan'))*size();
+   for(const model of ['Bina','Rupa','Sujan','Suraj']){
+    const m=Motion.get(model,'Court-'+model);
+    meshCheck(m,1000,5000);ok(height<actorHeight(m)*54,'teen stature '+model+' '+height+' vs '+actorHeight(m)*54)
+   }
+   const startPositions=Court.people.map(p=>p.x);
+   ticks(720);
+   ok(Court.people.filter((a,i)=>Math.abs(a.x-startPositions[i])>6).length>=3,'moving background characters');
+   for(let n=0;n<12000;n++){
+    Court.step(1/120);
+    if(n%120===0)ok(Court.people.every(a=>a.x>=-627&&a.x<=-85&&a.y>=480&&a.y<=533),'courtyard routes')
+   }
+   for(const [roof,count] of [['home gallery',1],['western eave',2],['basket awning',2],['copper awning',2],['falcha eave',3],['low veranda',3]]){
+    const pts=fixtures.filter(f=>f.roof===roof);
+    const edge=surfaces.find(s=>s.name===roof);
+    ok(pts.length===count&&pts.every(f=>f.x>=edge.l&&f.x<=edge.r&&f.y-f.top<=16),'lamp anchoring '+roof);
+    if(count===3)ok(Math.abs(pts[1].x-(pts[2].x+pts[0].x)*.5)<1,'middle of '+roof)
+   }
+   selectWeather('moon');ticks(160);ok(fixtures.every(f=>hooks[f.circuit].power>.8),'all lamps light at night');
+   selectWeather('sun');ticks(175);ok(fixtures.every(f=>hooks[f.circuit].power<.02),'no daytime fire');
+   const grips=new Set();
+   for(const [id,poses] of Object.entries(gripsByLoad))for(const [i,grip] of poses.entries()){
+    for(const f of [1,-1]){
+     const a=Object.assign(actor(70,550,'CheckLoad',54),{f,yaw:76*f,move:1,speed:1.4,load:id});
+     setLoad(a,id,i);grips.add(a.grip);
+     const rig=Motion.get('Rupa',a.name);
+     for(let k=0;k<16;k++){
+      a.phase=k/16;Motion.human(a.name,a,70,550,54,k/16,false);
+      const pos=handsOf(a);
+      ok(a.grip===grip&&pos.every(Number.isFinite)&&rig.T.every(Number.isFinite)&&pos[1]<550,'load '+id+' '+grip);
+      if(grip==='head')ok(pos[1]<550-85,'head support');
+      else if(grip==='back')ok((pos[0]-70)*f<0,'back support');
+      else ok(a.hand.some(([x,y])=>Math.hypot(a.anchor[0]-x,a.anchor[1]-y)<.25),'hand contact '+grip)
+     }
+    }
+   }
+   ok(grips.size===6,'six carrying styles');
+   reset();selectWeather('sun');ticks(12);
    const geometry=()=>JSON.stringify([surfaces.map(({l,r,y})=>[l,r,y]),faces.map(({x,top,base})=>[x,top,base])]);
    const baseline=geometry();
    for(const key of Object.keys(weatherViews)){
@@ -97,8 +181,12 @@ async function test(){
    ok(elder.sit===1&&elder.y===509&&elder.x===754,'Aju seat');
    const clock=performanceClock;
    ok(chorus.map(a=>a.model).join() === 'Sujan,Rupa,Bina,Suraj','festival order');
-   clock.waiting=.01;ticks(3);
-   ok(clock.playing,'offscreen start');cam=camEnd;ticks(240);draw();
+   ticks(480);
+   ok(!clock.playing&&clock.shows===0,'no missed dance before arriving');
+   putHero(2336);cam=camEnd;
+   for(let i=0;i<420&&!clock.playing;i++)ticks(1);
+   ok(clock.playing,'start at the gate');ticks(240);draw();
+   ok(layers.filter(l=>l.label.startsWith('dance ')).length===4,'all four on screen');
    ok(Math.abs(clock.elapsed-2)<.02,'camera-independent dance');
    for(const sec of [2.88,3.36,6.72,7.20]){
     for(const d of [-.14,0,.14]){
@@ -114,7 +202,7 @@ async function test(){
    }
    detail('run');for(const sec of [0,.41,1.82,3.26,4.1]){demoT=sec;draw()}
    detail('');ticks(683);
-   ok(!clock.playing&&clock.waiting>119&&clock.waiting<=240,'rest after 16 counts');
+   ok(!clock.playing&&clock.waiting>31&&clock.waiting<=64,'rest after 16 counts');
    ticks(Math.ceil(clock.waiting*120)+2,danceStep);ok(clock.playing,'second dance');
    selectWeather('heavy');ticks(850);
    ok(!clock.playing&&procession===8.8,'rain exit');
@@ -130,6 +218,68 @@ async function test(){
    ok(Math.abs(home.visit-6.3)<.02,'visit progressed off camera');
    cam=WEST;draw();ticks(1004);
    ok(home.visit===-1&&home.wait>60&&rooms.every(r=>r.bay||r.visit===-1),'closed seam and fixed lattices');
+   // Staged visits must use the building's original pixels. Test the actual
+   // drawing path with a transparent canvas, including instant weather changes.
+   const panePass=()=>{
+    const main=c,k=mistSheet(Math.ceil(W),710,true);
+    k.translate(-cam,0);c=k;
+    try{StreetLife.windows()}finally{c=main}
+    return k
+   };
+   const empty=(k,x,y,w,h)=>!k.getImageData(x-cam,y,w,h).data.some(v=>v);
+   for(const room of rooms){
+    for(const p of room.windows){
+     ok(p.x-p.w/2>WEST&&p.x+p.w/2<camEnd+W&&p.y>0&&p.y+p.h<=(room===rooms[12]?452:420),'window inside facade '+[p.x,p.y]);
+     ok(p.x<2650||p.y+p.h<340,'window registered above eastern door')
+    }
+    if(!room.bay)continue;
+    const {x,y,w,h}=room.bay;cam=clamp(x-W/2,WEST,camEnd);
+    ok(empty(panePass(),x-w/2,y,w,h),'original closed daytime artwork');
+    room.visit=5.8;
+    const view=panePass();
+    ok(!empty(view,x-4,y+5,8,h-9),'visible neighbour');
+    ok(empty(view,x-w/2-6,y,4,h)&&empty(view,x+w/2+2,y,4,h),'visitor clipped to opening');
+    room.visit=-1
+   }
+   home.visit=5;selectWeather('moon');
+   ok(rooms.every(r=>r.visit===-1),'immediate night cancels visitors');
+   for(let i=0;i<140;i++){
+    for(const r of rooms)r.wait=0;
+    ticks(120,StreetLife.step);
+    ok(rooms.every(r=>r.visit<0),'no night resident at '+i)
+   }
+   cam=camEnd;
+   for(const room of rooms)room.light=1;
+   ok(empty(panePass(),2676,378,66,83),'unobstructed door even with all lights on');
+   selectWeather('wind');ticks(60,StreetLife.step);
+   ok(rooms.every(r=>r.visit<0),'no sunset visits');
+   selectWeather('sun');ticks(240,StreetLife.step);
+   ok(rooms.some(r=>r.visit>=0),'daytime visits resume');
+   selectWeather('');setTime(1);clockFraction=.14;
+   rooms.forEach(r=>{r.visit=-1;r.wait=0});ticks(240,StreetLife.step);
+   ok(rooms.every(r=>r.visit<0),'a visit cannot start too late to close before dusk');
+   reset();selectWeather('sun');ticks(60);
+   for(const s of stalls){
+    cam=clamp(s.home-W/2,WEST,camEnd);draw();
+    ok(s.door===0&&!s.shutterCanvas&&!layers.some(l=>l.label==='timber shutters'),'no frame over open shops');
+    for(const open of [0,.11,.5,.87,1]){
+     s.panels=[open,open];s.door=open;draw();
+     ok(Math.abs(panelTip(s,0)-s.left-s.w*open/2)<.001&&
+        Math.abs(panelTip(s,1)-s.left-s.w*(1-open/2))<.001,'hinge anchors');
+     if(!open)continue;
+     const tile=s.shutterCanvas;
+     ok(tile.canvas.width===s.w*2&&tile.canvas.height===2*(s.bottom-s.top),'leaf bounds');
+     const gap=tile.getImageData(s.w,s.bottom-s.top,1,1).data[3];
+     ok(open===1?gap>190:gap===0,'closing panels meet only at the centre')
+    }
+    s.panels=[0,0];s.door=0;draw();
+    ok(!s.shutterCanvas,'no stale timber after reopening')
+   }
+   ok(rain.court.every(a=>porticoPosts.every(px=>Math.abs(px-a.spot)>31)),'shelter between pillars');
+   const rightBowls=hooks[4].bowls;
+   ok(rightBowls.length===2&&rightBowls.every(p=>p.y===474&&p.x>2656&&p.x<2764&&Math.abs(p.x-2711)>36),'paalcha on landing corners');
+   const canopy=canopyShape({u:55},1);
+   ok(96*canopy.sx<55&&canopy.sy*41.14<27&&canopy.top+36*canopy.sy<=-32,'umbrella hand and head clearance');
    reset();selectWeather('sun');ticks(360);
    const b=bikes[0],wheel=b.wheel,x=b.x;
    ticks(1);ok(b.rolling&&Math.abs((b.x-x)/(.346*b.u)-(b.wheel-wheel+2*pi)%(2*pi))<1e-6,'rolling contact');
@@ -178,15 +328,35 @@ async function test(){
    selectWeather('');ticks(20);
    ok(!sceneWeather&&rain.mode===0,'auto weather');
    ok([hunt.dog,hunt.cat,play.clock,lifeAge].every(Number.isFinite)&&stalls.every(s=>s.a),'street simulation');
-   return {checks,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
+   return {checks,modelSizes,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
   });
   if(gpu)assert(await p.evaluate(()=>!!graphics),'WebGL fell back during the run');
-  for(const [width,height] of [[844,390],[412,915],[1920,1080]]){
+  assert(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(v=>v.id);
+    return ids.length===new Set(ids).size}),'unique controls');
+  await p.click('#open');
+  await p.locator('#cards .card').first().click();
+  assert(await p.evaluate(async()=>{const img=document.getElementById('modelPicture');await img.decode();return img.naturalWidth>0}),'model gallery preview');
+  await p.click('#inspect .close');await p.click('#archive .close');
+  const sizes=[[844,390],[412,915],[320,568],[1024,768],[1920,1080]];
+  for(const [width,height] of sizes){
    await p.setViewportSize({width,height});
    await p.evaluate(()=>{window.dispatchEvent(new Event('resize'));draw()});
    const rect=await p.locator('#square').boundingBox();
    assert(rect&&rect.width>0&&rect.height>0&&rect.width<width+2&&rect.height<height+2);
+   const checkButtons=ids=>p.evaluate(ids=>ids.filter(id=>{
+    const el=document.getElementById(id),r=el.getBoundingClientRect(),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    const min=['goR','goL','jump','fast'].includes(id)?44:20;
+    return r.left<0||r.top<0||r.bottom>innerHeight||r.right>innerWidth||!el.contains(target)||r.width<min||r.height<min
+   }),ids);
+   assert.deepEqual(await checkButtons(['goL','goR','jump','fast','open','visits','day','night','weather','how']),[],width+' street targets');
+   await p.click('#visits');
+   assert.deepEqual(await checkButtons(['gita','sita','run','portrait','dance','exitScene','speed']),[],width+' study buttons');
+   for(const id of ['run','portrait','dance']){
+    await p.click('#'+id);assert.equal(await p.evaluate(()=>demo),id)
+   }
+   await p.click('#exitScene');assert.equal(await p.evaluate(()=>demo),'')
   }
+  results.viewports=sizes.length;
   assert.deepEqual(errors,[]);
   console.log(file,gpu?'WebGL':'default',results);
  }finally{await browser.close()}
