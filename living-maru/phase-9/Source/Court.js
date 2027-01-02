@@ -1,7 +1,6 @@
 // Kasthamandap. Details are in the source plate's coordinates, so the steps,
 // roof and inner timber recess share the same valley projection.
 const Court=(()=>{
- const lights=[[665,650],[697,649],[728,649],[697,558],[700,514]];
  function fittings(g,texture){
   g.save();
   // Recessed doors between the original carved columns.
@@ -32,13 +31,6 @@ const Court=(()=>{
    stone(5,-6,2.9,1.65);stone(1,-6,2.5,1.66);
    g.fillStyle='#442c25';g.fillRect(5,-23.7,1.1,1.6);g.fillRect(7,-21,1.1,.8);
    g.restore()
-  }
-  for(const [x,y] of lights){
-   const grad=g.createRadialGradient(x,y,1,x,y,15);
-   grad.addColorStop(0,'#ffd96a');grad.addColorStop(.28,'#ff920e9c');grad.addColorStop(1,'#ef590000');
-   g.fillStyle=grad;g.fillRect(x-15,y-15,30,30);
-   g.fillStyle='#ffce5d';g.fillRect(x-2,y-3,4,6);
-   g.fillStyle='#fff2ae';g.fillRect(x-.75,y-2,1.5,4)
   }
   g.restore()
  }
@@ -129,5 +121,5 @@ const Court=(()=>{
   }
   c.restore()
  }
- return {people,step,reset,view,distant,fittings,lights}
+ return {people,step,reset,view,distant,fittings}
 })();

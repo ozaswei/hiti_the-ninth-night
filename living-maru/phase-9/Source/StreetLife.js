@@ -117,15 +117,14 @@ const StreetLife=(()=>{
   c.save();
   if(sunset){
    const sky=c.createLinearGradient(0,-415,0,659);
-   sky.addColorStop(0,'#9d517e');sky.addColorStop(.51,'#ff9053');sky.addColorStop(1,'#ee592500');
-   c.globalAlpha=.32*sunset;c.globalCompositeOperation='screen';c.fillStyle=sky;c.fillRect(cam,-670,W,1480)
+   sky.addColorStop(0,'#805666');sky.addColorStop(.51,'#ff9053');sky.addColorStop(1,'#ee592500');
+   c.globalAlpha=.25*sunset;c.globalCompositeOperation='screen';c.fillStyle=sky;c.fillRect(cam,-670,W,1480)
   }
   if(mist){
-   c.globalAlpha=mist*.22;c.fillStyle='#d9e9f3';c.fillRect(cam,-670,W,1480);
-   for(let i=0;i<11;i++){
-    const bank=skyWind.bank[i%4].moon;
-    c.globalAlpha=mist*.35;c.drawImage(bank,cam-691+(571*i+skyWind.elapsed*(13+i))%(W+778),-134+48*i,850,312)
-   }
+   // Soft dawn haze stays in world space, without opaque purple patches.
+   const fog=c.createLinearGradient(0,-100,0,685);
+   fog.addColorStop(0,'#c9dbea21');fog.addColorStop(.56,'#d9e4ee36');fog.addColorStop(1,'#eee4d613');
+   c.globalAlpha=mist;c.fillStyle=fog;c.fillRect(cam-4,-670,W+8,1480);
   }
   c.restore()
  }

@@ -111,17 +111,6 @@ const Landmarks=(()=>{
   clearSpire(2582,484,18,518,518,8);
   return out
  }
- function seat(g){
-  // Stone from the hiti retaining wall, with an unbroken cap under the roots.
-  const a=images.approved;
-  g.save();
-  const ledge=(x,y,w,h)=>{
-   g.drawImage(a,1116,749,90,35,x,y,w,h);
-   g.fillStyle='#28191858';g.fillRect(x,y+h-2,w,2)
-  };
-  ledge(663,488,169,23);ledge(654,496,36,10);ledge(646,505,39,9);
-  g.restore()
- }
  // A perspective relief in camera space. Each course of tiles and each dome
  // sample carries a depth. Reprojection is limited to the opening between houses.
  function makeValley(texture){
@@ -157,7 +146,7 @@ const Landmarks=(()=>{
    const i=n*4,red=a[i],green=a[i+1],blue=a[i+2];
    const far=smooth((360-wy(top+Math.floor(n/w)))/118);
    const sky=far*Math.max(smooth((blue-red+9)/30)*smooth((blue-94)/80),smooth((Math.min(green,blue)-146)/56));
-   const m=.49+.48*sky,L=(.22*red+.68*green+.1*blue)*m,shade=.76-.08*sky;
+   const m=.24+.71*sky,L=(.22*red+.68*green+.1*blue)*m,shade=.76-.08*sky;
    cloud[i]=(red*(1-m)+L)*shade+6;
    cloud[i+1]=(green*(1-m)+L)*shade+12;
    cloud[i+2]=(blue*(1-m)+L)*shade+23
@@ -190,13 +179,12 @@ const Landmarks=(()=>{
   if(cam>0||night<.15)return;
   const r=relief,shift=15*sat((cam-WEST)/830);
   c.save();c.globalAlpha=night*.88;c.fillStyle='#ffc476';
-  for(const [u,v] of [...Court.lights,[881,462],[899,461],[526,632],[916,625]]){
+  for(const [u,v] of [[881,462],[899,461],[526,632],[916,625]]){
    const x=u-r.l,y=v-r.top;
    const dx=wx(u+r.parallax[y*r.w+x]*shift),dy=wy(v);
-   if(u<790&&u>590)halo(dx,dy,10,.45*night,'#ff8a13');
    c.fillRect(dx-1,dy-1,1.95,2.2)
   }
   c.restore()
  }
- return {compose,seat,skyline,skyAlpha,view,lamps,wx,wy,east}
+ return {compose,skyline,skyAlpha,view,lamps,wx,wy,east}
 })();

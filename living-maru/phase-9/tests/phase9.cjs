@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 
 async function test(){
  const gpu=process.argv.includes('--gpu');
- const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.2.html':'index.html';
+ const file=process.argv.includes('--portable')?'../../dist/HITI-Living-Maru-Phase9.3.html':'index.html';
  const url=pathToFileURL(resolve(__dirname,'..',file)).href+(gpu?'#gpu':'');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,
   args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
@@ -39,7 +39,7 @@ async function test(){
     cam=clamp(x-W*.5,WEST,camEnd);
    }
    ok(sceneWeather==='sun','weather selection');
-   ok(surfaces.length===31&&new Set(surfaces.map(s=>s.name)).size===31,'ledge list');
+   ok(surfaces.length===30&&new Set(surfaces.map(s=>s.name)).size===30,'ledge list');
    for(const edge of surfaces){
     const {l,r,y,name}=edge;
     ok(WEST<=l&&l<r&&r<=camEnd+W&&y>0&&y<G,name+' bounds');
@@ -118,6 +118,18 @@ async function test(){
     }
     return count
    };
+   // Remove collapsed faces from the source rigs before caching palettes.
+   for(const id of Object.keys(library3D)){
+    if(!library3D[id].w||id==='Nayan')continue;
+    const actor=Motion.get(id);
+    meshCheck(actor,8000,26000);
+    ok(actor.t.length===actor.i.length*2,'UV alignment '+id)
+   }
+   for(const id of ['dog','cat']){
+    const m=Motion.get(id);
+    ok(m.p.every(Number.isFinite)&&m.n.length===m.p.length&&m.i.every(i=>3*i<m.p.length),'animal geometry '+id);
+    ok(m.t.length===m.i.length*2&&m.m.length===m.i.length*4/3,'animal materials '+id)
+   }
    const modelSizes=[];
    for(const [mode,key,lo,hi] of [['','Nayan',35000,60000],['run','KayanNear',80000,120000],['portrait','KayanPortrait',226034,226034]]){
     detail(mode);demoT=1.03;draw();
@@ -178,7 +190,7 @@ async function test(){
    }
    reset();selectWeather('sun');ticks(18);
    const elder=errands.find(e=>e.role==='tree');
-   ok(elder.sit===1&&elder.y===509&&elder.x===754,'Aju seat');
+   ok(elder.sit===1&&elder.y===511&&elder.x===742,'Aju seat');
    const clock=performanceClock;
    ok(chorus.map(a=>a.model).join() === 'Sujan,Rupa,Bina,Suraj','festival order');
    ticks(480);
@@ -328,7 +340,96 @@ async function test(){
    selectWeather('');ticks(20);
    ok(!sceneWeather&&rain.mode===0,'auto weather');
    ok([hunt.dog,hunt.cat,play.clock,lifeAge].every(Number.isFinite)&&stalls.every(s=>s.a),'street simulation');
-   return {checks,modelSizes,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
+   // A door, tree, gate or background wall must never offer a grab. Scan
+   // every street coordinate and simulate each positive route to completion.
+   reset();selectWeather('sun');putHero(0);
+   const blocked=[[-838,-640],[-48,66],[195,344],[372,827],[845,1095],
+    [1156,1214],[1240,1361],[1387,1474],[1496,1641],[1658,2580],[2610,2755]];
+   for(let x=min;x<=max;x++){
+    hero.x=x;const choice=climbSpot(hero);
+    if(blocked.some(([l,r])=>x>=l&&x<=r))ok(!choice,'no climb at '+x);
+    if(choice)ok(groundEaves.has(choice.goal.name),'ground wall '+x)
+   }
+   for(const x of [8,248,527,745,923,1284,1425,1565,2000,2336,2688]){
+    putHero(x);hud();press('f');
+    ok($('climb').hidden&&!hero.climb,'no door prompt or keyboard grab at '+x)
+   }
+   for(const [target,lanes] of climbs){
+    for(const [l,r] of lanes){
+     const x=(l+r)/2;
+     const source=groundEaves.has(target.name)?null:surfaces.filter(s=>s.l<=x&&s.r>=x&&s.y>target.y)
+      .sort((a,b)=>a.y-b.y).find(s=>climbs.has(s));
+     putHero(x,source);hud();
+     ok(!$('climb').hidden&&climbSpot(hero)?.goal===target,'wall to '+target.name+' at '+x);
+     press('f');
+     for(let i=0;i<850&&hero.climb;i++)climbStep(hero,1/120);
+     ok(hero.ground&&hero.ledge===target&&hero.y===target.y,'completed '+target.name)
+    }
+   }
+   for(const target of surfaces.filter(g=>!climbs.has(g))){
+    for(const dir of [-1,1]){
+     putHero(dir>0?target.l-12:target.r+12,null,dir);
+     Object.assign(hero,{y:target.y+72,vy:80,ground:false});
+     tryLip(hero,dir);ok(hero.climb?.goal!==target,'no decorative pull '+target.name)
+    }
+   }
+   putHero(-347);press(' ');let apex=0;
+   for(let j=0;j<154;j++){ticks(1);apex=Math.max(apex,G-hero.y)}
+   ok(apex>116&&apex<125&&hero.ground,'jump apex and landing '+apex);
+   clearInput();
+   // Check the actual night layer at the same world coordinates through
+   // sideways motion, the first idle frame, alley crossings and camera lifts.
+   reset();selectWeather('moon');ticks(150);
+   const h=heavens,mask=h.mask.getContext('2d'),skyScale=h.scale;
+   const alpha=(x,y)=>mask.getImageData(Math.round((x-WEST)*skyScale),Math.round((y-high)*skyScale),1,1).data[3];
+   for(const [x,y] of [[1424,81],[1722,104],[1882,179],[2400,130],[1810,-28]]){
+    ok(alpha(x,y)>239,'sky gap '+[x,y,alpha(x,y)])
+   }
+   for(const [x,y] of [[990,155],[1363,201],[1584,83],[1306,77]]){
+    ok(alpha(x,y)<15,'roof occludes sky '+[x,y])
+   }
+   const read=mistSheet(9,9,true),skyValues=[];
+   for(const [x,l,v] of [[540,0,90],[540,0,0],[740,0,90],[855,0,90],[856,0,90],[856,0,0],[856,165,90],[856,330,90],[856,330,0]]){
+    cam=x;liftView=l;hero.x=x+690;hero.vx=v;draw();
+    const scale=zoom*canvas.width/1280;
+    read.drawImage(canvas,Math.round((1810-cam)*scale)-4,Math.round((-28+padY+l)*scale)-4,9,9,0,0,9,9);
+    const data=read.getImageData(0,0,9,9).data;
+    skyValues.push(data.reduce((s,n,i)=>s+(i%4===1?n:0),0)/81);
+    ok(h.x===-337&&h.y===-18&&waterFrame.moonX===h.x,'fixed moon and reflection')
+   }
+   ok(Math.max(...skyValues)<19&&Math.max(...skyValues)-Math.min(...skyValues)<4,'consistent night '+skyValues);
+   const testSky=streams.map(([,x,,w,,,v])=>cloudLeft(x,w,v));
+   for(const key of Object.keys(weatherViews)){
+    selectWeather(key);draw();
+    streams.forEach(([,x,,w,,,v],i)=>ok(cloudLeft(x,w,v)===testSky[i],'no cloud jump in '+key))
+   }
+   for(const [,x,,w,,,v] of streams){
+    const wrap=(span+65+w*.5-x+WEST)/v;
+    ok(cloudLeft(x,w,v,wrap-.001)>WEST+span&&cloudLeft(x,w,v,wrap+.001)+w<WEST,'cloud wraps offstage')
+   }
+   reset();selectWeather('sun');putHero(2336);cam=camEnd;
+   ticks(4*120);draw();ok(performanceClock.playing,'first dance');
+   ticks(20*120);draw();
+   ok(chorus.every((a,i)=>Math.abs(a.x-2256-53*i)>130),'quartet leaves gate');
+   const count=performanceClock.shows;
+   ticks(Math.ceil(performanceClock.waiting*120)+322);draw();
+   ok(performanceClock.shows===count+1&&Math.abs(chorus[0].beat-chorus[3].beat)>.12,'second set answers in pairs');
+   const outfits=errands.map(a=>Motion.get(a.model,a.name).wardrobe);
+   ok(new Set(outfits).size>=6,'resident costumes');
+   for(const k of ['cloud','heavy','sun','wind','moon']){
+    selectWeather(k);ticks(48);draw();
+    ok(errands.every((a,i)=>Motion.get(a.model,a.name).wardrobe===outfits[i]),'persistent dyes in '+k)
+   }
+   reset();selectWeather('sun');ticks(200);selectWeather('heavy');
+   for(let j=0;j<1640;j++){
+    ticks(1);
+    const elder=errands.find(a=>a.role==='tree');
+    if(!elder.hidden&&elder.x>370&&elder.x<662)ok(elder.y>=560,'Aju stays clear of spout');
+    if(passage&&!passage.hidden)ok(passage.u>=27&&passage.u<=54,'alley scale');
+    if(j%50===0)draw()
+   }
+   ok(!Court.lights,'no artificial temple lamps');
+   return {checks,apex,modelSizes,ledges:surfaces.length,weather:Object.keys(weatherViews).length,rooms:rooms.length};
   });
   if(gpu)assert(await p.evaluate(()=>!!graphics),'WebGL fell back during the run');
   assert(await p.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(v=>v.id);
